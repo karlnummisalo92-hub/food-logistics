@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Food &amp; Logistics</title>
-<meta name="claude:search" content="Food and Logistics is a simple list app for groceries, to-dos and custom lists. You create several lists, add items, tick them off and clear finished ones. It has a clean green look, works offline and installs on a phone home screen like an app. Similar to Google Keep lists or Bring.">
+<meta name="claude:search" content="Food and Logistics is a list app for groceries, to-dos and custom lists, with drag-to-reorder, indented groups, and a manual meals screen that adds a meal's ingredients under a header. Clean green look, works offline, installs on a phone home screen. Similar to Google Keep lists or Bring.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E7C66">
 <link rel="manifest" href="manifest.json">
@@ -13,27 +13,40 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1713;--surface:#18241E;--ink:#E6EFEA;--muted:#93A59B;--line:#27382F;--accent:#3DBB9F;--accent-ink:#06231B;--done:#5F7468;--danger:#E8776C}}
 :root[data-theme="dark"]{--bg:#0F1713;--surface:#18241E;--ink:#E6EFEA;--muted:#93A59B;--line:#27382F;--accent:#3DBB9F;--accent-ink:#06231B;--done:#5F7468;--danger:#E8776C}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 button,input{font:inherit;color:inherit}
-header{padding:14px 16px 8px}
-h1{margin:0;font-size:1.35rem;letter-spacing:-.01em}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywhere}
+.hbtn{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;cursor:pointer}
 .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .tab.new{border-style:dashed;color:var(--muted)}
-main{flex:1;overflow-y:auto;padding:0 16px 16px}
+main{flex:1;overflow-y:auto;padding:8px 16px 16px}
 .bar{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.9rem;padding:4px 2px 10px}
 .bar button{background:none;border:0;color:var(--accent);cursor:pointer;padding:6px 4px;font-weight:600}
 .bar .del{color:var(--danger)}
+.note{color:var(--muted);font-size:.9rem;padding:0 2px 10px}
+.btn{display:block;width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px;font-weight:600;margin:0 0 12px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.sm{flex:none;border:1.5px solid var(--line);background:none;border-radius:8px;padding:6px 10px;cursor:pointer}
+.sm.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
 li:last-child{border-bottom:0}
 li input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
 li span{flex:1;overflow-wrap:anywhere}
+li.sub{padding-left:46px}
+li.head span{font-weight:700}
 li.done span{color:var(--done);text-decoration:line-through}
 li .x{background:none;border:0;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:2px 8px}
+li .grip{flex:none;background:none;border:0;color:var(--muted);cursor:grab;touch-action:none;padding:8px 4px 8px 0;margin:-8px 0;line-height:0}
+li .grip svg{width:18px;height:22px;fill:currentColor}
+li.dragging{position:relative;z-index:2;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.25);border-radius:12px;border-bottom-color:transparent}
+body.is-dragging{user-select:none;-webkit-user-select:none}
 .empty{color:var(--muted);text-align:center;padding:36px 12px}
 form{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 form input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px}
@@ -42,7 +55,7 @@ form button{border:0;background:var(--accent);color:var(--accent-ink);border-rad
 </style>
 </head>
 <body>
-<header><h1 id="title">Food &amp; Logistics</h1></header>
+<header><button class="hbtn" id="back" aria-label="Back" hidden>&larr;</button><h1 id="title"></h1><button class="hbtn" id="meals">Meals</button></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -51,82 +64,201 @@ form button{border:0;background:var(--accent);color:var(--accent-ink);border-rad
 </form>
 <script>
 (function(){
-var KEY="food-logistics-v1";
-var state=load();
-function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+const KEY="food-logistics-v1";
+const ui={view:"list",mealId:null,sel:null};
+const state=load();
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function load(){
-  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.lists&&s.lists.length)return s}catch(e){}
-  var id=uid();
-  return {active:id,lists:[{id:id,name:"Groceries",items:[]}]};
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!s||!s.lists||!s.lists.length){const id=uid();s={active:id,lists:[{id:id,name:"Groceries",items:[]}]}}
+  if(!s.meals)s.meals=[];
+  return s;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function save(){
+  state.lists.forEach(l=>l.items.forEach((it,i)=>{if(it.indent!==1||i===0)it.indent=0}));
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+}
 function current(){
-  for(var i=0;i<state.lists.length;i++)if(state.lists[i].id===state.active)return state.lists[i];
+  const l=state.lists.find(x=>x.id===state.active);
+  if(l)return l;
   state.active=state.lists[0].id;return state.lists[0];
 }
+const meal=()=>state.meals.find(m=>m.id===ui.mealId);
 function el(tag,attrs,text){
-  var n=document.createElement(tag);
-  for(var k in (attrs||{}))n.setAttribute(k,attrs[k]);
+  const n=document.createElement(tag);
+  for(const k in (attrs||{}))n.setAttribute(k,attrs[k]);
   if(text!==undefined)n.textContent=text;
   return n;
 }
+function btn(text,cls,fn){const b=el("button",{"class":cls,type:"button"},text);b.onclick=fn;return b}
+const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="13" cy="4" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="13" cy="11" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></svg>';
+
 function render(){
-  var cur=current();
-  var tabs=document.getElementById("tabs");tabs.textContent="";
-  state.lists.forEach(function(l){
-    var b=el("button",{"class":"tab",role:"tab","aria-selected":String(l.id===cur.id)},l.name);
-    b.onclick=function(){state.active=l.id;save();render()};
+  const v=ui.view,cur=current(),main=$("main");
+  $("back").hidden=v==="list";$("meals").hidden=v!=="list";$("tabs").hidden=v!=="list";
+  $("add").hidden=!(v==="list"||v==="meal");
+  $("newItem").placeholder=v==="meal"?"Add an ingredient":"Add an item";
+  main.textContent="";
+  if(v==="list"){$("title").textContent="Food & Logistics";renderTabs(cur);renderList(main,cur)}
+  else if(v==="meals"){$("title").textContent="Meals";renderMeals(main)}
+  else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
+  else{$("title").textContent="Add a meal";renderPick(main,meal(),cur)}
+}
+function renderTabs(cur){
+  const tabs=$("tabs");tabs.textContent="";
+  state.lists.forEach(l=>{
+    const b=el("button",{"class":"tab",role:"tab","aria-selected":String(l.id===cur.id)},l.name);
+    b.onclick=()=>{state.active=l.id;save();render()};
     tabs.appendChild(b);
   });
-  var nb=el("button",{"class":"tab new"},"+ New list");
-  nb.onclick=function(){
-    var name=prompt("Name of the new list (for example Groceries, Packing, To-do):");
-    if(name&&name.trim()){var id=uid();state.lists.push({id:id,name:name.trim(),items:[]});state.active=id;save();render()}
-  };
-  tabs.appendChild(nb);
-
-  var main=document.getElementById("main");main.textContent="";
-  var left=cur.items.filter(function(i){return !i.done}).length;
-  var bar=el("div",{"class":"bar"});
+  tabs.appendChild(btn("+ New list","tab new",()=>{
+    const name=prompt("Name of the new list (for example Groceries, Packing, To-do):");
+    if(name&&name.trim()){const id=uid();state.lists.push({id:id,name:name.trim(),items:[]});state.active=id;save();render()}
+  }));
+}
+function renderList(main,cur){
+  const left=cur.items.filter(i=>!i.done).length;
+  const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},left+" of "+cur.items.length+" left"));
-  var acts=el("div");
-  var ren=el("button",{},"Rename");
-  ren.onclick=function(){var n=prompt("New name:",cur.name);if(n&&n.trim()){cur.name=n.trim();save();render()}};
-  var clr=el("button",{},"Clear ticked");
-  clr.onclick=function(){cur.items=cur.items.filter(function(i){return !i.done});save();render()};
-  var del=el("button",{"class":"del"},"Delete list");
-  del.onclick=function(){
+  const acts=el("div");
+  acts.appendChild(btn("Rename","",()=>{const n=prompt("New name:",cur.name);if(n&&n.trim()){cur.name=n.trim();save();render()}}));
+  acts.appendChild(btn("Clear ticked","",()=>{cur.items=cur.items.filter(i=>!i.done);save();render()}));
+  acts.appendChild(btn("Delete list","del",()=>{
     if(!confirm("Delete the list \""+cur.name+"\" and all its items?"))return;
-    state.lists=state.lists.filter(function(l){return l.id!==cur.id});
-    if(!state.lists.length){var id=uid();state.lists.push({id:id,name:"Groceries",items:[]})}
+    state.lists=state.lists.filter(l=>l.id!==cur.id);
+    if(!state.lists.length)state.lists.push({id:uid(),name:"Groceries",items:[]});
     state.active=state.lists[0].id;save();render();
-  };
-  acts.appendChild(ren);acts.appendChild(clr);acts.appendChild(del);
+  }));
   bar.appendChild(acts);main.appendChild(bar);
-
-  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},"This list is empty. Type an item below and tap Add."));return}
-  var ul=el("ul");
-  cur.items.forEach(function(it){
-    var li=el("li",{"class":it.done?"done":""});
-    var cb=el("input",{type:"checkbox","aria-label":"Tick "+it.text});cb.checked=it.done;
-    cb.onchange=function(){it.done=cb.checked;save();render()};
-    var x=el("button",{"class":"x","aria-label":"Remove "+it.text},"\u00D7");
-    x.onclick=function(){cur.items=cur.items.filter(function(i){return i.id!==it.id});save();render()};
-    li.appendChild(cb);li.appendChild(el("span",{},it.text));li.appendChild(x);
+  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
+  const ul=el("ul");
+  cur.items.forEach((it,i)=>{
+    const kids=cur.items[i+1]&&cur.items[i+1].indent===1;
+    const li=el("li",{"class":(it.done?"done ":"")+(it.indent?"sub ":"")+(!it.indent&&kids?"head":""),"data-id":it.id});
+    const grip=el("button",{"class":"grip",type:"button","aria-label":"Drag to reorder or indent "+it.text});
+    grip.innerHTML=GRIP;
+    grip.onpointerdown=e=>startDrag(e,li,ul,cur,it);
+    const cb=el("input",{type:"checkbox","aria-label":"Tick "+it.text});cb.checked=it.done;
+    cb.onchange=()=>{it.done=cb.checked;save();render()};
+    const t=el("span",{},it.text);
+    t.onclick=()=>{const n=prompt("Edit item:",it.text);if(n&&n.trim()){it.text=n.trim();save();render()}};
+    const x=btn("\u00D7","x",()=>{cur.items=cur.items.filter(o=>o.id!==it.id);save();render()});
+    x.setAttribute("aria-label","Remove "+it.text);
+    li.append(grip,cb,t,x);ul.appendChild(li);
+  });
+  main.appendChild(ul);
+}
+function startDrag(e,li,ul,cur,item){
+  if(e.button>0)return;
+  e.preventDefault();
+  const handle=e.currentTarget,main=$("main"),startX=e.clientX;
+  const grab=e.clientY-li.getBoundingClientRect().top;
+  const idx=cur.items.indexOf(item),kids=[];
+  if(!item.indent)for(let j=idx+1;j<cur.items.length&&cur.items[j].indent===1;j++){
+    kids.push(cur.items[j].id);
+    const k=ul.querySelector('[data-id="'+cur.items[j].id+'"]');if(k)k.style.display="none";
+  }
+  li.classList.add("dragging");document.body.classList.add("is-dragging");
+  try{handle.setPointerCapture(e.pointerId)}catch(err){}
+  const mid=n=>{const r=n.getBoundingClientRect();return r.top+r.height/2};
+  function move(ev){
+    const y=ev.clientY,mr=main.getBoundingClientRect();
+    if(y<mr.top+40)main.scrollTop-=10;else if(y>mr.bottom-40)main.scrollTop+=10;
+    li.style.transform="";
+    let prev=li.previousElementSibling,next=li.nextElementSibling;
+    while(prev&&y<mid(prev)){ul.insertBefore(li,prev);prev=li.previousElementSibling}
+    while(next&&y>mid(next)){ul.insertBefore(next,li);next=li.nextElementSibling}
+    const dx=Math.max(-40,Math.min(40,ev.clientX-startX));
+    li.style.transform="translate("+dx+"px,"+(y-grab-li.getBoundingClientRect().top)+"px)";
+  }
+  function end(ev){
+    handle.removeEventListener("pointermove",move);
+    handle.removeEventListener("pointerup",end);
+    handle.removeEventListener("pointercancel",end);
+    const byId={};cur.items.forEach(o=>byId[o.id]=o);
+    const order=[].map.call(ul.children,n=>n.getAttribute("data-id")).filter(id=>kids.indexOf(id)<0);
+    const out=[];
+    order.forEach(id=>{out.push(id);if(id===item.id)kids.forEach(k=>out.push(k))});
+    cur.items=out.map(id=>byId[id]);
+    const dx=ev.clientX-startX;
+    if(ev.type==="pointerup"){if(dx>30)item.indent=1;else if(dx<-30)item.indent=0}
+    document.body.classList.remove("is-dragging");
+    save();render();
+  }
+  handle.addEventListener("pointermove",move);
+  handle.addEventListener("pointerup",end);
+  handle.addEventListener("pointercancel",end);
+}
+function renderMeals(main){
+  main.appendChild(btn("+ New meal","btn",()=>{
+    const n=prompt("Name of the meal (for example Lasagna):");
+    if(n&&n.trim()){const m={id:uid(),name:n.trim(),ingredients:[]};state.meals.push(m);ui.mealId=m.id;ui.view="meal";save();render()}
+  }));
+  if(!state.meals.length){main.appendChild(el("div",{"class":"empty"},"No meals yet. Create one and type in its ingredients yourself."));return}
+  const ul=el("ul");
+  state.meals.forEach(m=>{
+    const li=el("li");
+    li.appendChild(el("span",{},m.name+" ("+m.ingredients.length+")"));
+    li.appendChild(btn("Edit","sm",()=>{ui.mealId=m.id;ui.view="meal";render()}));
+    li.appendChild(btn("Add to list","sm pri",()=>{ui.mealId=m.id;ui.sel=null;ui.view="pick";render()}));
     ul.appendChild(li);
   });
   main.appendChild(ul);
 }
-document.getElementById("add").onsubmit=function(e){
+function renderMeal(main,m){
+  const bar=el("div",{"class":"bar"});
+  bar.appendChild(el("span",{},m.ingredients.length+" ingredients"));
+  const acts=el("div");
+  acts.appendChild(btn("Rename","",()=>{const n=prompt("New name:",m.name);if(n&&n.trim()){m.name=n.trim();save();render()}}));
+  acts.appendChild(btn("Delete meal","del",()=>{
+    if(!confirm("Delete the meal \""+m.name+"\"?"))return;
+    state.meals=state.meals.filter(o=>o.id!==m.id);save();ui.view="meals";render();
+  }));
+  bar.appendChild(acts);main.appendChild(bar);
+  const go=btn("Add to "+current().name+"\u2026","btn",()=>{ui.sel=null;ui.view="pick";render()});
+  go.disabled=!m.ingredients.length;main.appendChild(go);
+  if(!m.ingredients.length){main.appendChild(el("div",{"class":"empty"},"Type an ingredient below and tap Add."));return}
+  const ul=el("ul");
+  m.ingredients.forEach((t,i)=>{
+    const li=el("li"),s=el("span",{},t);
+    s.onclick=()=>{const n=prompt("Edit ingredient:",t);if(n&&n.trim()){m.ingredients[i]=n.trim();save();render()}};
+    const x=btn("\u00D7","x",()=>{m.ingredients.splice(i,1);save();render()});
+    x.setAttribute("aria-label","Remove "+t);
+    li.append(s,x);ul.appendChild(li);
+  });
+  main.appendChild(ul);
+}
+function renderPick(main,m,cur){
+  if(!ui.sel||ui.sel.length!==m.ingredients.length)ui.sel=m.ingredients.map(()=>true);
+  main.appendChild(el("div",{"class":"note"},"Untick what you already have at home. Adding to the list \""+cur.name+"\"."));
+  const go=btn("","btn",()=>{
+    cur.items.push({id:uid(),text:m.name,done:false,indent:0});
+    m.ingredients.forEach((t,i)=>{if(ui.sel[i])cur.items.push({id:uid(),text:t,done:false,indent:1})});
+    save();ui.view="list";render();
+  });
+  const upd=()=>{const n=ui.sel.filter(Boolean).length;go.textContent="Add "+m.name+" with "+n+" ingredient"+(n===1?"":"s");go.disabled=!n};
+  const ul=el("ul");
+  m.ingredients.forEach((t,i)=>{
+    const li=el("li"),cb=el("input",{type:"checkbox","aria-label":t});cb.checked=ui.sel[i];
+    cb.onchange=()=>{ui.sel[i]=cb.checked;upd()};
+    li.append(cb,el("span",{},t));ul.appendChild(li);
+  });
+  upd();main.appendChild(go);main.appendChild(ul);
+}
+$("back").onclick=()=>{ui.view=(ui.view==="meal"||ui.view==="pick")?"meals":"list";render()};
+$("meals").onclick=()=>{ui.view="meals";render()};
+$("add").onsubmit=e=>{
   e.preventDefault();
-  var inp=document.getElementById("newItem"),t=inp.value.trim();
+  const inp=$("newItem"),t=inp.value.trim();
   if(!t)return;
-  current().items.push({id:uid(),text:t,done:false});
+  if(ui.view==="meal")meal().ingredients.push(t);
+  else current().items.push({id:uid(),text:t,done:false,indent:0});
   inp.value="";save();render();inp.focus();
 };
 render();
 if("serviceWorker" in navigator){
-  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 }
 })();
 </script>
