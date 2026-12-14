@@ -1,5 +1,5 @@
 // Bump this number whenever you change the app files, so phones fetch the new version.
-const CACHE = "food-logistics-v9";
+const CACHE = "food-logistics-v10";
 const FILES = ["./", "index.html", "manifest.json", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {

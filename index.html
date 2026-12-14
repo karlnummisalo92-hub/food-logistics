@@ -20,6 +20,8 @@ button,input{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px 8px}
 h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywhere}
 .hbtn{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer}
+#back{padding:10px 16px;line-height:0}
+#back svg{width:26px;height:26px}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);overflow:hidden;margin-right:auto}
 .seg button{border:0;background:none;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
@@ -35,6 +37,10 @@ main{flex:1;overflow-y:auto;padding:8px 16px 16px}
 .note{color:var(--muted);font-size:.9rem;padding:0 2px 10px}
 .btn{display:block;width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px;font-weight:600;margin:0 0 12px;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
+.btn.stick{position:sticky;top:0;z-index:3;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+li.sel{background:rgba(14,124,102,.14)}
+li .tag{flex:none;color:var(--muted);font-size:.8rem}
+.grp{font-weight:700;padding:14px 2px 8px}
 .sm{flex:none;border:1.5px solid var(--line);background:none;border-radius:8px;padding:6px 10px;cursor:pointer}
 .sm.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
@@ -57,7 +63,7 @@ form button{border:0;background:var(--accent);color:var(--accent-ink);border-rad
 </style>
 </head>
 <body>
-<header><button class="hbtn" id="back" aria-label="Back" hidden>&larr;</button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="places" hidden>Places</button></header>
+<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="places" hidden>Places</button><button class="hbtn" id="moves" hidden>Transfers</button></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -79,6 +85,7 @@ function load(){
   if(!s.stock)s.stock=[];
   if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"To take",items:[]}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
+  if(!s.moves)s.moves=[];
   if(s.mode!=="logistics")s.mode="food";
   return s;
 }
@@ -109,13 +116,16 @@ function render(){
   const v=ui.view,cur=current(),main=$("main");
   const lv=v==="list";
   $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;
-  $("meals").hidden=!lv||logi();$("stock").hidden=!lv||logi();$("places").hidden=!lv||!logi();
+  $("meals").hidden=!lv||logi();$("stock").hidden=!lv||logi();$("places").hidden=!lv||!logi();$("moves").hidden=!lv||!logi();
+  const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Transfers"+(np?" ("+np+")":"");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));$("tabs").hidden=v!=="list";
   $("add").hidden=!(v==="list"||v==="meal"||v==="stock"||v==="place");
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Add an ingredient":v==="place"?"Add an item to this place":"Add an item";
   main.textContent="";
   if(v==="list"){renderTabs(cur);renderList(main,cur)}
   else if(v==="meals"){$("title").textContent="Meals";renderMeals(main)}
+  else if(v==="moves"){$("title").textContent="Transfers";renderMoves(main)}
+  else if(v==="tdest"){$("title").textContent="Transfer to";renderDest(main,cur)}
   else if(v==="places"){$("title").textContent="Places";renderPlaces(main)}
   else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
   else if(v==="move"){$("title").textContent="Move items";renderMove(main,place())}
@@ -138,23 +148,28 @@ function renderTabs(cur){
 function renderList(main,cur){
   const left=cur.items.filter(i=>!i.done).length;
   const bar=el("div",{"class":"bar"});
-  bar.appendChild(el("span",{},left+" of "+cur.items.length+" left"));
+  bar.appendChild(el("span",{},logi()?cur.items.filter(i=>i.done).length+" selected of "+cur.items.length:left+" of "+cur.items.length+" left"));
   const acts=el("div");
   acts.appendChild(btn("Rename","",()=>{const n=prompt("New name:",cur.name);if(n&&n.trim()){cur.name=n.trim();save();render()}}));
-  acts.appendChild(btn("Clear ticked","",()=>{cur.items=cur.items.filter(i=>!i.done);save();render()}));
+  acts.appendChild(logi()?btn("Select none","",()=>{cur.items.forEach(i=>i.done=false);save();render()}):btn("Clear ticked","",()=>{cur.items=cur.items.filter(i=>!i.done);save();render()}));
   acts.appendChild(btn("Delete list","del",()=>{
     if(!confirm("Delete the list \""+cur.name+"\" and all its items?"))return;
     const k=logi()?"llists":"lists";
     state[k]=state[k].filter(l=>l.id!==cur.id);
+    if(logi())state.moves=state.moves.filter(m=>m.from!==cur.id&&m.to!==cur.id);
     if(!state[k].length)state[k].push({id:uid(),name:logi()?"To take":"Groceries",items:[]});
     state[AK()]=state[k][0].id;save();render();
   }));
   bar.appendChild(acts);main.appendChild(bar);
+  const nsel=cur.items.filter(i=>i.done).length;
+  if(logi()&&nsel)main.appendChild(btn("Transfer "+nsel+" selected item"+(nsel===1?"":"s")+" to another place\u2026","btn stick",()=>{ui.view="tdest";render()}));
   if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
+  const pend={};
+  state.moves.forEach(m=>{if(!m.done&&m.from===cur.id){const d=state.llists.find(l=>l.id===m.to);if(d)pend[m.ref]=d.name}});
   const ul=el("ul");
   cur.items.forEach((it,i)=>{
     const kids=cur.items[i+1]&&cur.items[i+1].indent>it.indent;
-    const li=el("li",{"class":(it.done?"done ":"")+(kids?"head":""),"data-id":it.id,"data-indent":it.indent});
+    const li=el("li",{"class":(it.done?(logi()?"sel ":"done "):"")+(kids?"head":""),"data-id":it.id,"data-indent":it.indent});
     li.style.paddingLeft=(14+it.indent*STEP)+"px";
     const grip=el("button",{"class":"grip",type:"button","aria-label":"Drag to reorder or indent "+it.text});
     grip.innerHTML=GRIP;
@@ -176,7 +191,7 @@ function renderList(main,cur){
     t.onclick=()=>{const n=prompt("Edit item:",it.text);if(n&&n.trim()){it.text=n.trim();save();render()}};
     const x=btn("\u00D7","x",()=>{cur.items=cur.items.filter(o=>o.id!==it.id);save();render()});
     x.setAttribute("aria-label","Remove "+it.text);
-    li.append(grip,cb,t,x);ul.appendChild(li);
+    li.append(grip,cb,t);if(pend[it.id])li.appendChild(el("small",{"class":"tag"},"\u2192 "+pend[it.id]));li.append(x);ul.appendChild(li);
   });
   main.appendChild(ul);
 }
@@ -227,6 +242,55 @@ function startDrag(e,li,ul,cur,item){
   handle.addEventListener("pointermove",move);
   handle.addEventListener("pointerup",end);
   handle.addEventListener("pointercancel",end);
+}
+function executeMove(m){
+  const to=state.llists.find(l=>l.id===m.to),from=state.llists.find(l=>l.id===m.from);
+  if(!to)return;
+  if(from)from.items=from.items.filter(i=>i.id!==m.ref);
+  to.items.push({id:uid(),text:m.text,done:false,indent:m.indent});
+  m.done=true;
+}
+function renderDest(main,cur){
+  const sel=cur.items.filter(i=>i.done),others=state.llists.filter(l=>l.id!==cur.id);
+  main.appendChild(el("div",{"class":"note"},"Planning to take "+sel.length+" item"+(sel.length===1?"":"s")+" from \""+cur.name+"\". Where are they going?"));
+  if(!others.length||!sel.length){main.appendChild(el("div",{"class":"empty"},!sel.length?"Nothing is selected.":"You need a second list (place) first. Go back and tap + New list."));return}
+  others.forEach(o=>main.appendChild(btn(cur.name+" \u2192 "+o.name,"btn",()=>{
+    const base=Math.min.apply(null,sel.map(i=>i.indent));
+    sel.forEach(i=>{
+      if(!state.moves.some(m=>!m.done&&m.ref===i.id&&m.to===o.id))
+        state.moves.push({id:uid(),from:cur.id,to:o.id,text:i.text,indent:i.indent-base,ref:i.id,done:false});
+      i.done=false;
+    });
+    save();ui.view="list";render();
+  })));
+}
+function renderMoves(main){
+  const name=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:"(deleted list)"};
+  const bar=el("div",{"class":"bar"});
+  bar.appendChild(el("span",{},state.moves.filter(m=>!m.done).length+" planned"));
+  bar.appendChild(btn("Clear moved","",()=>{state.moves=state.moves.filter(m=>!m.done);save();render()}));
+  main.appendChild(bar);
+  if(!state.moves.length){main.appendChild(el("div",{"class":"empty"},"Nothing planned yet. In a place's list, tick items and tap Transfer."));return}
+  const groups=[];
+  state.moves.forEach(m=>{
+    const k=m.from+">"+m.to;let g=groups.find(x=>x.k===k);
+    if(!g){g={k:k,from:m.from,to:m.to,items:[]};groups.push(g)}
+    g.items.push(m);
+  });
+  groups.forEach(g=>{
+    main.appendChild(el("div",{"class":"grp"},name(g.from)+" \u2192 "+name(g.to)));
+    const ul=el("ul"),arr=g.items;
+    const end=k=>{let j=k+1;while(j<arr.length&&arr[j].indent>arr[k].indent)j++;return j};
+    arr.forEach((m,gi)=>{
+      const li=el("li",{"class":m.done?"done":""});li.style.paddingLeft=(14+m.indent*STEP)+"px";
+      const cb=el("input",{type:"checkbox","aria-label":"Mark as moved: "+m.text});cb.checked=m.done;cb.disabled=m.done;
+      cb.onchange=()=>{for(let j=gi;j<end(gi);j++)if(!arr[j].done)executeMove(arr[j]);save();render()};
+      const x=btn("\u00D7","x",()=>{const del=arr.slice(gi,end(gi));state.moves=state.moves.filter(o=>del.indexOf(o)<0);save();render()});
+      x.setAttribute("aria-label","Remove "+m.text);
+      li.append(cb,el("span",{},m.text),x);ul.appendChild(li);
+    });
+    main.appendChild(ul);
+  });
 }
 function renderPlaces(main){
   main.appendChild(btn("+ New place","btn",()=>{
@@ -371,6 +435,7 @@ $("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal"||v==="pick")?"meals":
 $("meals").onclick=()=>{ui.view="meals";render()};
 $("stock").onclick=()=>{ui.view="stock";render()};
 $("places").onclick=()=>{ui.view="places";render()};
+$("moves").onclick=()=>{ui.view="moves";render()};
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";save();render()});
 $("add").onsubmit=e=>{
   e.preventDefault();
