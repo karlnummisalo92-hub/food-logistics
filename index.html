@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Food &amp; Logistics</title>
 <meta name="claude:search" content="Food and Logistics is a list app for groceries, to-dos and custom lists, with drag-to-reorder, indented groups, and a manual meals screen that adds a meal's ingredients under a header. Clean green look, works offline, installs on a phone home screen. Similar to Google Keep lists or Bring.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
 <meta name="theme-color" content="#0E7C66">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -14,7 +14,7 @@
 :root[data-theme="dark"]{--bg:#0F1713;--surface:#18241E;--ink:#E6EFEA;--muted:#93A59B;--line:#27382F;--accent:#3DBB9F;--accent-ink:#06231B;--done:#5F7468;--danger:#E8776C}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 button,input{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px 8px}
@@ -23,14 +23,14 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 #back{padding:10px 16px;line-height:0}
 #back svg{width:26px;height:26px}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);overflow:hidden;margin-right:auto}
-.seg button{border:0;background:none;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button{border:0;background:none;padding:7px 12px;cursor:pointer;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;cursor:pointer}
 .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .tab.new{border-style:dashed;color:var(--muted)}
-main{flex:1;overflow-y:auto;padding:8px 16px 16px}
+main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bottom,0px))}
 .bar{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.9rem;padding:4px 2px 10px}
 .bar button{background:none;border:0;color:var(--accent);cursor:pointer;padding:6px 4px;font-weight:600}
 .bar .del{color:var(--danger)}
@@ -41,6 +41,23 @@ main{flex:1;overflow-y:auto;padding:8px 16px 16px}
 li.sel{background:rgba(14,124,102,.14)}
 li .tag{flex:none;color:var(--muted);font-size:.8rem}
 .grp{font-weight:700;padding:14px 2px 8px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:18px;width:min(90vw,380px);margin:12vh auto 0}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog{max-height:78vh;overflow-y:auto}
+#ibox h2{margin:0 0 8px;font-size:1.15rem;overflow-wrap:anywhere}
+#ibox label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+#ibox input[type=text],#ibox textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font:inherit;color:inherit}
+.inote{white-space:pre-wrap;margin:0 0 10px;overflow-wrap:anywhere}
+.ilinks a{display:block;color:var(--accent);overflow-wrap:anywhere;padding:4px 0}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.thumbs .tw{position:relative}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:block}
+.thumbs .rm{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--danger);color:#fff;cursor:pointer;line-height:1}
+#dmsg{margin:0 0 12px;font-weight:600}
+#dinp{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px}
+.dbtns{display:flex;flex-direction:row-reverse;gap:8px;margin-top:14px}
+.dbtns button{flex:1;padding:11px;border-radius:10px;border:1.5px solid var(--line);background:none;cursor:pointer}
+.dbtns .dok{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .sm{flex:none;border:1.5px solid var(--line);background:none;border-radius:8px;padding:6px 10px;cursor:pointer}
 .sm.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
@@ -56,24 +73,26 @@ li .grip svg{width:18px;height:22px;fill:currentColor}
 li.dragging{position:relative;z-index:2;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.25);border-radius:12px;border-bottom-color:transparent}
 body.is-dragging{user-select:none;-webkit-user-select:none}
 .empty{color:var(--muted);text-align:center;padding:36px 12px}
-form{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+form{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);position:fixed;left:0;right:0;bottom:max(env(keyboard-inset-height,0px),var(--kb,0px));z-index:5}
 form input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px}
 form button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:0 20px;font-weight:600;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
-<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="places" hidden>Places</button><button class="hbtn" id="moves" hidden>Transfers</button></header>
+<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button><button type="button" data-m="ideas">Ideas</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="moves" hidden>Transfers</button></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
-  <input id="newItem" type="text" placeholder="Add an item" aria-label="New item" enterkeyhint="done">
+  <input id="newItem" type="text" placeholder="Add an item" aria-label="New item" enterkeyhint="done" autocapitalize="sentences">
   <button type="submit">Add</button>
 </form>
+<dialog id="dlg"><form method="dialog"><p id="dmsg"></p><input id="dinp" type="text" autocapitalize="sentences" autocomplete="off"><div class="dbtns"><button value="ok" class="dok">OK</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<dialog id="idlg"><div id="ibox"></div></dialog>
 <script>
 (function(){
 const KEY="food-logistics-v1";
-const STEP=32,MAX=3;
+const STEP=32,MAX=3,MAXIMG=6;
 const ui={view:"list",mealId:null,sel:null,stockSel:new Set(),placeId:null,placeSel:new Set()};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -86,16 +105,18 @@ function load(){
   if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"To take",items:[]}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
   if(!s.moves)s.moves=[];
-  if(s.mode!=="logistics")s.mode="food";
+  if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideas",items:[]}];s.iactive=id}
+  if(s.mode!=="logistics"&&s.mode!=="ideas")s.mode="food";
   return s;
 }
 function save(){
-  state.lists.concat(state.llists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
+  state.lists.concat(state.llists,state.ilists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
 }
 const logi=()=>state.mode==="logistics";
-const L=()=>logi()?state.llists:state.lists;
-const AK=()=>logi()?"lactive":"active";
+const ideas=()=>state.mode==="ideas";
+const L=()=>logi()?state.llists:ideas()?state.ilists:state.lists;
+const AK=()=>logi()?"lactive":ideas()?"iactive":"active";
 function current(){
   const a=L(),k=AK(),l=a.find(x=>x.id===state[k]);
   if(l)return l;
@@ -110,17 +131,27 @@ function el(tag,attrs,text){
   return n;
 }
 function btn(text,cls,fn){const b=el("button",{"class":cls,type:"button"},text);b.onclick=fn;return b}
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function ask(msg,def,cb){
+  const d=$("dlg"),inp=$("dinp"),txt=def!==null;
+  $("dmsg").textContent=msg;inp.hidden=!txt;inp.value=txt?def:"";
+  d.returnValue="";
+  d.onclose=()=>{d.onclose=null;if(d.returnValue==="ok")cb(txt?inp.value:true)};
+  d.showModal();if(txt){inp.focus();inp.select()}
+}
+const askText=(m,def,cb)=>ask(m,def,v=>{const t=v.trim();if(t)cb(cap(t))});
+const askYes=(m,cb)=>ask(m,null,cb);
 const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="13" cy="4" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="13" cy="11" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></svg>';
 
 function render(){
   const v=ui.view,cur=current(),main=$("main");
   const lv=v==="list";
   $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;
-  $("meals").hidden=!lv||logi();$("stock").hidden=!lv||logi();$("places").hidden=!lv||!logi();$("moves").hidden=!lv||!logi();
+  $("meals").hidden=!lv||state.mode!=="food";$("stock").hidden=!lv||state.mode!=="food";$("moves").hidden=!lv||!logi();
   const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Transfers"+(np?" ("+np+")":"");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));$("tabs").hidden=v!=="list";
   $("add").hidden=!(v==="list"||v==="meal"||v==="stock"||v==="place");
-  $("newItem").placeholder=(v==="meal"||v==="stock")?"Add an ingredient":v==="place"?"Add an item to this place":"Add an item";
+  $("newItem").placeholder=(v==="meal"||v==="stock")?"Add an ingredient":v==="place"?"Add an item to this place":ideas()?"Add an idea or paste a link":"Add an item";
   main.textContent="";
   if(v==="list"){renderTabs(cur);renderList(main,cur)}
   else if(v==="meals"){$("title").textContent="Meals";renderMeals(main)}
@@ -141,8 +172,7 @@ function renderTabs(cur){
     tabs.appendChild(b);
   });
   tabs.appendChild(btn("+ New list","tab new",()=>{
-    const name=prompt("Name of the new list (for example Groceries, Packing, To-do):");
-    if(name&&name.trim()){const id=uid();L().push({id:id,name:name.trim(),items:[]});state[AK()]=id;save();render()}
+    askText(logi()?"Name of the new place:":"Name of the new list (for example Groceries, To-do):","",name=>{const id=uid();L().push({id:id,name:name,items:[]});state[AK()]=id;save();render()});
   }));
 }
 function renderList(main,cur){
@@ -150,20 +180,19 @@ function renderList(main,cur){
   const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},logi()?cur.items.filter(i=>i.done).length+" selected of "+cur.items.length:left+" of "+cur.items.length+" left"));
   const acts=el("div");
-  acts.appendChild(btn("Rename","",()=>{const n=prompt("New name:",cur.name);if(n&&n.trim()){cur.name=n.trim();save();render()}}));
-  acts.appendChild(logi()?btn("Select none","",()=>{cur.items.forEach(i=>i.done=false);save();render()}):btn("Clear ticked","",()=>{cur.items=cur.items.filter(i=>!i.done);save();render()}));
-  acts.appendChild(btn("Delete list","del",()=>{
-    if(!confirm("Delete the list \""+cur.name+"\" and all its items?"))return;
-    const k=logi()?"llists":"lists";
+  acts.appendChild(btn("Rename","",()=>askText("New name:",cur.name,n=>{cur.name=n;save();render()})));
+  acts.appendChild(logi()?btn("Select none","",()=>{cur.items.forEach(i=>i.done=false);save();render()}):btn("Clear ticked","",()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}));
+  acts.appendChild(btn("Delete list","del",()=>askYes("Delete the list \""+cur.name+"\" and all its items?",()=>{
+    const k=logi()?"llists":ideas()?"ilists":"lists";if(ideas())dropImgs(cur.items);
     state[k]=state[k].filter(l=>l.id!==cur.id);
     if(logi())state.moves=state.moves.filter(m=>m.from!==cur.id&&m.to!==cur.id);
-    if(!state[k].length)state[k].push({id:uid(),name:logi()?"To take":"Groceries",items:[]});
+    if(!state[k].length)state[k].push({id:uid(),name:logi()?"To take":ideas()?"Ideas":"Groceries",items:[]});
     state[AK()]=state[k][0].id;save();render();
-  }));
+  })));
   bar.appendChild(acts);main.appendChild(bar);
   const nsel=cur.items.filter(i=>i.done).length;
   if(logi()&&nsel)main.appendChild(btn("Transfer "+nsel+" selected item"+(nsel===1?"":"s")+" to another place\u2026","btn stick",()=>{ui.view="tdest";render()}));
-  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
+  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"No ideas yet. Type a title below, or paste a link.":logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
   const pend={};
   state.moves.forEach(m=>{if(!m.done&&m.from===cur.id){const d=state.llists.find(l=>l.id===m.to);if(d)pend[m.ref]=d.name}});
   const ul=el("ul");
@@ -188,10 +217,16 @@ function renderList(main,cur){
       save();render();
     };
     const t=el("span",{},it.text);
-    t.onclick=()=>{const n=prompt("Edit item:",it.text);if(n&&n.trim()){it.text=n.trim();save();render()}};
-    const x=btn("\u00D7","x",()=>{cur.items=cur.items.filter(o=>o.id!==it.id);save();render()});
+    t.onclick=()=>ideas()?openIdea(it,false):askText("Edit item:",it.text,n=>{it.text=n;save();render()});
+    const x=btn("\u00D7","x",()=>{dropImgs([it]);cur.items=cur.items.filter(o=>o.id!==it.id);save();render()});
     x.setAttribute("aria-label","Remove "+it.text);
-    li.append(grip,cb,t);if(pend[it.id])li.appendChild(el("small",{"class":"tag"},"\u2192 "+pend[it.id]));li.append(x);ul.appendChild(li);
+    li.append(grip,cb,t);
+    if(ideas()){
+      const nl=(it.links||[]).length,ni=(it.images||[]).length;
+      if(nl||ni)li.appendChild(el("small",{"class":"tag"},[nl?nl+" link"+(nl>1?"s":""):"",ni?ni+" pic"+(ni>1?"s":""):""].filter(Boolean).join(", ")));
+      li.appendChild(btn("Details","sm",()=>openIdea(it,false)));
+    }
+    if(pend[it.id])li.appendChild(el("small",{"class":"tag"},"\u2192 "+pend[it.id]));li.append(x);ul.appendChild(li);
   });
   main.appendChild(ul);
 }
@@ -243,12 +278,99 @@ function startDrag(e,li,ul,cur,item){
   handle.addEventListener("pointerup",end);
   handle.addEventListener("pointercancel",end);
 }
+let _db;
+function idb(){return _db||(_db=new Promise((res,rej)=>{const r=indexedDB.open("fl-img",1);r.onupgradeneeded=()=>r.result.createObjectStore("img");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+function idbPut(k,v){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction("img","readwrite");t.objectStore("img").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)}))}
+function idbGet(k){return idb().then(db=>new Promise((res,rej)=>{const q=db.transaction("img").objectStore("img").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))}
+function idbDel(k){return idb().then(db=>{db.transaction("img","readwrite").objectStore("img").delete(k)})}
+function dropImgs(items){items.forEach(i=>(i.images||[]).forEach(id=>idbDel(id).catch(()=>{})))}
+function makeThumb(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{
+      const sc=Math.min(1,320/Math.max(img.width,img.height)),c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+      const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("thumb")),"image/jpeg",0.72);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("image"))};
+    img.src=u;
+  });
+}
+const iurls=[];
+function thumbs(ids,onRemove){
+  const row=el("div",{"class":"thumbs"});
+  ids.forEach(id=>{
+    const w=el("div",{"class":"tw"}),a=el("a",{target:"_blank",rel:"noopener"}),img=el("img",{alt:"Attached picture"});
+    a.appendChild(img);w.appendChild(a);
+    idbGet(id).then(b=>{if(!b)return;const u=URL.createObjectURL(b);iurls.push(u);img.src=u;a.href=u}).catch(()=>{});
+    if(onRemove){const r=btn("\u00D7","rm",()=>onRemove(id));r.setAttribute("aria-label","Remove picture");w.appendChild(r)}
+    row.appendChild(w);
+  });
+  return row;
+}
+function openIdea(it,editing){
+  const d=$("idlg"),box=$("ibox");
+  box.textContent="";
+  if(!editing){
+    d.onclick=e=>{if(e.target===d)d.close()};
+    const note=it.note||"",links=it.links||[],imgs=it.images||[];
+    box.appendChild(el("h2",{},it.text));
+    if(note)box.appendChild(el("p",{"class":"inote"},note));
+    if(links.length){const lk=el("div",{"class":"ilinks"});links.forEach(l=>lk.appendChild(el("a",{href:l,target:"_blank",rel:"noopener noreferrer"},l.replace(/^https?:\/\//i,""))));box.appendChild(lk)}
+    if(imgs.length)box.appendChild(thumbs(imgs));
+    if(!note&&!links.length&&!imgs.length)box.appendChild(el("p",{"class":"note"},"No details yet. Tap Edit to add a note, links or pictures."));
+    const bt=el("div",{"class":"dbtns"});
+    bt.appendChild(btn("Edit","dok",()=>openIdea(it,true)));
+    bt.appendChild(btn("Close","",()=>d.close()));
+    box.appendChild(bt);
+  }else{
+    d.onclick=null;
+    const imgs=(it.images||[]).slice(),added=[],removed=[];
+    const title=el("input",{type:"text","aria-label":"Title",autocapitalize:"sentences"});title.value=it.text;
+    const note=el("textarea",{rows:"4",autocapitalize:"sentences","aria-label":"Details"});note.value=it.note||"";
+    const links=el("textarea",{rows:"3",placeholder:"One link per line",autocapitalize:"none","aria-label":"Links"});links.value=(it.links||[]).join("\n");
+    const tbox=el("div"),msg=el("p",{"class":"note"});
+    const draw=()=>{tbox.textContent="";tbox.appendChild(thumbs(imgs,id=>{imgs.splice(imgs.indexOf(id),1);if(added.indexOf(id)>=0)idbDel(id).catch(()=>{});else removed.push(id);draw()}))};
+    const file=el("input",{type:"file",accept:"image/*",multiple:"multiple"});file.hidden=true;
+    file.onchange=()=>{
+      const fs=Array.from(file.files).slice(0,Math.max(0,MAXIMG-imgs.length));
+      msg.textContent=fs.length?"":"Picture limit reached ("+MAXIMG+" per idea).";
+      fs.reduce((p,f)=>p.then(()=>makeThumb(f).then(b=>{const id=uid();return idbPut(id,b).then(()=>{added.push(id);imgs.push(id);draw()})})),Promise.resolve())
+        .catch(()=>{msg.textContent="Could not add that picture."});
+      file.value="";
+    };
+    draw();
+    const lab=t=>el("label",{},t);
+    box.append(lab("Title"),title,lab("Details"),note,lab("Links"),links,lab("Pictures (small thumbnails)"),tbox,btn("+ Add pictures","sm",()=>file.click()),file,msg);
+    const bt=el("div",{"class":"dbtns"});
+    bt.appendChild(btn("Save","dok",()=>{
+      it.text=cap(title.value.trim())||it.text;it.note=note.value.trim();
+      it.links=links.value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/^https?:\/\//i.test(l)?l:"https://"+l);
+      it.images=imgs;removed.forEach(id=>idbDel(id).catch(()=>{}));
+      save();render();openIdea(it,false);
+    }));
+    bt.appendChild(btn("Cancel","",()=>{added.forEach(id=>idbDel(id).catch(()=>{}));openIdea(it,false)}));
+    box.appendChild(bt);
+  }
+  if(!d.open)d.showModal();
+}
 function executeMove(m){
   const to=state.llists.find(l=>l.id===m.to),from=state.llists.find(l=>l.id===m.from);
   if(!to)return;
   if(from)from.items=from.items.filter(i=>i.id!==m.ref);
   to.items.push({id:uid(),text:m.text,done:false,indent:m.indent});
   m.done=true;
+}
+function placeNextTo(items,sel,peers,base){
+  const ids=sel.map(i=>i.id),rest=items.filter(i=>ids.indexOf(i.id)<0);
+  let last=-1,min=99;
+  rest.forEach((it,k)=>{if(peers.indexOf(it.id)>=0){last=k;min=Math.min(min,it.indent)}});
+  if(last<0)return items;
+  let at=last+1;while(at<rest.length&&rest[at].indent>rest[last].indent)at++;
+  sel.forEach(i=>{i.indent=Math.max(0,i.indent+min-base)});
+  rest.splice.apply(rest,[at,0].concat(sel));
+  return rest;
 }
 function renderDest(main,cur){
   const sel=cur.items.filter(i=>i.done),others=state.llists.filter(l=>l.id!==cur.id);
@@ -261,6 +383,9 @@ function renderDest(main,cur){
         state.moves.push({id:uid(),from:cur.id,to:o.id,text:i.text,indent:i.indent-base,ref:i.id,done:false});
       i.done=false;
     });
+    const ids=sel.map(i=>i.id);
+    const peers=state.moves.filter(m=>!m.done&&m.from===cur.id&&m.to===o.id&&ids.indexOf(m.ref)<0).map(m=>m.ref);
+    cur.items=placeNextTo(cur.items,sel,peers,base);
     save();ui.view="list";render();
   })));
 }
@@ -368,7 +493,7 @@ function renderStock(main,cur){
     const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Select "+t});cb.checked=ui.stockSel.has(t);
     cb.onchange=()=>{if(cb.checked)ui.stockSel.add(t);else ui.stockSel.delete(t);upd()};
     const s=el("span",{},t);
-    s.onclick=()=>{const n=prompt("Edit ingredient:",t);if(n&&n.trim()){ui.stockSel.delete(t);state.stock[i]=n.trim();save();render()}};
+    s.onclick=()=>askText("Edit ingredient:",t,n=>{ui.stockSel.delete(t);state.stock[i]=n;save();render()});
     const x=btn("\u00D7","x",()=>{ui.stockSel.delete(t);state.stock.splice(i,1);save();render()});
     x.setAttribute("aria-label","Remove "+t);
     li.append(cb,s,x);ul.appendChild(li);
@@ -376,10 +501,7 @@ function renderStock(main,cur){
   main.appendChild(ul);
 }
 function renderMeals(main){
-  main.appendChild(btn("+ New meal","btn",()=>{
-    const n=prompt("Name of the meal (for example Lasagna):");
-    if(n&&n.trim()){const m={id:uid(),name:n.trim(),ingredients:[]};state.meals.push(m);ui.mealId=m.id;ui.view="meal";save();render()}
-  }));
+  main.appendChild(btn("+ New meal","btn",()=>askText("Name of the meal (for example Lasagna):","",n=>{const m={id:uid(),name:n,ingredients:[]};state.meals.push(m);ui.mealId=m.id;ui.view="meal";save();render()})));
   if(!state.meals.length){main.appendChild(el("div",{"class":"empty"},"No meals yet. Create one and type in its ingredients yourself."));return}
   const ul=el("ul");
   state.meals.forEach(m=>{
@@ -395,11 +517,10 @@ function renderMeal(main,m){
   const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},m.ingredients.length+" ingredients"));
   const acts=el("div");
-  acts.appendChild(btn("Rename","",()=>{const n=prompt("New name:",m.name);if(n&&n.trim()){m.name=n.trim();save();render()}}));
-  acts.appendChild(btn("Delete meal","del",()=>{
-    if(!confirm("Delete the meal \""+m.name+"\"?"))return;
+  acts.appendChild(btn("Rename","",()=>askText("New name:",m.name,n=>{m.name=n;save();render()})));
+  acts.appendChild(btn("Delete meal","del",()=>askYes("Delete the meal \""+m.name+"\"?",()=>{
     state.meals=state.meals.filter(o=>o.id!==m.id);save();ui.view="meals";render();
-  }));
+  })));
   bar.appendChild(acts);main.appendChild(bar);
   const go=btn("Add to "+current().name+"\u2026","btn",()=>{ui.sel=null;ui.view="pick";render()});
   go.disabled=!m.ingredients.length;main.appendChild(go);
@@ -407,7 +528,7 @@ function renderMeal(main,m){
   const ul=el("ul");
   m.ingredients.forEach((t,i)=>{
     const li=el("li"),s=el("span",{},t);
-    s.onclick=()=>{const n=prompt("Edit ingredient:",t);if(n&&n.trim()){m.ingredients[i]=n.trim();save();render()}};
+    s.onclick=()=>askText("Edit ingredient:",t,n=>{m.ingredients[i]=n;save();render()});
     const x=btn("\u00D7","x",()=>{m.ingredients.splice(i,1);save();render()});
     x.setAttribute("aria-label","Remove "+t);
     li.append(s,x);ul.appendChild(li);
@@ -434,19 +555,24 @@ function renderPick(main,m,cur){
 $("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal"||v==="pick")?"meals":v==="place"?"places":v==="move"?"place":"list";render()};
 $("meals").onclick=()=>{ui.view="meals";render()};
 $("stock").onclick=()=>{ui.view="stock";render()};
-$("places").onclick=()=>{ui.view="places";render()};
 $("moves").onclick=()=>{ui.view="moves";render()};
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";save();render()});
 $("add").onsubmit=e=>{
   e.preventDefault();
-  const inp=$("newItem"),t=inp.value.trim();
+  const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
   if(!t)return;
   if(ui.view==="meal")meal().ingredients.push(t);
   else if(ui.view==="stock")state.stock.push(t);
   else if(ui.view==="place"){const p=place();if(p.items.indexOf(t)<0)p.items.push(t)}
+  else if(ideas()&&isUrl){let host=raw;try{host=new URL(raw).hostname.replace(/^www\./,"")}catch(e){}current().items.push({id:uid(),text:host,done:false,indent:0,links:[raw],images:[],note:""})}
   else current().items.push({id:uid(),text:t,done:false,indent:0});
   inp.value="";save();render();inp.focus();
 };
+$("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if(navigator.virtualKeyboard)navigator.virtualKeyboard.overlaysContent=true;
+const vv=window.visualViewport;
+if(vv){const kb=()=>document.documentElement.style.setProperty("--kb",Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px");vv.addEventListener("resize",kb);vv.addEventListener("scroll",kb)}
 render();
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
