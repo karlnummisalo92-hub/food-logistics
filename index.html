@@ -20,6 +20,9 @@ button,input{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px 8px}
 h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywhere}
 .hbtn{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);overflow:hidden;margin-right:auto}
+.seg button{border:0;background:none;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;cursor:pointer}
@@ -54,7 +57,7 @@ form button{border:0;background:var(--accent);color:var(--accent-ink);border-rad
 </style>
 </head>
 <body>
-<header><button class="hbtn" id="back" aria-label="Back" hidden>&larr;</button><h1 id="title"></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button></header>
+<header><button class="hbtn" id="back" aria-label="Back" hidden>&larr;</button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="places" hidden>Places</button></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -65,7 +68,7 @@ form button{border:0;background:var(--accent);color:var(--accent-ink);border-rad
 (function(){
 const KEY="food-logistics-v1";
 const STEP=32,MAX=3;
-const ui={view:"list",mealId:null,sel:null,stockSel:new Set()};
+const ui={view:"list",mealId:null,sel:null,stockSel:new Set(),placeId:null,placeSel:new Set()};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const state=load();
@@ -74,17 +77,24 @@ function load(){
   if(!s||!s.lists||!s.lists.length){const id=uid();s={active:id,lists:[{id:id,name:"Groceries",items:[]}]}}
   if(!s.meals)s.meals=[];
   if(!s.stock)s.stock=[];
+  if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"To take",items:[]}];s.lactive=id}
+  if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
+  if(s.mode!=="logistics")s.mode="food";
   return s;
 }
 function save(){
-  state.lists.forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
+  state.lists.concat(state.llists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
 }
+const logi=()=>state.mode==="logistics";
+const L=()=>logi()?state.llists:state.lists;
+const AK=()=>logi()?"lactive":"active";
 function current(){
-  const l=state.lists.find(x=>x.id===state.active);
+  const a=L(),k=AK(),l=a.find(x=>x.id===state[k]);
   if(l)return l;
-  state.active=state.lists[0].id;return state.lists[0];
+  state[k]=a[0].id;return a[0];
 }
+const place=()=>state.places.find(x=>x.id===ui.placeId);
 const meal=()=>state.meals.find(m=>m.id===ui.mealId);
 function el(tag,attrs,text){
   const n=document.createElement(tag);
@@ -97,26 +107,32 @@ const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r=
 
 function render(){
   const v=ui.view,cur=current(),main=$("main");
-  $("back").hidden=v==="list";$("meals").hidden=v!=="list";$("stock").hidden=v!=="list";$("tabs").hidden=v!=="list";
-  $("add").hidden=!(v==="list"||v==="meal"||v==="stock");
-  $("newItem").placeholder=(v==="meal"||v==="stock")?"Add an ingredient":"Add an item";
+  const lv=v==="list";
+  $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;
+  $("meals").hidden=!lv||logi();$("stock").hidden=!lv||logi();$("places").hidden=!lv||!logi();
+  document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));$("tabs").hidden=v!=="list";
+  $("add").hidden=!(v==="list"||v==="meal"||v==="stock"||v==="place");
+  $("newItem").placeholder=(v==="meal"||v==="stock")?"Add an ingredient":v==="place"?"Add an item to this place":"Add an item";
   main.textContent="";
-  if(v==="list"){$("title").textContent="Food & Logistics";renderTabs(cur);renderList(main,cur)}
+  if(v==="list"){renderTabs(cur);renderList(main,cur)}
   else if(v==="meals"){$("title").textContent="Meals";renderMeals(main)}
+  else if(v==="places"){$("title").textContent="Places";renderPlaces(main)}
+  else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
+  else if(v==="move"){$("title").textContent="Move items";renderMove(main,place())}
   else if(v==="stock"){$("title").textContent="Ingredients";renderStock(main,cur)}
   else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
   else{$("title").textContent="Add a meal";renderPick(main,meal(),cur)}
 }
 function renderTabs(cur){
   const tabs=$("tabs");tabs.textContent="";
-  state.lists.forEach(l=>{
+  L().forEach(l=>{
     const b=el("button",{"class":"tab",role:"tab","aria-selected":String(l.id===cur.id)},l.name);
-    b.onclick=()=>{state.active=l.id;save();render()};
+    b.onclick=()=>{state[AK()]=l.id;save();render()};
     tabs.appendChild(b);
   });
   tabs.appendChild(btn("+ New list","tab new",()=>{
     const name=prompt("Name of the new list (for example Groceries, Packing, To-do):");
-    if(name&&name.trim()){const id=uid();state.lists.push({id:id,name:name.trim(),items:[]});state.active=id;save();render()}
+    if(name&&name.trim()){const id=uid();L().push({id:id,name:name.trim(),items:[]});state[AK()]=id;save();render()}
   }));
 }
 function renderList(main,cur){
@@ -128,12 +144,13 @@ function renderList(main,cur){
   acts.appendChild(btn("Clear ticked","",()=>{cur.items=cur.items.filter(i=>!i.done);save();render()}));
   acts.appendChild(btn("Delete list","del",()=>{
     if(!confirm("Delete the list \""+cur.name+"\" and all its items?"))return;
-    state.lists=state.lists.filter(l=>l.id!==cur.id);
-    if(!state.lists.length)state.lists.push({id:uid(),name:"Groceries",items:[]});
-    state.active=state.lists[0].id;save();render();
+    const k=logi()?"llists":"lists";
+    state[k]=state[k].filter(l=>l.id!==cur.id);
+    if(!state[k].length)state[k].push({id:uid(),name:logi()?"To take":"Groceries",items:[]});
+    state[AK()]=state[k][0].id;save();render();
   }));
   bar.appendChild(acts);main.appendChild(bar);
-  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
+  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
   const ul=el("ul");
   cur.items.forEach((it,i)=>{
     const kids=cur.items[i+1]&&cur.items[i+1].indent>it.indent;
@@ -210,6 +227,68 @@ function startDrag(e,li,ul,cur,item){
   handle.addEventListener("pointermove",move);
   handle.addEventListener("pointerup",end);
   handle.addEventListener("pointercancel",end);
+}
+function renderPlaces(main){
+  main.appendChild(btn("+ New place","btn",()=>{
+    const n=prompt("Name of the place (a house, cottage or address):");
+    if(n&&n.trim()){const p={id:uid(),name:n.trim(),items:[]};state.places.push(p);ui.placeId=p.id;ui.placeSel.clear();ui.view="place";save();render()}
+  }));
+  if(!state.places.length){main.appendChild(el("div",{"class":"empty"},"No places yet. Create one for each house or cottage where you keep things."));return}
+  const ul=el("ul");
+  state.places.forEach(p=>{
+    const li=el("li");
+    li.appendChild(el("span",{},p.name+" ("+p.items.length+")"));
+    li.appendChild(btn("Open","sm pri",()=>{ui.placeId=p.id;ui.placeSel.clear();ui.view="place";render()}));
+    ul.appendChild(li);
+  });
+  main.appendChild(ul);
+}
+function renderPlace(main,p,cur){
+  const bar=el("div",{"class":"bar"});
+  bar.appendChild(el("span",{},p.items.length+" items here"));
+  const acts=el("div");
+  acts.appendChild(btn("Rename","",()=>{const n=prompt("New name:",p.name);if(n&&n.trim()){p.name=n.trim();save();render()}}));
+  acts.appendChild(btn("Delete place","del",()=>{
+    if(!confirm("Delete the place \""+p.name+"\" and its items?"))return;
+    state.places=state.places.filter(o=>o.id!==p.id);save();ui.view="places";render();
+  }));
+  bar.appendChild(acts);main.appendChild(bar);
+  main.appendChild(el("div",{"class":"note"},"Tick what you are taking with you."));
+  const add=btn("","btn",()=>{
+    cur.items.push({id:uid(),text:p.name,done:false,indent:0});
+    p.items.forEach(t=>{if(ui.placeSel.has(t))cur.items.push({id:uid(),text:t,done:false,indent:1})});
+    ui.placeSel.clear();save();ui.view="list";render();
+  });
+  const mv=btn("","btn",()=>{ui.view="move";render()});
+  const upd=()=>{
+    const n=p.items.filter(t=>ui.placeSel.has(t)).length,pl=n===1?"":"s";
+    add.textContent="Add "+n+" item"+pl+" to \""+cur.name+"\"";
+    mv.textContent="Move "+n+" item"+pl+" to another place\u2026";
+    add.disabled=mv.disabled=!n;
+  };
+  main.appendChild(add);main.appendChild(mv);upd();
+  if(!p.items.length){main.appendChild(el("div",{"class":"empty"},"Nothing here yet. Type an item below and tap Add."));return}
+  const ul=el("ul");
+  p.items.forEach((t,i)=>{
+    const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Select "+t});cb.checked=ui.placeSel.has(t);
+    cb.onchange=()=>{if(cb.checked)ui.placeSel.add(t);else ui.placeSel.delete(t);upd()};
+    const sp=el("span",{},t);
+    sp.onclick=()=>{const n=prompt("Edit item:",t);if(n&&n.trim()){ui.placeSel.delete(t);p.items[i]=n.trim();save();render()}};
+    const x=btn("\u00D7","x",()=>{ui.placeSel.delete(t);p.items.splice(i,1);save();render()});
+    x.setAttribute("aria-label","Remove "+t);
+    li.append(cb,sp,x);ul.appendChild(li);
+  });
+  main.appendChild(ul);
+}
+function renderMove(main,p){
+  const items=p.items.filter(t=>ui.placeSel.has(t)),others=state.places.filter(o=>o.id!==p.id);
+  main.appendChild(el("div",{"class":"note"},"Moving "+items.length+" item"+(items.length===1?"":"s")+" from \""+p.name+"\". Where are they going?"));
+  if(!others.length){main.appendChild(el("div",{"class":"empty"},"You need a second place first. Go back to Places and tap + New place."));return}
+  others.forEach(o=>main.appendChild(btn("Move to "+o.name,"btn",()=>{
+    p.items=p.items.filter(t=>!ui.placeSel.has(t));
+    items.forEach(t=>{if(o.items.indexOf(t)<0)o.items.push(t)});
+    ui.placeSel.clear();save();ui.view="place";render();
+  })));
 }
 function renderStock(main,cur){
   main.appendChild(el("div",{"class":"note"},"Your own ingredient menu. Tick what you need and add it to \""+cur.name+"\"."));
@@ -288,15 +367,18 @@ function renderPick(main,m,cur){
   });
   upd();main.appendChild(go);main.appendChild(ul);
 }
-$("back").onclick=()=>{ui.view=(ui.view==="meal"||ui.view==="pick")?"meals":"list";render()};
+$("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal"||v==="pick")?"meals":v==="place"?"places":v==="move"?"place":"list";render()};
 $("meals").onclick=()=>{ui.view="meals";render()};
 $("stock").onclick=()=>{ui.view="stock";render()};
+$("places").onclick=()=>{ui.view="places";render()};
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";save();render()});
 $("add").onsubmit=e=>{
   e.preventDefault();
   const inp=$("newItem"),t=inp.value.trim();
   if(!t)return;
   if(ui.view==="meal")meal().ingredients.push(t);
   else if(ui.view==="stock")state.stock.push(t);
+  else if(ui.view==="place"){const p=place();if(p.items.indexOf(t)<0)p.items.push(t)}
   else current().items.push({id:uid(),text:t,done:false,indent:0});
   inp.value="";save();render();inp.focus();
 };
