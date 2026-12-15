@@ -52,6 +52,10 @@ li .tag{flex:none;color:var(--muted);font-size:.8rem}
 .rsec{display:flex;align-items:center;gap:6px;font-weight:700;font-size:1.05rem;padding:18px 2px 8px}
 .rsec>span{flex:1;overflow-wrap:anywhere}
 .rsec .x{background:none;border:0;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:2px 8px}
+.ntab{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:.92rem}
+.ntab td{padding:6px 2px;border-bottom:1px solid var(--line)}
+.ntab td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+.ntab tr.sub td:first-child{padding-left:16px;color:var(--muted)}
 .olink{color:var(--muted);font-size:.8rem;margin-left:7px;font-weight:400;cursor:pointer}
 .osearch{display:flex;gap:8px;margin:4px 0 8px}
 .osearch input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font:inherit;color:inherit}
@@ -1195,13 +1199,23 @@ function pickFoodList(main,cur){
 }
 // ---- Open Food Facts: link an ingredient to a real product and keep its ingredients in the app ----
 // state.stockLinks = [{name, code, product, brand, qty, ingredients, allergens:[...], at}] (name = your own ingredient name)
-const OFF_FIELDS="code,product_name,product_name_fi,product_name_en,brands,quantity,ingredients_text,ingredients_text_fi,ingredients_text_en,allergens_tags";
+const OFF_FIELDS="code,product_name,product_name_fi,product_name_en,brands,quantity,ingredients_text,ingredients_text_fi,ingredients_text_en,allergens_tags,nutriments";
+// Open Food Facts nutrition values (per 100 g / 100 ml) as the same table that pasted text gives
+const OFF_NUT=[["fat","Rasvaa"],["saturated-fat","josta tyydyttyneitä rasvoja",1],["carbohydrates","Hiilihydraattia"],["sugars","josta sokereita",1],["fiber","Ravintokuitua"],["proteins","Proteiinia"],["salt","Suola"]];
+function offNutrition(p){
+  const n=p.nutriments||{},num=v=>String(Math.round(v*100)/100).replace(".",","),rows=[];
+  const kj=n["energy-kj_100g"],kc=n["energy-kcal_100g"];
+  if(kj!=null||kc!=null)rows.push({n:"Energia",v:[kj!=null&&num(kj)+" kJ",kc!=null&&num(kc)+" kcal"].filter(Boolean).join(" / "),sub:false});
+  OFF_NUT.forEach(([k,label,sub])=>{const v=n[k+"_100g"];if(v!=null&&v!=="")rows.push({n:label,v:num(v)+" g",sub:!!sub})});
+  if(!rows.length)return null;
+  return {per:/\d\s*(ml|cl|dl|l)\b/i.test(p.quantity||"")?"100 ml":"100 g",rows};
+}
 const slink=name=>state.stockLinks.find(l=>l.name===name);
 const offClean=v=>[].concat(v||[]).join(",").split(",").map(x=>x.trim().replace(/^[a-z]{2}:/,"")).filter(Boolean);
 const offProduct=p=>({code:String(p.code||""),product:(p.product_name_fi||p.product_name||p.product_name_en||"").trim()||"Unnamed product",
   brand:offClean(p.brands).join(", "),qty:(p.quantity||"").trim(),
   ingredients:(p.ingredients_text_fi||p.ingredients_text||p.ingredients_text_en||"").replace(/_/g,"").trim(),
-  allergens:offClean(p.allergens_tags)});
+  allergens:offClean(p.allergens_tags),nutrition:offNutrition(p)});
 const offLabel=l=>l.product+(l.brand?" · "+l.brand:"");
 let offStream=null;
 function offStopCam(){if(offStream){offStream.getTracks().forEach(t=>t.stop());offStream=null}}
@@ -1214,6 +1228,12 @@ function openLink(name,searching){
     box.appendChild(el("div",{"class":"grp"},"Ingredients"));
     box.appendChild(el("p",{"class":"inote"},lk.ingredients||"Open Food Facts has no ingredients listed for this product."));
     if(lk.allergens&&lk.allergens.length)box.appendChild(el("p",{"class":"note"},"Allergens: "+lk.allergens.join(", ")));
+    if(lk.nutrition&&lk.nutrition.rows&&lk.nutrition.rows.length){
+      box.appendChild(el("div",{"class":"grp"},"Nutrition"+(lk.nutrition.per?" per "+lk.nutrition.per:"")));
+      const tb=el("table",{"class":"ntab"});
+      lk.nutrition.rows.forEach(r=>{const tr=el("tr",{"class":r.sub?"sub":""});tr.append(el("td",{},r.n),el("td",{},r.v));tb.appendChild(tr)});
+      box.appendChild(tb);
+    }
     if(lk.code){const a=el("a",{"class":"rsrc",href:"https://world.openfoodfacts.org/product/"+encodeURIComponent(lk.code),target:"_blank",rel:"noopener noreferrer"},"Barcode "+lk.code+" on Open Food Facts");box.appendChild(a)}
     if(lk.source){box.appendChild(el("a",{"class":"rsrc",href:lk.source,target:"_blank",rel:"noopener noreferrer"},"Source: "+lk.source.replace(/^https?:\/\/(www\.)?/i,"").slice(0,70)))}
     box.appendChild(el("p",{"class":"note"},"Saved in the app"+(lk.at?" on "+new Date(lk.at).toLocaleDateString():"")+", so it opens without the internet."));
@@ -1236,9 +1256,16 @@ function openLink(name,searching){
   box.append(cam,msg,res);
   const bt=el("div",{"class":"dbtns"});bt.appendChild(btn(lk?"Back":"Cancel","",()=>lk?openLink(name):d.close()));box.appendChild(bt);
   q.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();run()}};
-  const pick=p=>{
+  const save1=p=>{
     const l=Object.assign({name:name,at:Date.now()},offProduct(p));
     state.stockLinks=state.stockLinks.filter(x=>x.name!==name);state.stockLinks.push(l);save();render();openLink(name);
+  };
+  // search results come without nutrition values, so fetch the chosen product in full before saving it
+  const pick=p=>{
+    if(p.nutriments||!p.code)return save1(p);
+    msg.textContent="Saving…";
+    fetch("https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(p.code)+".json?fields="+OFF_FIELDS)
+      .then(r=>r.json()).then(j=>save1(j&&j.product?Object.assign({},p,j.product,{code:p.code}):p)).catch(()=>save1(p));
   };
   const show=list=>{
     res.textContent="";
@@ -1263,7 +1290,7 @@ function openLink(name,searching){
   // Search: each word may be just part of a word ("juoma" finds "Kaurajuoma"), brands are matched too,
   // and small typos are forgiven when nothing else is found. Results update while you type.
   let seq=0,tmr=null;
-  const offq=(s,n)=>fetch("https://search.openfoodfacts.org/search?page_size="+(n||40)+"&fields="+OFF_FIELDS+"&q="+encodeURIComponent(s))
+  const offq=(s,n)=>fetch("https://search.openfoodfacts.org/search?page_size="+(n||40)+"&fields="+OFF_FIELDS.replace(",nutriments","")+"&q="+encodeURIComponent(s))
     .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>j.hits||[]);
   const run=async()=>{
     clearTimeout(tmr);
@@ -1320,24 +1347,37 @@ function openLink(name,searching){
 //   Allergens: gluten
 //   Source: https://…
 const ING_KEYS={product:"product",brand:"brand",size:"qty",barcode:"code",ingredients:"ingredients",allergens:"allergens",source:"source"};
+// Nutrition is a table: {per:"100 ml", rows:[{n:"Energia",v:"198 kJ / 47 kcal",sub:false},…]} (objects, as the cloud database can't hold lists in lists)
+// In text it is a "Nutrition per 100 ml:" line followed by indented "Name: value" lines; "- josta …" rows are sub-rows.
 function parseIng(txt){
   const out=[];let cur=null,last=null;
   String(txt||"").split(/\r?\n/).forEach(line=>{
     const h=line.match(/^\s*#{2,3}\s*(.+?)\s*$/);
     if(h){cur={name:cap(h[1].trim())};last=null;out.push(cur);return}
     if(!cur)return;
+    const nh=line.match(/^\s*Nutrition(?:\s+(?:per\s+)?(.+?))?\s*:\s*$/i);
+    if(nh){cur.nutrition={per:(nh[1]||"").replace(/^per\s+/i,"").trim(),rows:[]};last="nutrition";return}
     const m=line.match(/^\s*[-*]?\s*([A-Za-z]+)\s*:\s*(.*)$/),k=m&&ING_KEYS[m[1].toLowerCase()];
-    if(k){cur[k]=m[2].trim();last=k}
-    else if(line.trim()&&last==="ingredients")cur.ingredients+=" "+line.trim();
+    if(k){cur[k]=m[2].trim();last=k;return}
+    if(last==="nutrition"){
+      const r=line.match(/^\s*(-\s*)?(.+?)\s*:\s*(.+?)\s*$/);
+      if(r){const n=r[2].trim();cur.nutrition.rows.push({n:n,v:r[3],sub:!!r[1]||/^(josta|of which)\b/i.test(n)})}
+      else if(!line.trim())last=null;
+      return;
+    }
+    if(line.trim()&&last==="ingredients")cur.ingredients+=" "+line.trim();
   });
-  return out.filter(b=>b.name&&(b.ingredients||b.product)).map(b=>({name:b.name,code:(b.code||"").replace(/\D/g,""),
+  return out.filter(b=>b.name&&(b.ingredients||b.product)).map(b=>{const l={name:b.name,code:(b.code||"").replace(/\D/g,""),
     product:b.product||b.name,brand:b.brand||"",qty:b.qty||"",ingredients:b.ingredients||"",
     allergens:(b.allergens||"").split(/[,;]/).map(x=>x.trim()).filter(x=>x&&!/^(none|ei|-)$/i.test(x)),
-    source:/^https?:\/\//i.test(b.source||"")?b.source:"",at:Date.now()}));
+    source:/^https?:\/\//i.test(b.source||"")?b.source:"",at:Date.now()};
+    if(b.nutrition&&b.nutrition.rows.length)l.nutrition=b.nutrition;return l});
 }
 function ingText(links){
   return links.map(l=>["## "+l.name,"Product: "+l.product,l.brand&&"Brand: "+l.brand,l.qty&&"Size: "+l.qty,l.code&&"Barcode: "+l.code,
-    "Ingredients: "+(l.ingredients||""),(l.allergens||[]).length&&"Allergens: "+l.allergens.join(", "),l.source&&"Source: "+l.source].filter(Boolean).join("\n")).join("\n\n");
+    "Ingredients: "+(l.ingredients||""),(l.allergens||[]).length&&"Allergens: "+l.allergens.join(", "),
+    l.nutrition&&l.nutrition.rows&&l.nutrition.rows.length&&("Nutrition"+(l.nutrition.per?" per "+l.nutrition.per:"")+":\n"+l.nutrition.rows.map(r=>"  "+(r.sub?"- ":"")+r.n+": "+r.v).join("\n")),
+    l.source&&"Source: "+l.source].filter(Boolean).join("\n")).join("\n\n");
 }
 function openPasteIng(){
   const d=$("idlg"),box=$("ibox");offStopCam();box.textContent="";d.onclick=null;
