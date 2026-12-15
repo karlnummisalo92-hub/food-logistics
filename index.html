@@ -49,6 +49,10 @@ main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bot
 li.sel{background:rgba(14,124,102,.14)}
 li .tag{flex:none;color:var(--muted);font-size:.8rem}
 .grp{font-weight:700;padding:14px 2px 8px}
+.rsec{display:flex;align-items:center;gap:6px;font-weight:700;font-size:1.05rem;padding:18px 2px 8px}
+.rsec>span{flex:1;overflow-wrap:anywhere}
+.rsec .x{background:none;border:0;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:2px 8px}
+.rsrc{display:block;color:var(--accent);margin:2px 2px 10px;overflow-wrap:anywhere;font-size:.9rem}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:18px;width:min(90vw,380px);margin:12vh auto 0}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 dialog{max-height:78vh;overflow-y:auto}
@@ -116,6 +120,7 @@ li .skrow{display:flex;flex-wrap:wrap;gap:4px;cursor:pointer}
 #setb{padding:7px 9px;line-height:0}
 #setb svg{width:20px;height:20px}
 .fld label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+.fld select{width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font:inherit;color:inherit}
 .fld input[type=text],.fld textarea{width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font:inherit;color:inherit}
 .rtop{display:flex;gap:8px;margin-bottom:6px}
 .rtop button{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:none;cursor:pointer;font-weight:600}
@@ -174,7 +179,7 @@ function load(){
   if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"To take",items:[]}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
   if(!s.moves)s.moves=[];
-  if(!s.recipes)s.recipes=[];
+  if(!s.recipes)s.recipes=[];if(!Array.isArray(s.rsecs))s.rsecs=[];if(!Array.isArray(s.seeded))s.seeded=[];
   if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideas",items:[]}];s.iactive=id}
   if(!Array.isArray(s.dlists))s.dlists=[];
   if(s.mode!=="logistics"&&s.mode!=="ideas"&&s.mode!=="data")s.mode="food";
@@ -1063,18 +1068,63 @@ function renderMove(main,p){
   })));
 }
 function openRecipe(r,edit){ui.recipeId=r.id;ui.recipeEdit=edit;ui.view="recipe";render()}
-function renderRecipes(main){
-  main.appendChild(btn("+ New recipe","btn",()=>askText("Name of the recipe:","",n=>{
-    const r={id:uid(),name:n,ingredients:"",method:""};state.recipes.push(r);save();openRecipe(r,true);
-  })));
-  if(!state.recipes.length){main.appendChild(el("div",{"class":"empty"},"No recipes yet. Create one and type it in yourself."));return}
+// Recipes added once by the app. state.seeded remembers it (and syncs), so a deleted one doesn't come back.
+const SEEDS=[{key:"vegan-choc-cookies",sec:{id:"sec-vegan-choc-cookies",name:"Vegan chocolate cookies"},recipes:[
+  {id:"rcp-vcc-nora",name:"Chewy vegan chocolate chip cookies",source:"https://www.noracooks.com/vegan-chocolate-chip-cookies/",
+   ingredients:"1 tbsp ground flaxseed\n2.5 tbsp water\n1/2 cup (about 115 g) vegan butter, softened\n1 1/4 cups (about 250 g) light brown sugar, packed\n2 tsp vanilla extract\n1 1/2 cups (about 190 g) plain flour\n2 tsp cornstarch (maizena)\n1 tsp baking soda\n1/4 tsp salt\n1 cup (about 175 g) vegan chocolate chips",
+   method:"Makes about 24 cookies, about 20 minutes. One bowl, no chilling.\n\n1. Heat the oven to 175 °C and line two baking trays with baking paper.\n2. Stir the flaxseed and water together and let it thicken (this replaces the egg).\n3. Beat the butter and brown sugar until creamy, 1–2 minutes.\n4. Mix in the vanilla and the flax mixture.\n5. Add the flour, then sprinkle the cornstarch, baking soda and salt on top. Mix on low just until combined.\n6. Stir in the chocolate chips.\n7. Roll into balls of 1–2 tablespoons and bake for about 10 minutes (12 for bigger ones). Take them out while the edges are only just golden. They look underdone but firm up as they cool.\n8. Leave on the tray for 5 minutes, then move to a rack."},
+  {id:"rcp-vcc-livegan",name:"Double chocolate cookies",source:"https://lovingitvegan.com/vegan-chocolate-cookies/",
+   ingredients:"112 g vegan butter\n100 g white sugar\n100 g light brown sugar\n1 tsp vanilla extract\n125 g plain flour\n56 g unsweetened cocoa powder\n1 tsp baking soda\n1/4 tsp salt\n1 tbsp soy milk (or another plant milk)\n175 g vegan chocolate chips, plus a few for the tops",
+   method:"Makes about 20 cookies, about 30 minutes. Crisp edges, soft middle.\n\n1. Heat the oven to 180 °C.\n2. Cream the butter with both sugars, then mix in the vanilla.\n3. In another bowl, sift the flour and cocoa together and stir in the baking soda and salt.\n4. Mix the dry ingredients into the butter by hand until crumbly.\n5. Add the tablespoon of milk and work it into a thick dough.\n6. Mix in the chocolate chips. The dough is thick but sticky enough to roll.\n7. Roll about 20 balls and space them out on a tray lined with baking paper.\n8. Bake for 10 minutes. The edges set but the middles stay soft; they firm up as they cool.\n9. Press a few extra chocolate chips into the tops straight out of the oven."},
+  {id:"rcp-vcc-pul",name:"One-bowl chewy double chocolate chip cookies",source:"https://pickuplimes.com/recipe/one-bowl-chewy-double-chocolate-chip-cookies-199",
+   ingredients:"110 g refined coconut oil, solid (not melted)\n145 g light brown sugar, packed\n120 ml unsweetened soy milk\n32 g Dutch-process cocoa powder\n45 ml maple syrup\n15 ml vanilla extract\n1 tsp baking powder\n3/4 tsp baking soda\n1/2 tsp instant coffee (optional)\n1/2 tsp salt\n270 g plain flour\n150 g dairy-free dark chocolate (50–60 %), chopped",
+   method:"Makes about 20 cookies, about 25 minutes. Everything in one bowl.\n\n1. Mash the coconut oil and brown sugar together with a fork.\n2. Mix in the milk, cocoa, maple syrup, vanilla, baking powder, baking soda, coffee and salt. A slightly lumpy mixture is fine. If your kitchen is warm, chill it for 30 minutes so the cookies don't spread too much.\n3. Heat the oven to 180 °C. Stir in the flour just until combined; don't overmix.\n4. Fold in most of the chopped chocolate.\n5. Roll small balls and place them about 5 cm apart on a lined tray. Press a few chocolate pieces on top.\n6. Bake on the middle shelf for 12–14 minutes.\n7. Cool briefly on the tray, then on a rack.\n\nTip: much darker chocolate (70 % or more) can make them bitter. Keeps 5 days in a tin, or a month in the freezer."}
+]}];
+function seedRecipes(){
+  let changed=false;
+  SEEDS.forEach(sd=>{
+    if(state.seeded.indexOf(sd.key)>=0)return;
+    if(!state.rsecs.some(s=>s.id===sd.sec.id))state.rsecs.push(Object.assign({},sd.sec));
+    sd.recipes.forEach(r=>{if(!state.recipes.some(x=>x.id===r.id))state.recipes.push(Object.assign({sec:sd.sec.id},r))});
+    state.seeded.push(sd.key);changed=true;
+  });
+  if(changed)save();
+}
+// Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
+const newRecipe=sec=>askText("Name of the recipe:","",n=>{
+  const r={id:uid(),name:n,ingredients:"",method:""};if(sec)r.sec=sec;state.recipes.push(r);save();openRecipe(r,true);
+});
+function recipeUl(list){
   const ul=el("ul");
-  state.recipes.forEach(r=>{
+  list.forEach(r=>{
     const li=el("li"),t=el("span",{},r.name);
     t.onclick=()=>openRecipe(r,false);
     li.append(t,btn("Open","sm pri",()=>openRecipe(r,false)));
     ul.appendChild(li);
   });
+  return ul;
+}
+function renderRecipes(main){
+  const top=el("div",{"class":"rtop"});
+  top.appendChild(btn("+ New recipe","pri",()=>newRecipe(null)));
+  top.appendChild(btn("+ New section","",()=>askText("Name of the new section (for example Cookies):","",n=>{state.rsecs.push({id:uid(),name:n});save();render()})));
+  main.appendChild(top);
+  if(!state.recipes.length&&!state.rsecs.length){main.appendChild(el("div",{"class":"empty"},"No recipes yet. Create one and type it in yourself."));return}
+  state.rsecs.forEach(s=>{
+    const list=state.recipes.filter(r=>r.sec===s.id);
+    const h=el("div",{"class":"rsec"});h.appendChild(el("span",{},s.name));
+    h.appendChild(btn("+ Recipe","sm",()=>newRecipe(s.id)));
+    h.appendChild(btn("Rename","sm",()=>askText("New name for the section:",s.name,n=>{s.name=n;save();render()})));
+    const x=btn("×","x",()=>askYes("Delete the section \""+s.name+"\"?"+(list.length?" Its "+list.length+" recipe"+(list.length===1?"":"s")+" will be kept under Other recipes.":""),()=>{
+      list.forEach(r=>{delete r.sec});state.rsecs=state.rsecs.filter(o=>o.id!==s.id);save();render();
+    }));x.setAttribute("aria-label","Delete section "+s.name);h.appendChild(x);
+    main.appendChild(h);
+    main.appendChild(list.length?recipeUl(list):el("div",{"class":"note"},"No recipes in this section yet."));
+  });
+  const rest=state.recipes.filter(r=>!r.sec||!state.rsecs.some(s=>s.id===r.sec));
+  if(!rest.length)return;
+  if(state.rsecs.length)main.appendChild(el("div",{"class":"rsec"},"Other recipes"));
+  const ul=recipeUl(rest);
   main.appendChild(ul);
 }
 function renderRecipe(main,r){
@@ -1085,6 +1135,7 @@ function renderRecipe(main,r){
       state.recipes=state.recipes.filter(o=>o.id!==r.id);save();ui.view="recipes";render();
     })));
     main.appendChild(top);
+    if(r.source)main.appendChild(el("a",{"class":"rsrc",href:r.source,target:"_blank",rel:"noopener noreferrer"},"Source: "+r.source.replace(/^https?:\/\/(www\.)?/i,"").replace(/\/$/,"")));
     const lines=r.ingredients.split("\n").map(x=>x.trim()).filter(Boolean);
     if(lines.length){
       main.appendChild(el("div",{"class":"grp"},"Ingredients"));
@@ -1102,12 +1153,23 @@ function renderRecipe(main,r){
   const name=el("input",{type:"text","aria-label":"Recipe name",autocapitalize:"sentences"});name.value=r.name;
   const ing=el("textarea",{rows:"8","aria-label":"Ingredients",placeholder:"One ingredient per line",autocapitalize:"sentences"});ing.value=r.ingredients;
   const met=el("textarea",{rows:"10","aria-label":"Method",placeholder:"Write the steps here",autocapitalize:"sentences"});met.value=r.method;
-  f.append(el("label",{},"Name"),name,el("label",{},"Ingredients"),ing,el("label",{},"Method"),met);
+  const src=el("input",{type:"text","aria-label":"Source link",autocapitalize:"none",placeholder:"https://… (optional)"});src.value=r.source||"";
+  f.append(el("label",{},"Name"),name);
+  let sel=null;
+  if(state.rsecs.length){
+    sel=el("select",{"aria-label":"Section"});
+    sel.appendChild(el("option",{value:""},"No section"));
+    state.rsecs.forEach(s=>{const o=el("option",{value:s.id},s.name);if(r.sec===s.id)o.selected=true;sel.appendChild(o)});
+    f.append(el("label",{},"Section"),sel);
+  }
+  f.append(el("label",{},"Ingredients"),ing,el("label",{},"Method"),met,el("label",{},"Source link"),src);
   main.appendChild(f);
   const bt=el("div",{"class":"rtop"});
   bt.style.marginTop="14px";
   bt.appendChild(btn("Save","pri",()=>{
     r.name=cap(name.value.trim())||r.name;r.ingredients=ing.value.trim();r.method=met.value.trim();
+    if(sel){if(sel.value)r.sec=sel.value;else delete r.sec}
+    const u=src.value.trim();if(u)r.source=/^https?:\/\//i.test(u)?u:"https://"+u;else delete r.source;
     save();ui.recipeEdit=false;render();
   }));
   bt.appendChild(btn("Cancel","",()=>{ui.recipeEdit=false;render()}));
@@ -1228,13 +1290,14 @@ function afterRemote(){
   if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
   render();
 }
-window.FLApp={state:state,afterRemote:afterRemote,onStatus:()=>{if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
+window.FLApp={state:state,afterRemote:afterRemote,ready:()=>{const n=state.recipes.length;seedRecipes();if(state.recipes.length!==n&&(ui.view==="recipes"||ui.view==="recipe"))render()},onStatus:()=>{if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
 $("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(navigator.virtualKeyboard)navigator.virtualKeyboard.overlaysContent=true;
 const vv=window.visualViewport;
 if(vv){const kb=()=>document.documentElement.style.setProperty("--kb",Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px");vv.addEventListener("resize",kb);vv.addEventListener("scroll",kb)}
+
 render();
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});

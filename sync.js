@@ -52,7 +52,7 @@ function localDocs() {
   const st = A().state, docs = {};
   // o = the list's place in its row of tabs, so the order you choose reaches your other devices
   for (const sec in SECTIONS) st[SECTIONS[sec]].forEach((l, i) => { l.o = i; docs["lists/" + l.id] = { sec, name: l.name, items: l.items, o: i }; });
-  docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [] };
+  docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [], rsecs: st.rsecs || [], seeded: st.seeded || [] };
   return docs;
 }
 
@@ -163,6 +163,8 @@ function applyRemote(id, data) {
     st.meals = data.meals || []; st.stock = data.stock || [];
     st.places = data.places || []; st.moves = data.moves || [];
     if (Array.isArray(data.recipes)) st.recipes = data.recipes;
+    if (Array.isArray(data.rsecs)) st.rsecs = data.rsecs;
+    if (Array.isArray(data.seeded)) st.seeded = data.seeded;
     m.del = false;
   }
   m.u = data.u; m.dirty = null;
@@ -183,13 +185,16 @@ async function initialSync() {
     for (const sec in SECTIONS) {
       st[SECTIONS[sec]] = st[SECTIONS[sec]].filter(l => !(l.items.length === 0 && l.name === DEFAULT_NAME[sec] && !cloud["lists/" + l.id]));
     }
-    const mine = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes };
+    st.rsecs = st.rsecs || []; st.seeded = st.seeded || [];
+    const mine = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes, rsecs: st.rsecs, seeded: st.seeded };
     const pristine = !mine.meals.length && !mine.stock.length && !mine.moves.length && !mine.recipes.length &&
       mine.places.every(p => p.name === "Kaskimaa" && !p.items.length);
     for (const id in cloud) applyRemote(id, cloud[id]);
     if (!pristine && cloud["misc/main"]) {
       const addNew = (a, b) => b.forEach(x => { if (!a.some(y => y.id === x.id)) a.push(x); });
       addNew(st.meals, mine.meals); addNew(st.places, mine.places); addNew(st.moves, mine.moves); addNew(st.recipes, mine.recipes);
+      st.rsecs = st.rsecs || []; addNew(st.rsecs, mine.rsecs);
+      st.seeded = st.seeded || []; mine.seeded.forEach(k => { if (st.seeded.indexOf(k) < 0) st.seeded.push(k); });
       mine.stock.forEach(t => { if (st.stock.indexOf(t) < 0) st.stock.push(t); });
     }
   }
@@ -204,6 +209,8 @@ function listen() {
       let changed = false;
       snap.docChanges().forEach(c => { if (c.type !== "removed") changed = applyRemote(col + "/" + c.doc.id, c.doc.data()) || changed; });
       if (changed) { saveMeta(); A().afterRemote(); setStatus("ok"); }
+      // the cloud's current data has arrived: now the app may add its own things without overwriting newer changes
+      if (col === "misc" && A().ready) A().ready();
     }, e => setStatus("error", nice(e))));
   });
 }
@@ -307,7 +314,7 @@ async function start() {
 }
 
 async function boot() {
-  if (!configured()) { setStatus("off"); return; }
+  if (!configured()) { setStatus("off"); if (A().ready) A().ready(); return; }
   try {
     const [a, au, f] = await Promise.all([
       import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")
@@ -319,7 +326,7 @@ async function boot() {
     fb.onAuthStateChanged(auth, u => {
       user = u;
       if (u) { uid = u.uid; start(); }
-      else { uid = null; space = null; unsubs.forEach(f => f()); unsubs = []; setStatus("signedout"); }
+      else { uid = null; space = null; unsubs.forEach(f => f()); unsubs = []; setStatus("signedout"); if (A().ready) A().ready(); }
     });
   } catch (e) { setStatus("error", "Could not load the sync service. " + nice(e)); }
 }
