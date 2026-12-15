@@ -1290,7 +1290,7 @@ function openLink(name,searching){
   // Search: each word may be just part of a word ("juoma" finds "Kaurajuoma"), brands are matched too,
   // and small typos are forgiven when nothing else is found. Results update while you type.
   let seq=0,tmr=null;
-  const offq=(s,n)=>fetch("https://search.openfoodfacts.org/search?page_size="+(n||40)+"&fields="+OFF_FIELDS.replace(",nutriments","")+"&q="+encodeURIComponent(s))
+  const offq=(s,n)=>fetch("https://search.openfoodfacts.org/search?langs=fi,en&page_size="+(n||40)+"&fields="+OFF_FIELDS.replace(",nutriments","")+"&q="+encodeURIComponent(s))
     .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>j.hits||[]);
   const run=async()=>{
     clearTimeout(tmr);
@@ -1304,7 +1304,8 @@ function openLink(name,searching){
     const hasAll=p=>{const h=hay(p);return words.every(w=>h.indexOf(w)>=0)};
     try{
       const parts=words.map(w=>"*"+w+"*").join(" ");
-      const jobs=[offq(parts),offq(words.join(" "),20)];
+      // whole words in Finnish (finds "kivennäisvesi" whatever its ending); any word may match, ranking puts all-words first
+      const jobs=[offq(parts),offq(words.join(" OR "),words.length>1?250:40)];
       // a brand typed with the product name ("pirkka kaura"): search each word alone, keep products that have all words
       if(words.length>1)words.slice(0,3).forEach(w=>jobs.push(offq("*"+w+"*",250).then(l=>l.filter(hasAll))));
       let lists=await Promise.all(jobs.map(j=>j.catch(()=>null)));
