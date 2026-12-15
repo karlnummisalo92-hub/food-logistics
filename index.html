@@ -30,6 +30,8 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 .tab{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;cursor:pointer}
 .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .tab.new{border-style:dashed;color:var(--muted)}
+.tabs.pick{padding:0 0 12px;flex-wrap:wrap}
+.tabs.pick .tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bottom,0px))}
 .bar{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.9rem;padding:4px 2px 10px}
 .bar button{background:none;border:0;color:var(--accent);cursor:pointer;padding:6px 4px;font-weight:600}
@@ -77,7 +79,11 @@ dialog{max-height:78vh;overflow-y:auto}
 .dt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:10px 12px;min-width:96px;max-width:240px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
 .dt td:last-child{border-right:0}
 .dt tr:last-child td{border-bottom:0}
-.dt tr.hd td{font-weight:700;background:rgba(127,127,127,.10)}
+.dt td.b,.dt input.b{font-weight:700}
+.bar .eb{border:1.5px solid var(--accent);border-radius:8px;padding:5px 16px}
+.bar .eb.on{background:var(--accent);color:var(--accent-ink)}
+.bar .bold{font-weight:800;border:1.5px solid var(--line);border-radius:8px;padding:5px 12px;margin-right:6px;color:var(--ink)}
+.bar .bold[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dt:not(.edit) td{height:43px}
 .dt.edit td{padding:0}
 .dt input{display:block;width:100%;min-width:96px;border:0;background:none;padding:10px 12px;font:inherit;color:inherit;border-radius:0}
@@ -90,9 +96,8 @@ dialog{max-height:78vh;overflow-y:auto}
 .dwrap.paper{background:#fff;color:#1F2933;border:0;border-radius:6px;padding:18px 16px 22px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 6px 18px rgba(0,0,0,.07)}
 .paper .dtitle{margin:2px 4px 14px;font-size:1.2rem;color:#111;overflow-wrap:anywhere}
 .paper .dt td{border:0;height:38px;padding:9px 10px}
-.paper .dt tr.hd td{background:none;color:#111}
+.paper .dt td.b{color:#111}
 .paper .dt td.has{border-bottom:1px solid #E6E8EB}
-.paper .dt tr.hd td.has{border-bottom:1.5px solid #C4C9CF}
 #setb{padding:7px 9px;line-height:0}
 #setb svg{width:20px;height:20px}
 .fld label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
@@ -240,6 +245,7 @@ function render(){
   else if(v==="settings"){$("title").textContent="Settings";renderSettings(main)}
   else if(v==="moves"){$("title").textContent="Transfers";renderMoves(main)}
   else if(v==="tdest"){$("title").textContent="Transfer to";renderDest(main,cur)}
+  else if(v==="fdest"){$("title").textContent="Move to";renderFoodDest(main,cur)}
   else if(v==="places"){$("title").textContent="Places";renderPlaces(main)}
   else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
   else if(v==="move"){$("title").textContent="Move items";renderMove(main,place())}
@@ -291,6 +297,11 @@ function renderList(main,cur){
       state.moves=state.moves.filter(m=>m.done||!ids.has(m.ref));
       save();render();
     })));
+    main.appendChild(sb);
+  }
+  if(state.mode==="food"&&nsel){
+    const sb=el("div",{"class":"selbar"});
+    sb.appendChild(btn("Move "+nsel+" ticked item"+(nsel===1?"":"s")+" to another list…","go",()=>{ui.view="fdest";render()}));
     main.appendChild(sb);
   }
   if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"No ideas yet. Type a title below, or paste a link.":logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
@@ -574,14 +585,14 @@ function importJson(f){
 }
 // ---- Data: simple spreadsheets ("forms") with 2-6 columns ----
 // A form is {id,name,items:[{id,c:[cell,...]}]}. Rows are objects because the cloud database
-// cannot store a list inside a list. The first row is shown as the heading row.
+// cannot store a list inside a list. A row may also have b:[true/false per cell] for bold cells.
 const DMINC=2,DMAXC=6;
 const newRow=n=>({id:uid(),c:Array(n).fill("")});
 function fcols(f){let n=0;f.items.forEach(r=>{n=Math.max(n,(r.c||[]).length)});return Math.max(DMINC,Math.min(DMAXC,n||DMINC))}
 function fnorm(f){
   if(!Array.isArray(f.items))f.items=[];
   const n=fcols(f);
-  f.items.forEach(r=>{if(!Array.isArray(r.c))r.c=[];while(r.c.length<n)r.c.push("");if(r.c.length>n)r.c.length=n;if(!r.id)r.id=uid()});
+  f.items.forEach(r=>{if(!Array.isArray(r.c))r.c=[];while(r.c.length<n)r.c.push("");if(r.c.length>n)r.c.length=n;if(!r.id)r.id=uid();if(r.b&&!Array.isArray(r.b))delete r.b;if(r.b&&r.b.length>n)r.b.length=n});
   if(!f.items.length)f.items.push(newRow(n));
   return n;
 }
@@ -615,13 +626,23 @@ function renderData(main){
   state.dactive=f.id;
   const n=fnorm(f),edit=!!ui.dataEdit;
   const bar=el("div",{"class":"bar"});
-  bar.appendChild(el("span",{},f.items.length+" row"+(f.items.length===1?"":"s")+" · "+n+" columns"));
+  // Edit and Done sit in the same spot, on the left, so tapping one shows the other under your finger
+  bar.appendChild(edit?btn("Done","eb on",()=>{ui.dataEdit=false;render()}):btn("Edit","eb",()=>{ui.dataEdit=true;ui.moreFor=null;render()}));
   const acts=el("div");
+  ui.dcell=null;let bb=null;
   if(edit){
+    // Bold: tap a cell, then this button. Pressing it doesn't take the cursor out of the cell.
+    bb=btn("B","bold",()=>{
+      const c=ui.dcell;if(!c)return;const r=f.items.find(x=>x.id===c.id);if(!r)return;
+      if(!r.b)r.b=[];r.b[c.j]=!r.b[c.j];for(let k=0;k<r.b.length;k++)r.b[k]=!!r.b[k];save();
+      const inp=tb.querySelector('input[data-r="'+f.items.indexOf(r)+'"][data-c="'+c.j+'"]');if(inp)inp.classList.toggle("b",r.b[c.j]);
+      bb.setAttribute("aria-pressed",String(r.b[c.j]));
+    });
+    bb.onpointerdown=e=>e.preventDefault();bb.onmousedown=e=>e.preventDefault();
+    bb.setAttribute("aria-label","Bold");bb.setAttribute("aria-pressed","false");bb.title="Bold: tap a cell first";
+    acts.appendChild(bb);
     acts.appendChild(btn("Rename","",()=>askText("New name:",f.name,v=>{f.name=v;save();render()})));
-    acts.appendChild(btn("Done","",()=>{ui.dataEdit=false;render()}));
   }else{
-    acts.appendChild(btn("Edit","",()=>{ui.dataEdit=true;ui.moreFor=null;render()}));
     acts.appendChild(btn("Excel","",()=>exportXlsx(f)));
     acts.appendChild(btn("PDF","",()=>exportPdf(f)));
     moreToggle(acts,"form-"+f.id,btn("Delete form","del",()=>askYes("Delete the form \""+f.name+"\" and everything in it?",()=>{
@@ -637,7 +658,7 @@ function renderData(main){
     for(let j=0;j<n;j++){
       const td=el("td");
       if(n>DMINC){const x=btn("×","x",()=>{
-        const go=()=>{f.items.forEach(r=>r.c.splice(j,1));save();render()};
+        const go=()=>{f.items.forEach(r=>{r.c.splice(j,1);if(r.b)r.b.splice(j,1)});save();render()};
         if(f.items.some(r=>r.c[j]))askYes("Delete column "+(j+1)+" and what is in it?",go);else go();
       });x.setAttribute("aria-label","Delete column "+(j+1));td.appendChild(x)}
       tr.appendChild(td);
@@ -645,17 +666,22 @@ function renderData(main){
     tr.appendChild(el("td",{"class":"rx"}));tb.appendChild(tr);
   }
   f.items.forEach((r,i)=>{
-    const tr=el("tr");tr.className=(i===0?"hd ":"")+(r.c.some(v=>(v||"").trim())?"has":"");
+    const tr=el("tr");
     for(let j=0;j<n;j++){
-      const td=el("td");
+      const td=el("td"),bold=!!(r.b&&r.b[j]);
       if(edit){
         const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"sentences","aria-label":"Row "+(i+1)+", column "+(j+1),"data-r":String(i),"data-c":String(j)});
-        inp.value=r.c[j]||"";
+        inp.value=r.c[j]||"";if(bold)inp.className="b";
         inp.oninput=()=>{r.c[j]=inp.value;save()};
+        inp.onfocus=()=>{ui.dcell={id:r.id,j:j};bb.setAttribute("aria-pressed",String(!!(r.b&&r.b[j])))};
         inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const nx=tb.querySelector('input[data-r="'+(i+1)+'"][data-c="'+j+'"]');if(nx)nx.focus();else inp.blur()}};
-        inp.onblur=()=>setTimeout(()=>{if(ui.dataLater&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".dt"))){ui.dataLater=false;render()}},0);
+        inp.onblur=()=>setTimeout(()=>{
+          const inT=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".dt");
+          if(!inT){ui.dcell=null;bb.setAttribute("aria-pressed","false")}
+          if(ui.dataLater&&!inT){ui.dataLater=false;render()}
+        },0);
         td.appendChild(inp);
-      }else{td.textContent=r.c[j]||"";if((r.c[j]||"").trim())td.className="has"}
+      }else{td.textContent=r.c[j]||"";td.className=((r.c[j]||"").trim()?"has":"")+(bold?" b":"")}
       tr.appendChild(td);
     }
     if(edit){
@@ -675,7 +701,7 @@ function renderData(main){
     const ac=btn("+ Column","sm",()=>{f.items.forEach(r=>r.c.push(""));save();render()});ac.disabled=n>=DMAXC;row.appendChild(ac);
     row.appendChild(btn("Done","sm pri",()=>{ui.dataEdit=false;render()}));
     main.appendChild(row);
-    main.appendChild(el("div",{"class":"note"},"The first row is the heading row. "+DMINC+"–"+DMAXC+" columns."));
+    main.appendChild(el("div",{"class":"note"},"To make text bold, tap a cell and then B. "+f.items.length+" row"+(f.items.length===1?"":"s")+", "+n+" columns ("+DMINC+"–"+DMAXC+")."));
   }
 }
 // ---- Excel export: a real .xlsx file, built here without any extra library ----
@@ -708,9 +734,10 @@ function exportXlsx(f){
     let cells="";
     for(let j=0;j<n;j++){
       const v=(r.c[j]||"").trim(),ref=String.fromCharCode(65+j)+(i+1);if(!v)continue;
-      // numbers like 12, -3.5 or 3,5 become real numbers in Excel; the heading row stays text
-      if(i>0&&/^-?\d+([.,]\d+)?$/.test(v))cells+='<c r="'+ref+'"'+'><v>'+v.replace(",",".")+'</v></c>';
-      else cells+='<c r="'+ref+'" t="inlineStr"'+(i===0?' s="1"':'')+'><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>';
+      // numbers like 12, -3.5 or 3,5 become real numbers in Excel; style 1 is bold
+      const s=r.b&&r.b[j]?' s="1"':'';
+      if(/^-?\d+([.,]\d+)?$/.test(v))cells+='<c r="'+ref+'"'+s+'><v>'+v.replace(",",".")+'</v></c>';
+      else cells+='<c r="'+ref+'" t="inlineStr"'+s+'><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>';
     }
     rows+='<row r="'+(i+1)+'">'+cells+'</row>';
   });
@@ -733,9 +760,10 @@ function exportPdf(f){
   const cv=document.createElement("canvas");cv.width=Math.round(W*S);cv.height=Math.round(H*S);
   const ctx=cv.getContext("2d");ctx.setTransform(S,0,0,S,0,0);ctx.textBaseline="alphabetic";
   let last=-1;f.items.forEach((r,i)=>{if(r.c.some(v=>(v||"").trim()))last=i});
-  const rows=f.items.slice(0,Math.max(1,last+1)).map(r=>r.c.map(v=>(v||"").trim()));
+  const src=f.items.slice(0,Math.max(1,last+1));
+  const rows=src.map(r=>r.c.map(v=>(v||"").trim())),bolds=src.map(r=>r.c.map((v,j)=>!!(r.b&&r.b[j])));
   // column widths follow the text in them, then fill the page width
-  const nat=[];for(let j=0;j<n;j++){let w=40;rows.forEach((r,i)=>{ctx.font=fnt(i===0);r[j].split("\n").forEach(t=>{w=Math.max(w,Math.min(200,ctx.measureText(t).width+2*PAD))})});nat.push(w)}
+  const nat=[];for(let j=0;j<n;j++){let w=40;rows.forEach((r,i)=>{ctx.font=fnt(bolds[i][j]);r[j].split("\n").forEach(t=>{w=Math.max(w,Math.min(200,ctx.measureText(t).width+2*PAD))})});nat.push(w)}
   const sum=nat.reduce((a,b)=>a+b,0),cw=nat.map(w=>w*CW/sum);
   const wrapText=(t,w)=>{
     const out=[];t.split("\n").forEach(par=>{
@@ -748,7 +776,7 @@ function exportPdf(f){
     });
     return out;
   };
-  const lay=rows.map((r,i)=>{ctx.font=fnt(i===0);const cells=r.map((t,j)=>t?wrapText(t,cw[j]-2*PAD):[]);return {cells,h:Math.max(1,...cells.map(c=>c.length))*LH+2*PAD,has:r.some(Boolean),hd:i===0}});
+  const lay=rows.map((r,i)=>{const cells=r.map((t,j)=>{ctx.font=fnt(bolds[i][j]);return t?wrapText(t,cw[j]-2*PAD):[]});return {cells,bold:bolds[i],h:Math.max(1,...cells.map(c=>c.length))*LH+2*PAD}});
   const pages=[];let y=0;
   const newPage=first=>{
     ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);y=M;
@@ -758,10 +786,9 @@ function exportPdf(f){
     }
   };
   const drawRow=L=>{
-    ctx.font=fnt(L.hd);ctx.fillStyle=L.hd?"#111":"#1F2933";
-    let x=M;L.cells.forEach((c,j)=>{c.forEach((t,k)=>ctx.fillText(t,x+PAD,y+PAD+11+k*LH));x+=cw[j]});
+    let x=M;L.cells.forEach((c,j)=>{ctx.font=fnt(L.bold[j]);ctx.fillStyle=L.bold[j]?"#111":"#1F2933";c.forEach((t,k)=>ctx.fillText(t,x+PAD,y+PAD+11+k*LH));x+=cw[j]});
     // a line only under cells that have text; neighbouring filled cells share one line
-    ctx.strokeStyle=L.hd?"#C4C9CF":"#E6E8EB";ctx.lineWidth=L.hd?1.2:.8;
+    ctx.strokeStyle="#E6E8EB";ctx.lineWidth=.8;
     let x0=null;x=M;
     for(let j=0;j<=L.cells.length;j++){
       const on=j<L.cells.length&&L.cells[j].length>0;
@@ -772,8 +799,8 @@ function exportPdf(f){
     y+=L.h;
   };
   newPage(true);
-  lay.forEach((L,i)=>{
-    if(y+L.h>H-M&&y>M+LH){pages.push(cv.toDataURL("image/jpeg",.9));newPage(false);if(i>0&&lay[0].has)drawRow(lay[0])}
+  lay.forEach(L=>{
+    if(y+L.h>H-M&&y>M+LH){pages.push(cv.toDataURL("image/jpeg",.9));newPage(false)}
     drawRow(L);
   });
   pages.push(cv.toDataURL("image/jpeg",.9));
@@ -884,6 +911,22 @@ function renderDest(main,cur){
     cur.items=placeNextTo(cur.items,sel,peers,base);
     save();ui.view="list";render();
   })));
+}
+// Food: move the ticked items to another food list. They arrive unticked, keeping their sub-items.
+function renderFoodDest(main,cur){
+  const sel=cur.items.filter(i=>i.done),others=state.lists.filter(l=>l.id!==cur.id),pl=sel.length===1?"":"s";
+  if(!sel.length){main.appendChild(el("div",{"class":"empty"},"Nothing is ticked."));return}
+  main.appendChild(el("div",{"class":"note"},"Moving "+sel.length+" item"+pl+" from \""+cur.name+"\". Which list should they go to?"));
+  const move=dest=>{
+    const base=Math.min.apply(null,sel.map(i=>i.indent));let prev=-1;
+    sel.forEach(i=>{const ind=Math.max(0,Math.min(i.indent-base,prev+1));prev=ind;dest.items.push(Object.assign({},i,{done:false,indent:ind}))});
+    const ids=new Set(sel.map(i=>i.id));cur.items=cur.items.filter(i=>!ids.has(i.id));
+    state.active=dest.id;save();ui.view="list";render();
+  };
+  const ul=el("ul");
+  others.forEach(l=>{const li=el("li");li.append(el("span",{},l.name+" ("+l.items.length+")"),btn("Move here","sm pri",()=>move(l)));ul.appendChild(li)});
+  const li=el("li");li.append(el("span",{},others.length?"Or a new list":"There is no other list yet"),btn("+ New list","sm",()=>askText("Name of the new list:","",name=>{const l={id:uid(),name:name,items:[]};state.lists.push(l);move(l)})));ul.appendChild(li);
+  main.appendChild(ul);
 }
 function renderMoves(main){
   const name=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:"(deleted list)"};
@@ -1027,12 +1070,19 @@ function renderRecipe(main,r){
   main.appendChild(bt);
 }
 function renderStock(main,cur){
-  main.appendChild(el("div",{"class":"note"},"Your own ingredient menu. Tick what you need and add it to \""+cur.name+"\"."));
+  // which food list the ticked ingredients go to (starts as the list you came from)
+  let to=state.lists.find(l=>l.id===ui.stockTo)||cur;ui.stockTo=to.id;
+  main.appendChild(el("div",{"class":"note"},"Your own ingredient menu. Tick what you need, choose the list, and tap Add."));
+  if(state.lists.length>1){
+    const row=el("div",{"class":"tabs pick"});
+    state.lists.forEach(l=>{const b=el("button",{"class":"tab",type:"button","aria-pressed":String(l.id===to.id)},l.name);b.onclick=()=>{ui.stockTo=l.id;render()};row.appendChild(b)});
+    main.appendChild(row);
+  }
   const go=btn("","btn",()=>{
-    state.stock.forEach(t=>{if(ui.stockSel.has(t))cur.items.push({id:uid(),text:t,done:false,indent:0})});
-    ui.stockSel.clear();save();ui.view="list";render();
+    state.stock.forEach(t=>{if(ui.stockSel.has(t))to.items.push({id:uid(),text:t,done:false,indent:0})});
+    ui.stockSel.clear();state.active=to.id;ui.stockTo=null;save();ui.view="list";render();
   });
-  const upd=()=>{const n=state.stock.filter(t=>ui.stockSel.has(t)).length;go.textContent="Add "+n+" item"+(n===1?"":"s")+" to list";go.disabled=!n};
+  const upd=()=>{const n=state.stock.filter(t=>ui.stockSel.has(t)).length;go.textContent="Add "+n+" item"+(n===1?"":"s")+" to \""+to.name+"\"";go.disabled=!n};
   main.appendChild(go);upd();
   if(!state.stock.length){main.appendChild(el("div",{"class":"empty"},"Nothing here yet. Type an ingredient below and tap Add to build your own menu."));return}
   const ul=el("ul");
@@ -1101,7 +1151,7 @@ function renderPick(main,m,cur){
 }
 $("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal"||v==="pick")?"meals":v==="place"?"places":v==="move"?"place":v==="recipe"?"recipes":"list";ui.recipeEdit=false;render()};
 $("meals").onclick=()=>{ui.view="meals";render()};
-$("stock").onclick=()=>{ui.view="stock";render()};
+$("stock").onclick=()=>{ui.view="stock";ui.stockTo=null;render()};
 $("moves").onclick=()=>{ui.view="moves";render()};
 $("setb").onclick=()=>{ui.view="settings";render()};
 $("recipes").onclick=()=>{ui.view="recipes";render()};
