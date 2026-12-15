@@ -1215,6 +1215,7 @@ function openLink(name,searching){
     box.appendChild(el("p",{"class":"inote"},lk.ingredients||"Open Food Facts has no ingredients listed for this product."));
     if(lk.allergens&&lk.allergens.length)box.appendChild(el("p",{"class":"note"},"Allergens: "+lk.allergens.join(", ")));
     if(lk.code){const a=el("a",{"class":"rsrc",href:"https://world.openfoodfacts.org/product/"+encodeURIComponent(lk.code),target:"_blank",rel:"noopener noreferrer"},"Barcode "+lk.code+" on Open Food Facts");box.appendChild(a)}
+    if(lk.source){box.appendChild(el("a",{"class":"rsrc",href:lk.source,target:"_blank",rel:"noopener noreferrer"},"Source: "+lk.source.replace(/^https?:\/\/(www\.)?/i,"").slice(0,70)))}
     box.appendChild(el("p",{"class":"note"},"Saved in the app"+(lk.at?" on "+new Date(lk.at).toLocaleDateString():"")+", so it opens without the internet."));
     const bt=el("div",{"class":"dbtns"});
     bt.appendChild(btn("Close","dok",()=>d.close()));
@@ -1268,6 +1269,8 @@ function openLink(name,searching){
     clearTimeout(tmr);
     const t=q.value.trim();if(!t)return;offStopCam();cam.textContent="";
     if(/^\d{8,14}$/.test(t))return lookup(t);
+    // a pasted Open Food Facts link (or any link with a barcode in it): look that product up directly
+    const um=/^https?:\/\//i.test(t)&&t.match(/(?:\/|=|-)(\d{8,14})(?:[\/?&#.]|$)/);if(um)return lookup(um[1]);
     const words=t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);if(!words.length)return;
     const my=++seq;msg.textContent="Searching…";
     const hay=p=>((p.product_name_fi||"")+" "+(p.product_name||"")+" "+offClean(p.brands).join(" ")).toLowerCase();
@@ -1306,6 +1309,66 @@ function openLink(name,searching){
   if(!d.open)d.showModal();
   if(!lk)run();
 }
+// ---- Ingredients as text: paste a block in (for example one prepared by Claude), or copy them all out ----
+// Format, one block per item (the same as the ingredients.md file kept next to the app):
+//   ## Your item name
+//   Product: Kaurajuoma 1 l
+//   Brand: Pirkka
+//   Size: 1 l
+//   Barcode: 6410405332325
+//   Ingredients: Vesi, kaura (10 %), rapsiöljy, …
+//   Allergens: gluten
+//   Source: https://…
+const ING_KEYS={product:"product",brand:"brand",size:"qty",barcode:"code",ingredients:"ingredients",allergens:"allergens",source:"source"};
+function parseIng(txt){
+  const out=[];let cur=null,last=null;
+  String(txt||"").split(/\r?\n/).forEach(line=>{
+    const h=line.match(/^\s*#{2,3}\s*(.+?)\s*$/);
+    if(h){cur={name:cap(h[1].trim())};last=null;out.push(cur);return}
+    if(!cur)return;
+    const m=line.match(/^\s*[-*]?\s*([A-Za-z]+)\s*:\s*(.*)$/),k=m&&ING_KEYS[m[1].toLowerCase()];
+    if(k){cur[k]=m[2].trim();last=k}
+    else if(line.trim()&&last==="ingredients")cur.ingredients+=" "+line.trim();
+  });
+  return out.filter(b=>b.name&&(b.ingredients||b.product)).map(b=>({name:b.name,code:(b.code||"").replace(/\D/g,""),
+    product:b.product||b.name,brand:b.brand||"",qty:b.qty||"",ingredients:b.ingredients||"",
+    allergens:(b.allergens||"").split(/[,;]/).map(x=>x.trim()).filter(x=>x&&!/^(none|ei|-)$/i.test(x)),
+    source:/^https?:\/\//i.test(b.source||"")?b.source:"",at:Date.now()}));
+}
+function ingText(links){
+  return links.map(l=>["## "+l.name,"Product: "+l.product,l.brand&&"Brand: "+l.brand,l.qty&&"Size: "+l.qty,l.code&&"Barcode: "+l.code,
+    "Ingredients: "+(l.ingredients||""),(l.allergens||[]).length&&"Allergens: "+l.allergens.join(", "),l.source&&"Source: "+l.source].filter(Boolean).join("\n")).join("\n\n");
+}
+function openPasteIng(){
+  const d=$("idlg"),box=$("ibox");offStopCam();box.textContent="";d.onclick=null;
+  box.appendChild(el("h2",{},"Paste ingredients"));
+  box.appendChild(el("p",{"class":"note"},"Paste the ingredient text here. Each item starts with ## and its name. Items that match one of yours get the ingredients; new names are added to your menu."));
+  const ta=el("textarea",{rows:"10","aria-label":"Ingredient text",autocapitalize:"none",spellcheck:"false",placeholder:"## Kaurajuoma\nProduct: Kaurajuoma 1 l\nBrand: Pirkka\nIngredients: Vesi, kaura, …"});
+  const msg=el("p",{"class":"note"});
+  box.append(ta,msg);
+  const bt=el("div",{"class":"dbtns"});
+  bt.appendChild(btn("Import","dok",()=>{
+    const items=parseIng(ta.value);
+    if(!items.length){msg.textContent="Nothing to import. Each item needs a line starting with ## and an Ingredients: or Product: line.";return}
+    let added=0;
+    items.forEach(l=>{
+      const own=state.stock.find(s=>s.toLowerCase()===l.name.toLowerCase());
+      if(own)l.name=own;else{state.stock.push(l.name);added++}
+      state.stockLinks=state.stockLinks.filter(x=>x.name!==l.name);state.stockLinks.push(l);
+    });
+    save();render();
+    box.textContent="";box.appendChild(el("h2",{},"Imported"));
+    box.appendChild(el("p",{},items.length+" item"+(items.length===1?"":"s")+" now ha"+(items.length===1?"s":"ve")+" ingredients"+(added?", "+added+" of them new in your menu":"")+"."));
+    const b2=el("div",{"class":"dbtns"});b2.appendChild(btn("Close","dok",()=>d.close()));box.appendChild(b2);
+  }));
+  bt.appendChild(btn("Cancel","",()=>d.close()));
+  if(state.stockLinks.length)bt.appendChild(btn("Copy all","",()=>{
+    const t=ingText(state.stockLinks);
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{msg.textContent="All "+state.stockLinks.length+" saved ingredient lists are copied."},()=>{ta.value=t;ta.select();msg.textContent="Copy the text from the box above."});
+  }));
+  box.appendChild(bt);
+  if(!d.open)d.showModal();
+}
 function renderStock(main,cur){
   main.appendChild(el("div",{"class":"note"},"Your own ingredient menu. Tick what you need, choose the list, and tap Add."));
   const to=pickFoodList(main,cur);
@@ -1315,6 +1378,7 @@ function renderStock(main,cur){
   });
   const upd=()=>{const n=state.stock.filter(t=>ui.stockSel.has(t)).length;go.textContent="Add "+n+" item"+(n===1?"":"s")+" to \""+to.name+"\"";go.disabled=!n};
   main.appendChild(go);upd();
+  const pr=el("div",{"class":"srow"});pr.appendChild(btn("Paste ingredients…","sm",openPasteIng));main.appendChild(pr);
   if(!state.stock.length){main.appendChild(el("div",{"class":"empty"},"Nothing here yet. Type an ingredient below and tap Add to build your own menu."));return}
   const ul=el("ul");
   state.stock.forEach((t,i)=>{
