@@ -63,6 +63,17 @@ dialog{max-height:78vh;overflow-y:auto}
 .skview.big{width:100%;height:auto;aspect-ratio:1/1;cursor:zoom-out}
 .skprev{width:96px;height:96px;border:1px solid var(--line);border-radius:10px;display:block;margin:4px 0 8px}
 .srow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.swrow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.sw{width:32px;height:32px;flex:none;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
+.sw.def{width:auto;border-radius:999px;padding:0 12px;background:var(--surface);font-size:.85rem}
+.skpal{gap:7px;margin:10px 0 4px}
+.skpal .sw{width:28px;height:28px}
+.slab{font-size:.85rem;color:var(--muted);margin:4px 2px 2px}
+.skthumb{width:40px;height:40px;flex:none;border:1px solid var(--line);border-radius:6px;margin-right:auto;cursor:pointer}
+.skthumb path{stroke-width:10}
+#setb{padding:7px 9px;line-height:0}
+#setb svg{width:20px;height:20px}
 .fld label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
 .fld input[type=text],.fld textarea{width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font:inherit;color:inherit}
 .rtop{display:flex;gap:8px;margin-bottom:6px}
@@ -96,7 +107,7 @@ form button{border:0;background:var(--accent);color:var(--accent-ink);border-rad
 </style>
 </head>
 <body>
-<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button><button type="button" data-m="ideas">Ideas</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="recipes">Recipes</button><button class="hbtn" id="moves" hidden>Transfers</button><button class="hbtn" id="syncb">Sync</button></header>
+<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button><button type="button" data-m="ideas">Ideas</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="recipes">Recipes</button><button class="hbtn" id="moves" hidden>Transfers</button><button class="hbtn" id="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -161,13 +172,36 @@ function ask(msg,def,cb){
 }
 const askText=(m,def,cb)=>ask(m,def,v=>{const t=v.trim();if(t)cb(cap(t))});
 const askYes=(m,cb)=>ask(m,null,cb);
+// The same 20 colors are used for sketches and for the app's colors in Settings.
+const COLORS=[["Black","#000000"],["Gray","#6B7280"],["White","#FFFFFF"],["Red","#E53935"],["Dark red","#8E1B1B"],["Pink","#EC4899"],["Light pink","#F9D0DE"],["Orange","#F97316"],["Yellow","#FACC15"],["Cream","#FEF3C7"],["Lime","#84CC16"],["Green","#16A34A"],["Teal","#0E7C66"],["Mint","#DCEFE6"],["Cyan","#06B6D4"],["Light blue","#BFDBFE"],["Blue","#2563EB"],["Navy","#1E3A8A"],["Purple","#7C3AED"],["Brown","#8B5A2B"]];
+const TKEY="fl-theme-v1";
+let theme={};try{theme=JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){}
+function lum(h){const n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function applyTheme(){
+  const r=document.documentElement;
+  // A dark background switches the rest of the app to its dark look, so text stays readable.
+  if(theme.bg){r.setAttribute("data-theme",lum(theme.bg)<.18?"dark":"light");r.style.setProperty("--bg",theme.bg)}
+  else{r.removeAttribute("data-theme");r.style.removeProperty("--bg")}
+  if(theme.accent){r.style.setProperty("--accent",theme.accent);r.style.setProperty("--accent-ink",lum(theme.accent)>.4?"#14211B":"#FFFFFF")}
+  else{r.style.removeProperty("--accent");r.style.removeProperty("--accent-ink")}
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=theme.accent||"#0E7C66";
+}
+applyTheme();
+function setTheme(k,v){if(v)theme[k]=v;else delete theme[k];try{localStorage.setItem(TKEY,JSON.stringify(theme))}catch(e){}applyTheme();render()}
+// A row of color dots; cur is the chosen color, def adds a "Default" choice.
+function swatches(cur,onPick,def){
+  const row=el("div",{"class":"swrow"});
+  if(def){const d=btn("Default","sw def",()=>onPick(null));d.setAttribute("aria-pressed",String(!cur));row.appendChild(d)}
+  COLORS.forEach(([n,c])=>{const b=btn("","sw",()=>onPick(c));b.style.background=c;b.title=n;b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",String(cur===c));row.appendChild(b)});
+  return row;
+}
 const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="13" cy="4" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="13" cy="11" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></svg>';
 
 function render(){
   if(ui.view==="recipe"&&!recipe())ui.view="recipes";
   const v=ui.view,cur=current(),main=$("main");
   const lv=v==="list";
-  $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;$("syncb").hidden=!lv;
+  $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;$("setb").hidden=!lv;
   $("meals").hidden=!lv||state.mode!=="food";$("stock").hidden=!lv||state.mode!=="food";$("recipes").hidden=!lv||state.mode!=="food";$("moves").hidden=!lv||!logi();
   const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Transfers"+(np?" ("+np+")":"");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));$("tabs").hidden=v!=="list";
@@ -178,7 +212,7 @@ function render(){
   else if(v==="meals"){$("title").textContent="Meals";renderMeals(main)}
   else if(v==="recipes"){$("title").textContent="Recipes";renderRecipes(main)}
   else if(v==="recipe"){$("title").textContent=recipe().name;renderRecipe(main,recipe())}
-  else if(v==="sync"){$("title").textContent="Sync & backup";renderSync(main)}
+  else if(v==="settings"){$("title").textContent="Settings";renderSettings(main)}
   else if(v==="moves"){$("title").textContent="Transfers";renderMoves(main)}
   else if(v==="tdest"){$("title").textContent="Transfer to";renderDest(main,cur)}
   else if(v==="places"){$("title").textContent="Places";renderPlaces(main)}
@@ -262,8 +296,13 @@ function renderList(main,cur){
     t.onclick=()=>ideas()?openIdea(it,false):askText("Edit item:",it.text,n=>{it.text=n;save();render()});
     li.append(grip,t);
     if(ideas()){
+      if(it.sketch&&it.sketch.s&&it.sketch.s.length){
+        t.style.flex="0 1 auto";
+        const th=skSvg(it.sketch,"skthumb");th.setAttribute("role","img");th.setAttribute("aria-label","Sketch");
+        th.onclick=()=>openIdea(it,false);li.appendChild(th);
+      }
       const nl=(it.links||[]).length,ni=(it.images||[]).length;
-      if(nl||ni||it.sketch)li.appendChild(el("small",{"class":"tag"},[nl?nl+" link"+(nl>1?"s":""):"",ni?ni+" pic"+(ni>1?"s":""):"",it.sketch?"sketch":""].filter(Boolean).join(", ")));
+      if(nl||ni)li.appendChild(el("small",{"class":"tag"},[nl?nl+" link"+(nl>1?"s":""):"",ni?ni+" pic"+(ni>1?"s":""):""].filter(Boolean).join(", ")));
       li.appendChild(btn("Details","sm",()=>openIdea(it,false)));
     }
     if(pend[it.id])li.appendChild(el("small",{"class":"tag"},"\u2192 "+pend[it.id]));li.append(cb);ul.appendChild(li);
@@ -356,9 +395,10 @@ const skPath=str=>{
   for(let i=2;i<n.length;i+=2)d+="L"+n[i]+" "+n[i+1];
   return d;
 };
-function skStroke(d){
+let skPen="#000000"; // last sketch color used
+function skStroke(d,c){
   const p=document.createElementNS(NS,"path");
-  p.setAttribute("d",d);p.setAttribute("fill","none");p.setAttribute("stroke","#000");
+  p.setAttribute("d",d);p.setAttribute("fill","none");p.setAttribute("stroke",c||"#000000");
   p.setAttribute("stroke-width","3");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");
   return p;
 }
@@ -368,23 +408,27 @@ function skSvg(sk,cls){
   const bg=document.createElementNS(NS,"rect");
   bg.setAttribute("width",SK);bg.setAttribute("height",SK);bg.setAttribute("fill","#fff");
   svg.appendChild(bg);
-  ((sk&&sk.s)||[]).forEach(str=>svg.appendChild(skStroke(skPath(str))));
+  ((sk&&sk.s)||[]).forEach((str,i)=>svg.appendChild(skStroke(skPath(str),sk.c&&sk.c[i])));
   return svg;
 }
 function openSketch(sk0,onDone){
   const d=$("sdlg"),box=$("sbox");
   box.textContent="";
   const strokes=((sk0&&sk0.s)||[]).slice(),paths=[],msg=el("p",{"class":"note"});
+  const cols=((sk0&&sk0.c)||[]).slice(0,strokes.length);while(cols.length<strokes.length)cols.push("#000000");
   const count=()=>strokes.reduce((a,t)=>a+t.split(" ").length/2,0);
   let pts=count(),cur=null,rect=null;
   const svg=skSvg(null,"skpad");
-  strokes.forEach(t=>{const p=skStroke(skPath(t));svg.appendChild(p);paths.push(p)});
+  strokes.forEach((t,i)=>{const p=skStroke(skPath(t),cols[i]);svg.appendChild(p);paths.push(p)});
+  const pal=el("div");
+  const drawPal=()=>{pal.textContent="";const r=swatches(skPen,c=>{skPen=c;drawPal()},false);r.classList.add("skpal");pal.appendChild(r)};
+  drawPal();
   const pos=ev=>[Math.max(0,Math.min(SK,Math.round((ev.clientX-rect.left)/rect.width*SK))),Math.max(0,Math.min(SK,Math.round((ev.clientY-rect.top)/rect.height*SK)))];
   svg.onpointerdown=e=>{
     if(pts>=SKMAX){msg.textContent="The sketch is full. Undo something to keep drawing.";return}
     e.preventDefault();rect=svg.getBoundingClientRect();
     try{svg.setPointerCapture(e.pointerId)}catch(x){}
-    const a=pos(e);cur={n:a,p:skStroke(skPath(a.join(" ")))};svg.appendChild(cur.p);
+    const a=pos(e);cur={n:a,c:skPen,p:skStroke(skPath(a.join(" ")),skPen)};svg.appendChild(cur.p);
   };
   svg.onpointermove=e=>{
     if(!cur)return;
@@ -392,15 +436,15 @@ function openSketch(sk0,onDone){
     if(Math.abs(a[0]-n[n.length-2])+Math.abs(a[1]-n[n.length-1])<2||pts+n.length/2>=SKMAX)return;
     n.push(a[0],a[1]);cur.p.setAttribute("d",skPath(n.join(" ")));
   };
-  const endStroke=()=>{if(!cur)return;strokes.push(cur.n.join(" "));paths.push(cur.p);pts+=cur.n.length/2;cur=null};
+  const endStroke=()=>{if(!cur)return;strokes.push(cur.n.join(" "));cols.push(cur.c);paths.push(cur.p);pts+=cur.n.length/2;cur=null};
   svg.onpointerup=endStroke;svg.onpointercancel=endStroke;
   const tools=el("div",{"class":"srow"});
-  tools.appendChild(btn("Undo","sm",()=>{if(!strokes.length)return;strokes.pop();paths.pop().remove();pts=count();msg.textContent=""}));
-  tools.appendChild(btn("Clear","sm",()=>{strokes.length=0;paths.splice(0).forEach(p=>p.remove());pts=0;msg.textContent=""}));
+  tools.appendChild(btn("Undo","sm",()=>{if(!strokes.length)return;strokes.pop();cols.pop();paths.pop().remove();pts=count();msg.textContent=""}));
+  tools.appendChild(btn("Clear","sm",()=>{strokes.length=0;cols.length=0;paths.splice(0).forEach(p=>p.remove());pts=0;msg.textContent=""}));
   const bt=el("div",{"class":"dbtns"});
-  bt.appendChild(btn("Done","dok",()=>{d.close();onDone(strokes.length?{s:strokes.slice()}:null)}));
+  bt.appendChild(btn("Done","dok",()=>{d.close();onDone(strokes.length?{s:strokes.slice(),c:cols.slice()}:null)}));
   bt.appendChild(btn("Cancel","",()=>d.close()));
-  box.append(el("h2",{},"Sketch"),svg,tools,msg,bt);
+  box.append(el("h2",{},"Sketch"),svg,pal,tools,msg,bt);
   d.onclick=null;
   d.showModal();
 }
@@ -502,6 +546,15 @@ function importJson(f){
       location.reload();
     });
   });
+}
+function renderSettings(main){
+  main.appendChild(el("div",{"class":"grp"},"Colors"));
+  main.appendChild(el("div",{"class":"note"},"Saved on this device only."));
+  main.appendChild(el("div",{"class":"slab"},"Background"));
+  main.appendChild(swatches(theme.bg,c=>setTheme("bg",c),true));
+  main.appendChild(el("div",{"class":"slab"},"Buttons and highlights"));
+  main.appendChild(swatches(theme.accent,c=>setTheme("accent",c),true));
+  renderSync(main);
 }
 function renderSync(main){
   const S=window.FLSync,st=S?S.status():{state:"off"},t=st.state,signedIn=!!st.email;
@@ -796,7 +849,7 @@ $("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal"||v==="pick")?"meals":
 $("meals").onclick=()=>{ui.view="meals";render()};
 $("stock").onclick=()=>{ui.view="stock";render()};
 $("moves").onclick=()=>{ui.view="moves";render()};
-$("syncb").onclick=()=>{ui.view="sync";render()};
+$("setb").onclick=()=>{ui.view="settings";render()};
 $("recipes").onclick=()=>{ui.view="recipes";render()};
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";save();render()});
 $("add").onsubmit=e=>{
@@ -818,7 +871,7 @@ function afterRemote(){
   if((ui.view==="place"||ui.view==="move")&&!place())ui.view="list";
   persist();render();
 }
-window.FLApp={state:state,afterRemote:afterRemote,onStatus:()=>{if(ui.view==="sync")render()},images:{get:idbGet,put:idbPut},
+window.FLApp={state:state,afterRemote:afterRemote,onStatus:()=>{if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
 $("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
