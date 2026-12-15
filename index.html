@@ -91,8 +91,8 @@ dialog{max-height:78vh;overflow-y:auto}
 .paper .dtitle{margin:2px 4px 14px;font-size:1.2rem;color:#111;overflow-wrap:anywhere}
 .paper .dt td{border:0;height:38px;padding:9px 10px}
 .paper .dt tr.hd td{background:none;color:#111}
-.paper .dt tr.has td{border-bottom:1px solid #E6E8EB}
-.paper .dt tr.hd.has td{border-bottom:1.5px solid #C4C9CF}
+.paper .dt td.has{border-bottom:1px solid #E6E8EB}
+.paper .dt tr.hd td.has{border-bottom:1.5px solid #C4C9CF}
 #setb{padding:7px 9px;line-height:0}
 #setb svg{width:20px;height:20px}
 .fld label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
@@ -655,7 +655,7 @@ function renderData(main){
         inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const nx=tb.querySelector('input[data-r="'+(i+1)+'"][data-c="'+j+'"]');if(nx)nx.focus();else inp.blur()}};
         inp.onblur=()=>setTimeout(()=>{if(ui.dataLater&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".dt"))){ui.dataLater=false;render()}},0);
         td.appendChild(inp);
-      }else td.textContent=r.c[j]||"";
+      }else{td.textContent=r.c[j]||"";if((r.c[j]||"").trim())td.className="has"}
       tr.appendChild(td);
     }
     if(edit){
@@ -760,7 +760,15 @@ function exportPdf(f){
   const drawRow=L=>{
     ctx.font=fnt(L.hd);ctx.fillStyle=L.hd?"#111":"#1F2933";
     let x=M;L.cells.forEach((c,j)=>{c.forEach((t,k)=>ctx.fillText(t,x+PAD,y+PAD+11+k*LH));x+=cw[j]});
-    if(L.has){ctx.strokeStyle=L.hd?"#C4C9CF":"#E6E8EB";ctx.lineWidth=L.hd?1.2:.8;ctx.beginPath();ctx.moveTo(M,y+L.h);ctx.lineTo(M+CW,y+L.h);ctx.stroke()}
+    // a line only under cells that have text; neighbouring filled cells share one line
+    ctx.strokeStyle=L.hd?"#C4C9CF":"#E6E8EB";ctx.lineWidth=L.hd?1.2:.8;
+    let x0=null;x=M;
+    for(let j=0;j<=L.cells.length;j++){
+      const on=j<L.cells.length&&L.cells[j].length>0;
+      if(on&&x0===null)x0=x;
+      if(!on&&x0!==null){ctx.beginPath();ctx.moveTo(x0,y+L.h);ctx.lineTo(x,y+L.h);ctx.stroke();x0=null}
+      if(j<L.cells.length)x+=cw[j];
+    }
     y+=L.h;
   };
   newPage(true);
