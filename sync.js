@@ -50,7 +50,8 @@ function saveMeta() { try { localStorage.setItem(metaKey(), JSON.stringify(meta)
 // ---- the data shape: one cloud document per list, plus one for the rest ----
 function localDocs() {
   const st = A().state, docs = {};
-  for (const sec in SECTIONS) st[SECTIONS[sec]].forEach(l => { docs["lists/" + l.id] = { sec, name: l.name, items: l.items }; });
+  // o = the list's place in its row of tabs, so the order you choose reaches your other devices
+  for (const sec in SECTIONS) st[SECTIONS[sec]].forEach((l, i) => { l.o = i; docs["lists/" + l.id] = { sec, name: l.name, items: l.items, o: i }; });
   docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [] };
   return docs;
 }
@@ -145,8 +146,16 @@ function applyRemote(id, data) {
       const arr = st[SECTIONS[data.sec]];
       if (!arr) return false;
       const l = arr.find(x => x.id === lid);
-      if (l) { l.name = data.name; l.items = data.items || []; }
-      else arr.push({ id: lid, name: data.name, items: data.items || [] });
+      const nl = l || { id: lid };
+      nl.name = data.name; nl.items = data.items || [];
+      if (typeof data.o === "number") nl.o = data.o;
+      if (!l) arr.push(nl);
+      // put the tabs in the order saved in the cloud (lists without a place keep theirs, at the end)
+      if (typeof data.o === "number") {
+        const key = x => typeof x.o === "number" ? x.o : 1e6;
+        const sorted = arr.slice().sort((a, b) => key(a) - key(b));
+        arr.splice(0, arr.length, ...sorted);
+      }
       m.del = false;
       pullImages(data.items || []);
     }
