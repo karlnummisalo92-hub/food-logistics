@@ -21,6 +21,7 @@ const A = () => window.FLApp; // hooks provided by the app (index.html)
 let fb = null, db = null, auth = null, uid = null, user = null;
 let space = null, role = "owner", members = [], ownerEmail = ""; // whose lists we use, and who may share them
 let meta = null, unsubs = [], timer = null, pushing = false, again = false;
+let seen = {}, waiting = false; // which collections have arrived from the cloud since sync started
 let status = { state: "off", msg: "", email: "", last: null };
 const configured = () => !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
 
@@ -56,6 +57,12 @@ function localDocs() {
   return docs;
 }
 
+// When was something last changed by hand on this device? (index.html writes this on every save)
+function lastEdit() { try { return +localStorage.getItem("fl-edited-v1") || 0; } catch (e) { return 0; } }
+// The time a local change gets: the time of the last real edit, never "now" just because the app
+// changed how it stores things. So a stale copy on this device can't outrank newer changes from other devices.
+function stamp(m) { return Math.min(Date.now(), Math.max(lastEdit(), (m.u || 0) + 1)); }
+
 // find what changed on this device since the last sync
 function scan() {
   const L = localDocs();
@@ -63,14 +70,14 @@ function scan() {
     const json = JSON.stringify(L[id]);
     const m = meta.docs[id] || (meta.docs[id] = { json: null, u: 0, dirty: null, del: false });
     if (json !== m.json || m.del) {
-      if (!m.dirty || m.dirty.json !== json || m.dirty.del) m.dirty = { json, u: Date.now(), del: false };
+      if (!m.dirty || m.dirty.json !== json || m.dirty.del) m.dirty = { json, u: stamp(m), del: false };
     } else m.dirty = null;
   }
   for (const id in meta.docs) {
     if (id in L) continue;
     const m = meta.docs[id];
     if (m.del && !m.dirty) continue;
-    if (!m.dirty || !m.dirty.del) m.dirty = { json: null, u: Date.now(), del: true };
+    if (!m.dirty || !m.dirty.del) m.dirty = { json: null, u: stamp(m), del: true };
   }
 }
 
@@ -103,6 +110,8 @@ function pullImages(items) {
 // send local changes to the cloud
 async function push() {
   if (!uid) return;
+  // Never send anything before the cloud's current data has arrived; otherwise an old copy here could replace newer data.
+  if (!(seen.lists && seen.misc)) { waiting = true; return; }
   if (pushing) { again = true; return; }
   pushing = true;
   try {
@@ -135,19 +144,50 @@ async function push() {
 // take a cloud document into this device if it is newer than what we have
 function applyRemote(id, data) {
   const m = meta.docs[id] || (meta.docs[id] = { json: null, u: 0, dirty: null, del: false });
-  if (!(data.u > (m.dirty ? m.dirty.u : m.u))) return false;
   const st = A().state, parts = id.split("/");
+  if (!(data.u > (m.dirty ? m.dirty.u : m.u))) {
+    // This device's list is newer, but still take in items the other device added that this one has never seen
+    if (parts[0] !== "lists" || data.deleted || !m.dirty || !m.json) return false;
+    let base;
+    try { base = new Set(((JSON.parse(m.json) || {}).items || []).map(i => i.id)); } catch (e) { return false; }
+    let l = null;
+    for (const sec in SECTIONS) l = l || st[SECTIONS[sec]].find(x => x.id === parts[1]);
+    if (!l) return false;
+    const have = new Set(l.items.map(i => i.id));
+    const theirs = (data.items || []).filter(i => !base.has(i.id) && !have.has(i.id));
+    if (!theirs.length) return false;
+    l.items.push(...theirs);
+    pullImages(theirs);
+    return true;
+  }
+  let merged = null; // set when items added here were kept: this device then still has changes to send
   if (parts[0] === "lists") {
     const lid = parts[1];
     if (data.deleted) {
+      for (const sec in SECTIONS) {
+        const old = st[SECTIONS[sec]].find(l => l.id === lid);
+        if (old && (old.items || []).length && A().keepRemoved) A().keepRemoved(sec, old, old.items);
+      }
       for (const sec in SECTIONS) st[SECTIONS[sec]] = st[SECTIONS[sec]].filter(l => l.id !== lid);
       m.json = null; m.del = true;
     } else {
       const arr = st[SECTIONS[data.sec]];
       if (!arr) return false;
       const l = arr.find(x => x.id === lid);
+      const ids = new Set((data.items || []).map(i => i.id));
+      // Items added on this device that the cloud has never seen are kept (and sent on next),
+      // so two devices adding items to the same list don't wipe each other's.
+      let base = null;
+      try { base = new Set(((JSON.parse(m.json) || {}).items || []).map(i => i.id)); } catch (e) {}
+      const added = l && base ? (l.items || []).filter(i => !ids.has(i.id) && !base.has(i.id)) : [];
+      // keep a copy of anything else this download removes, so it can be put back from Settings
+      if (l && A().keepRemoved) {
+        const gone = (l.items || []).filter(i => !ids.has(i.id) && added.indexOf(i) < 0);
+        if (gone.length) A().keepRemoved(data.sec, l, gone);
+      }
       const nl = l || { id: lid };
-      nl.name = data.name; nl.items = data.items || [];
+      nl.name = data.name; nl.items = (data.items || []).slice();
+      if (added.length) { nl.items.push(...added); merged = JSON.stringify({ items: data.items || [] }); }
       if (typeof data.o === "number") nl.o = data.o;
       if (!l) arr.push(nl);
       // put the tabs in the order saved in the cloud (lists without a place keep theirs, at the end)
@@ -169,7 +209,7 @@ function applyRemote(id, data) {
     m.del = false;
   }
   m.u = data.u; m.dirty = null;
-  if (!data.deleted) m.json = JSON.stringify(localDocs()[id]);
+  if (!data.deleted) m.json = merged || JSON.stringify(localDocs()[id]);
   return true;
 }
 
@@ -208,11 +248,16 @@ function listen() {
   unsubs.forEach(f => f()); unsubs = [];
   ["lists", "misc"].forEach(col => {
     unsubs.push(fb.onSnapshot(fb.collection(db, "users", space, col), snap => {
+      // changes made on this device that are not sent yet count as changes, with the time they were made,
+      // so a download can only replace them with something newer
+      scan();
       let changed = false;
       snap.docChanges().forEach(c => { if (c.type !== "removed") changed = applyRemote(col + "/" + c.doc.id, c.doc.data()) || changed; });
       if (changed) { saveMeta(); A().afterRemote(); setStatus("ok"); }
       // the cloud's current data has arrived: now the app may add its own things without overwriting newer changes
       if (col === "misc" && A().ready) A().ready();
+      seen[col] = true;
+      if (seen.lists && seen.misc && (waiting || Object.values(meta.docs).some(m => m.dirty))) { waiting = false; push(); }
     }, e => setStatus("error", nice(e))));
   });
 }
@@ -307,7 +352,7 @@ async function start() {
   try {
     setStatus("syncing");
     await chooseSpace();
-    meta = loadMeta();
+    meta = loadMeta(); seen = {}; waiting = false;
     await loadShare();
     if (!meta.init) { await initialSync(); A().afterRemote(); }
     listen();

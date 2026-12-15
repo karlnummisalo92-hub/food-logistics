@@ -197,7 +197,8 @@ function load(){
   if(s.mode!=="logistics"&&s.mode!=="ideas"&&s.mode!=="data")s.mode="food";
   return s;
 }
-function save(){persist();if(window.FLSync)window.FLSync.notify()}
+// remember when something was last changed by hand, so sync knows how new this device's changes really are
+function save(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify()}
 function persist(){
   state.lists.concat(state.llists,state.ilists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
@@ -898,6 +899,39 @@ function renderSettings(main){
   main.appendChild(swatches(theme.accent,c=>setTheme("accent",c),true));
   renderSync(main);
 }
+// Items that a download from another device removed are kept here (on this device only) for 30 days,
+// so they can be put back from Settings if the removal was a mistake.
+const RKEY="fl-removed-v1",RDAYS=30;
+function getRemoved(){try{const a=JSON.parse(localStorage.getItem(RKEY));if(Array.isArray(a))return a.filter(r=>Date.now()-r.at<RDAYS*864e5)}catch(e){}return[]}
+function setRemoved(a){try{localStorage.setItem(RKEY,JSON.stringify(a.slice(-40)))}catch(e){}}
+function keepRemoved(sec,list,items){
+  items=(items||[]).filter(i=>i&&(i.text||"").trim()&&!i.done); // ticked items are usually cleared on purpose
+  if(!items.length)return;
+  const a=getRemoved();a.push({id:uid(),at:Date.now(),sec:sec,lid:list.id,list:list.name,items:JSON.parse(JSON.stringify(items))});setRemoved(a);
+}
+const SECKEY={food:"lists",logistics:"llists",ideas:"ilists",data:"dlists"};
+function restoreRemoved(r){
+  const arr=state[SECKEY[r.sec]]||state.lists;
+  let l=arr.find(x=>x.id===r.lid)||arr.find(x=>x.name===r.list);
+  if(!l){l={id:uid(),name:r.list||"Restored",items:[]};arr.push(l)}
+  const have=new Set(l.items.map(i=>i.id));
+  r.items.forEach(i=>{if(!have.has(i.id))l.items.push(Object.assign({},i,{indent:0}))});
+  setRemoved(getRemoved().filter(x=>x.id!==r.id));save();render();
+}
+function renderRemoved(main){
+  const a=getRemoved();if(!a.length)return;
+  main.appendChild(el("div",{"class":"grp"},"Removed by sync"));
+  main.appendChild(el("div",{"class":"note"},"Items that another device's changes removed from this device in the last "+RDAYS+" days. Put them back if they shouldn't have gone."));
+  const ul=el("ul");ul.style.marginBottom="12px";
+  a.slice().reverse().forEach(r=>{
+    const li=el("li"),d=new Date(r.at);
+    li.appendChild(el("span",{},(r.list||"List")+", "+d.toLocaleDateString([],{day:"numeric",month:"numeric"})+" "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+": "+r.items.map(i=>i.text).join(", ")));
+    li.appendChild(btn("Put back","sm",()=>restoreRemoved(r)));
+    li.appendChild(btn("\u00D7","x",()=>{setRemoved(getRemoved().filter(x=>x.id!==r.id));render()}));
+    ul.appendChild(li);
+  });
+  main.appendChild(ul);
+}
 function renderSync(main){
   const S=window.FLSync,st=S?S.status():{state:"off"},t=st.state,signedIn=!!st.email;
   main.appendChild(el("div",{"class":"grp"},"Sync between devices"));
@@ -932,6 +966,7 @@ function renderSync(main){
       main.appendChild(btn("+ Add a person","btn",()=>askText("Their Google email address:","",e=>S.addMember(e))));
     }
   }
+  renderRemoved(main);
   main.appendChild(el("div",{"class":"grp"},"Backup"));
   main.appendChild(el("div",{"class":"note"},"Keep a copy of everything in a file. The JSON file restores everything, including picture thumbnails. The CSV file is for reading in a spreadsheet (semicolon separated)."));
   main.appendChild(btn("Export backup (JSON)","btn",exportJson));
@@ -1533,7 +1568,7 @@ function afterRemote(){
   if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
   render();
 }
-window.FLApp={state:state,afterRemote:afterRemote,ready:()=>{const n=state.recipes.length;seedRecipes();if(state.recipes.length!==n&&(ui.view==="recipes"||ui.view==="recipe"))render()},onStatus:()=>{if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
+window.FLApp={state:state,afterRemote:afterRemote,keepRemoved:keepRemoved,ready:()=>{const n=state.recipes.length;seedRecipes();if(state.recipes.length!==n&&(ui.view==="recipes"||ui.view==="recipe"))render()},onStatus:()=>{if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
 $("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
