@@ -4,12 +4,12 @@
 // STEP: paste your Firebase settings between the braces below, then commit.
 // (These settings are not secret. Your data is protected by the Firestore rules.)
 const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyAtjKsB_qWEwq5Vgu2rQCYG4beEJvvjIjY",
+  authDomain: "food-logistics-86cd0.firebaseapp.com",
+  projectId: "food-logistics-86cd0",
+  storageBucket: "food-logistics-86cd0.firebasestorage.app",
+  messagingSenderId: "964940342105",
+  appId: "1:964940342105:web:a962d7661e8f993f312248"
 };
 
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
