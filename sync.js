@@ -52,7 +52,7 @@ function localDocs() {
   const st = A().state, docs = {};
   // o = the list's place in its row of tabs, so the order you choose reaches your other devices
   for (const sec in SECTIONS) st[SECTIONS[sec]].forEach((l, i) => { l.o = i; docs["lists/" + l.id] = { sec, name: l.name, items: l.items, o: i }; });
-  docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [], rsecs: st.rsecs || [], seeded: st.seeded || [] };
+  docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [], rsecs: st.rsecs || [], seeded: st.seeded || [], stockLinks: st.stockLinks || [] };
   return docs;
 }
 
@@ -165,6 +165,7 @@ function applyRemote(id, data) {
     if (Array.isArray(data.recipes)) st.recipes = data.recipes;
     if (Array.isArray(data.rsecs)) st.rsecs = data.rsecs;
     if (Array.isArray(data.seeded)) st.seeded = data.seeded;
+    if (Array.isArray(data.stockLinks)) st.stockLinks = data.stockLinks;
     m.del = false;
   }
   m.u = data.u; m.dirty = null;
@@ -186,7 +187,7 @@ async function initialSync() {
       st[SECTIONS[sec]] = st[SECTIONS[sec]].filter(l => !(l.items.length === 0 && l.name === DEFAULT_NAME[sec] && !cloud["lists/" + l.id]));
     }
     st.rsecs = st.rsecs || []; st.seeded = st.seeded || [];
-    const mine = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes, rsecs: st.rsecs, seeded: st.seeded };
+    const mine = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes, rsecs: st.rsecs, seeded: st.seeded, stockLinks: st.stockLinks || [] };
     const pristine = !mine.meals.length && !mine.stock.length && !mine.moves.length && !mine.recipes.length &&
       mine.places.every(p => p.name === "Kaskimaa" && !p.items.length);
     for (const id in cloud) applyRemote(id, cloud[id]);
@@ -196,6 +197,7 @@ async function initialSync() {
       st.rsecs = st.rsecs || []; addNew(st.rsecs, mine.rsecs);
       st.seeded = st.seeded || []; mine.seeded.forEach(k => { if (st.seeded.indexOf(k) < 0) st.seeded.push(k); });
       mine.stock.forEach(t => { if (st.stock.indexOf(t) < 0) st.stock.push(t); });
+      st.stockLinks = st.stockLinks || []; mine.stockLinks.forEach(l => { if (!st.stockLinks.some(x => x.name === l.name)) st.stockLinks.push(l); });
     }
   }
   meta.init = true; saveMeta();

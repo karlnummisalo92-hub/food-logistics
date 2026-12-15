@@ -52,6 +52,14 @@ li .tag{flex:none;color:var(--muted);font-size:.8rem}
 .rsec{display:flex;align-items:center;gap:6px;font-weight:700;font-size:1.05rem;padding:18px 2px 8px}
 .rsec>span{flex:1;overflow-wrap:anywhere}
 .rsec .x{background:none;border:0;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:2px 8px}
+.olink{color:var(--muted);font-size:.8rem;margin-left:7px;font-weight:400;cursor:pointer}
+.osearch{display:flex;gap:8px;margin:4px 0 8px}
+.osearch input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font:inherit;color:inherit}
+.ores li{display:block;cursor:pointer;padding:10px 12px}
+.ores li b{font-weight:600}
+.ores .olink{margin-left:6px}
+.oing{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:.82rem;margin-top:3px}
+.ocam{width:100%;border-radius:10px;background:#000;margin:4px 0 8px;display:block}
 .rsrc{display:block;color:var(--accent);margin:2px 2px 10px;overflow-wrap:anywhere;font-size:.9rem}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:18px;width:min(90vw,380px);margin:12vh auto 0}
 dialog::backdrop{background:rgba(0,0,0,.5)}
@@ -175,7 +183,7 @@ function load(){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!s||!s.lists||!s.lists.length){const id=uid();s={active:id,lists:[{id:id,name:"Groceries",items:[]}]}}
   if(!s.meals)s.meals=[];
-  if(!s.stock)s.stock=[];
+  if(!s.stock)s.stock=[];if(!Array.isArray(s.stockLinks))s.stockLinks=[];
   if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"To take",items:[]}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
   if(!s.moves)s.moves=[];
@@ -1185,6 +1193,96 @@ function pickFoodList(main,cur){
   }
   return to;
 }
+// ---- Open Food Facts: link an ingredient to a real product and keep its ingredients in the app ----
+// state.stockLinks = [{name, code, product, brand, qty, ingredients, allergens:[...], at}] (name = your own ingredient name)
+const OFF_FIELDS="code,product_name,product_name_fi,product_name_en,brands,quantity,ingredients_text,ingredients_text_fi,ingredients_text_en,allergens_tags";
+const slink=name=>state.stockLinks.find(l=>l.name===name);
+const offClean=v=>[].concat(v||[]).join(",").split(",").map(x=>x.trim().replace(/^[a-z]{2}:/,"")).filter(Boolean);
+const offProduct=p=>({code:String(p.code||""),product:(p.product_name_fi||p.product_name||p.product_name_en||"").trim()||"Unnamed product",
+  brand:offClean(p.brands).join(", "),qty:(p.quantity||"").trim(),
+  ingredients:(p.ingredients_text_fi||p.ingredients_text||p.ingredients_text_en||"").replace(/_/g,"").trim(),
+  allergens:offClean(p.allergens_tags)});
+const offLabel=l=>l.product+(l.brand?" · "+l.brand:"");
+let offStream=null;
+function offStopCam(){if(offStream){offStream.getTracks().forEach(t=>t.stop());offStream=null}}
+function openLink(name,searching){
+  const d=$("idlg"),box=$("ibox"),lk=slink(name);offStopCam();
+  box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
+  if(lk&&!searching){
+    box.appendChild(el("h2",{},name));
+    box.appendChild(el("p",{"class":"note"},"Linked to "+offLabel(lk)+(lk.qty?", "+lk.qty:"")));
+    box.appendChild(el("div",{"class":"grp"},"Ingredients"));
+    box.appendChild(el("p",{"class":"inote"},lk.ingredients||"Open Food Facts has no ingredients listed for this product."));
+    if(lk.allergens&&lk.allergens.length)box.appendChild(el("p",{"class":"note"},"Allergens: "+lk.allergens.join(", ")));
+    if(lk.code){const a=el("a",{"class":"rsrc",href:"https://world.openfoodfacts.org/product/"+encodeURIComponent(lk.code),target:"_blank",rel:"noopener noreferrer"},"Barcode "+lk.code+" on Open Food Facts");box.appendChild(a)}
+    box.appendChild(el("p",{"class":"note"},"Saved in the app"+(lk.at?" on "+new Date(lk.at).toLocaleDateString():"")+", so it opens without the internet."));
+    const bt=el("div",{"class":"dbtns"});
+    bt.appendChild(btn("Close","dok",()=>d.close()));
+    bt.appendChild(btn("Change link","",()=>openLink(name,true)));
+    bt.appendChild(btn("Remove link","",()=>{state.stockLinks=state.stockLinks.filter(l=>l.name!==name);save();render();d.close()}));
+    box.appendChild(bt);
+    if(!d.open)d.showModal();
+    return;
+  }
+  box.appendChild(el("h2",{},"Link \""+name+"\""));
+  box.appendChild(el("p",{"class":"note"},"Search Open Food Facts by product name or barcode number, then pick the right product."));
+  const row=el("div",{"class":"osearch"}),q=el("input",{type:"search","aria-label":"Product name or barcode",autocapitalize:"none",enterkeyhint:"search"});q.value=name;
+  const go=btn("Search","sm pri",()=>run());row.append(q,go);box.appendChild(row);
+  const cam=el("div"),msg=el("p",{"class":"note"}),res=el("div");
+  if("BarcodeDetector" in window&&navigator.mediaDevices){
+    const sc=btn("Scan barcode","sm",()=>scan());const r2=el("div",{"class":"srow"});r2.appendChild(sc);box.appendChild(r2);
+  }
+  box.append(cam,msg,res);
+  const bt=el("div",{"class":"dbtns"});bt.appendChild(btn(lk?"Back":"Cancel","",()=>lk?openLink(name):d.close()));box.appendChild(bt);
+  q.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();run()}};
+  const pick=p=>{
+    const l=Object.assign({name:name,at:Date.now()},offProduct(p));
+    state.stockLinks=state.stockLinks.filter(x=>x.name!==name);state.stockLinks.push(l);save();render();openLink(name);
+  };
+  const show=list=>{
+    res.textContent="";
+    if(!list.length){msg.textContent="No products found. Try fewer or different words, or the barcode number.";return}
+    msg.textContent=list.length+" product"+(list.length===1?"":"s")+". Tap the right one.";
+    const ul=el("ul",{"class":"ores"});
+    list.forEach(p=>{
+      const o=offProduct(p),li=el("li");
+      li.appendChild(el("b",{},o.product));
+      if(o.brand||o.qty)li.appendChild(el("small",{"class":"olink"},[o.brand,o.qty].filter(Boolean).join(" · ")));
+      li.appendChild(el("span",{"class":"oing"},o.ingredients||"No ingredients listed"));
+      li.onclick=()=>pick(p);ul.appendChild(li);
+    });
+    res.appendChild(ul);
+  };
+  const lookup=code=>{
+    msg.textContent="Looking up barcode "+code+"…";res.textContent="";
+    fetch("https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(code)+".json?fields="+OFF_FIELDS)
+      .then(r=>r.json()).then(j=>show(j&&j.product?[Object.assign({code:code},j.product)]:[]))
+      .catch(()=>{msg.textContent="Could not reach Open Food Facts. Check the internet connection and try again."});
+  };
+  const run=()=>{
+    const t=q.value.trim();if(!t)return;offStopCam();cam.textContent="";
+    if(/^\d{8,14}$/.test(t))return lookup(t);
+    msg.textContent="Searching…";res.textContent="";go.disabled=true;
+    fetch("https://search.openfoodfacts.org/search?q="+encodeURIComponent(t)+"&page_size=20&fields="+OFF_FIELDS)
+      .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>show(j.hits||[]))
+      .catch(()=>{msg.textContent="Could not reach Open Food Facts. Check the internet connection and try again."})
+      .finally(()=>{go.disabled=false});
+  };
+  const scan=()=>{
+    cam.textContent="";res.textContent="";msg.textContent="Point the camera at the barcode.";
+    const v=el("video",{"class":"ocam",playsinline:"",muted:""});v.muted=true;cam.appendChild(v);
+    let det;try{det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]})}catch(e){msg.textContent="This phone can't read barcodes here. Type the number instead.";return}
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}).then(s=>{
+      offStream=s;v.srcObject=s;v.play();
+      const tick=()=>{
+        if(!offStream)return;
+        det.detect(v).then(c=>{if(c.length&&offStream){offStopCam();cam.textContent="";q.value=c[0].rawValue;lookup(c[0].rawValue)}else setTimeout(tick,300)}).catch(()=>setTimeout(tick,500));
+      };tick();
+    }).catch(()=>{msg.textContent="The camera could not be opened. Type the barcode number instead."});
+  };
+  if(!d.open)d.showModal();
+  if(!lk)run();
+}
 function renderStock(main,cur){
   main.appendChild(el("div",{"class":"note"},"Your own ingredient menu. Tick what you need, choose the list, and tap Add."));
   const to=pickFoodList(main,cur);
@@ -1199,11 +1297,14 @@ function renderStock(main,cur){
   state.stock.forEach((t,i)=>{
     const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Select "+t});cb.checked=ui.stockSel.has(t);
     cb.onchange=()=>{if(cb.checked)ui.stockSel.add(t);else ui.stockSel.delete(t);upd()};
-    const s=el("span",{},t);
-    s.onclick=()=>askText("Edit ingredient:",t,n=>{ui.stockSel.delete(t);state.stock[i]=n;save();render()});
-    const x=btn("\u00D7","x",()=>{ui.stockSel.delete(t);state.stock.splice(i,1);save();render()});
+    const s=el("span",{},t),lk=slink(t);
+    s.onclick=()=>askText("Edit ingredient:",t,n=>{ui.stockSel.delete(t);state.stock[i]=n;if(lk&&!slink(n))lk.name=n;save();render()});
+    // the linked Open Food Facts product, in small grey text after your own name
+    if(lk){const g=el("small",{"class":"olink"},offLabel(lk));g.onclick=e=>{e.stopPropagation();openLink(t)};s.appendChild(g)}
+    const lb=btn(lk?"Info":"Link","sm",()=>openLink(t));lb.setAttribute("aria-label",(lk?"Ingredients of ":"Link to Open Food Facts: ")+t);
+    const x=btn("\u00D7","x",()=>{ui.stockSel.delete(t);state.stock.splice(i,1);if(state.stock.indexOf(t)<0)state.stockLinks=state.stockLinks.filter(l=>l.name!==t);save();render()});
     x.setAttribute("aria-label","Remove "+t);
-    li.append(cb,s,x);ul.appendChild(li);
+    li.append(cb,s,lb,x);ul.appendChild(li);
   });
   main.appendChild(ul);
 }
@@ -1292,7 +1393,7 @@ function afterRemote(){
 }
 window.FLApp={state:state,afterRemote:afterRemote,ready:()=>{const n=state.recipes.length;seedRecipes();if(state.recipes.length!==n&&(ui.view==="recipes"||ui.view==="recipe"))render()},onStatus:()=>{if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
-$("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
+$("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(navigator.virtualKeyboard)navigator.virtualKeyboard.overlaysContent=true;
 const vv=window.visualViewport;
