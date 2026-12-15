@@ -38,6 +38,10 @@ main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bot
 .btn{display:block;width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px;font-weight:600;margin:0 0 12px;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.stick{position:sticky;top:0;z-index:3;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.selbar{position:sticky;top:0;z-index:3;display:flex;gap:8px;margin:0 0 12px;box-shadow:0 4px 12px rgba(0,0,0,.2);border-radius:12px}
+.selbar button{border:0;border-radius:12px;padding:12px;font-weight:600;cursor:pointer}
+.selbar .go{flex:1;background:var(--accent);color:var(--accent-ink)}
+.selbar .rm{background:var(--danger);color:#fff;padding:12px 18px}
 li.sel{background:rgba(14,124,102,.14)}
 li .tag{flex:none;color:var(--muted);font-size:.8rem}
 .grp{font-weight:700;padding:14px 2px 8px}
@@ -210,7 +214,17 @@ function renderList(main,cur){
   })));
   bar.appendChild(acts);main.appendChild(bar);
   const nsel=cur.items.filter(i=>i.done).length;
-  if(logi()&&nsel)main.appendChild(btn("Transfer "+nsel+" selected item"+(nsel===1?"":"s")+" to another place\u2026","btn stick",()=>{ui.view="tdest";render()}));
+  if(logi()&&nsel){
+    const sb=el("div",{"class":"selbar"}),pl=nsel===1?"":"s";
+    sb.appendChild(btn("Transfer "+nsel+" selected item"+pl+" to another place\u2026","go",()=>{ui.view="tdest";render()}));
+    sb.appendChild(btn("Delete","rm",()=>askYes("Delete "+nsel+" selected item"+pl+"?",()=>{
+      const ids=new Set(cur.items.filter(i=>i.done).map(i=>i.id));
+      cur.items=cur.items.filter(i=>!ids.has(i.id));
+      state.moves=state.moves.filter(m=>m.done||!ids.has(m.ref));
+      save();render();
+    })));
+    main.appendChild(sb);
+  }
   if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"No ideas yet. Type a title below, or paste a link.":logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
   const pend={};
   state.moves.forEach(m=>{if(!m.done&&m.from===cur.id){const d=state.llists.find(l=>l.id===m.to);if(d)pend[m.ref]=d.name}});
@@ -494,6 +508,21 @@ function renderSync(main){
     if(signedIn){main.appendChild(btn("Sync now","btn",()=>S.syncNow()));main.appendChild(btn("Sign out","btn",()=>S.signOut()))}
     else main.appendChild(btn("Sign in with Google","btn",()=>S.signIn()));
   }
+  if(S&&S.configured()&&signedIn){
+    main.appendChild(el("div",{"class":"grp"},"Sharing"));
+    if(st.role==="member"){
+      main.appendChild(el("div",{"class":"note"},"You are using the shared lists of "+(st.ownerEmail||"another person")+"."));
+      main.appendChild(btn("Stop using shared lists","btn",()=>askYes("Stop using the shared lists and go back to your own?",()=>S.leaveShared())));
+    }else{
+      main.appendChild(el("div",{"class":"note"},"Everything in the app is shared with the people below. They sign in with their own Google account and see and edit the same lists."));
+      if((st.members||[]).length){
+        const ul=el("ul");ul.style.marginBottom="12px";
+        st.members.forEach(m=>{const li=el("li");li.appendChild(el("span",{},m));li.appendChild(btn("Remove","sm",()=>askYes("Remove "+m+" from the shared lists?",()=>S.removeMember(m))));ul.appendChild(li)});
+        main.appendChild(ul);
+      }
+      main.appendChild(btn("+ Add a person","btn",()=>askText("Their Google email address:","",e=>S.addMember(e))));
+    }
+  }
   main.appendChild(el("div",{"class":"grp"},"Backup"));
   main.appendChild(el("div",{"class":"note"},"Keep a copy of everything in a file. The JSON file restores everything, including picture thumbnails. The CSV file is for reading in a spreadsheet (semicolon separated)."));
   main.appendChild(btn("Export backup (JSON)","btn",exportJson));
@@ -775,7 +804,8 @@ function afterRemote(){
   if((ui.view==="place"||ui.view==="move")&&!place())ui.view="list";
   persist();render();
 }
-window.FLApp={state:state,afterRemote:afterRemote,onStatus:()=>{if(ui.view==="sync")render()},images:{get:idbGet,put:idbPut}};
+window.FLApp={state:state,afterRemote:afterRemote,onStatus:()=>{if(ui.view==="sync")render()},images:{get:idbGet,put:idbPut},
+  confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
 $("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(navigator.virtualKeyboard)navigator.virtualKeyboard.overlaysContent=true;

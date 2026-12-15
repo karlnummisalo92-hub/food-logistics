@@ -18,6 +18,7 @@ const DEFAULT_NAME = { food: "Groceries", logistics: "To take", ideas: "Ideas" }
 
 const A = () => window.FLApp; // hooks provided by the app (index.html)
 let fb = null, db = null, auth = null, uid = null, user = null;
+let space = null, role = "owner", members = [], ownerEmail = ""; // whose lists we use, and who may share them
 let meta = null, unsubs = [], timer = null, pushing = false, again = false;
 let status = { state: "off", msg: "", email: "", last: null };
 const configured = () => !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
@@ -30,7 +31,7 @@ function setStatus(state, msg) {
 
 function nice(e) {
   const c = (e && (e.code || "")) + "";
-  if (c.indexOf("permission-denied") >= 0) return "Permission denied. Check the Firestore rules.";
+  if (c.indexOf("permission-denied") >= 0) return role === "member" ? "You no longer have access to these shared lists. Use \"Stop using shared lists\" below." : "Permission denied. Check the Firestore rules.";
   if (c.indexOf("unauthorized-domain") >= 0) return "This web address is not in Firebase's authorized domains.";
   if (c.indexOf("popup-closed") >= 0 || c.indexOf("cancelled-popup") >= 0) return "The sign-in window was closed.";
   if (c.indexOf("popup-blocked") >= 0) return "The browser blocked the sign-in window.";
@@ -38,7 +39,7 @@ function nice(e) {
 }
 
 // ---- what we remember about each document between visits ----
-const metaKey = () => "fl-sync-meta-v1-" + uid;
+const metaKey = () => "fl-sync-meta-v1-" + (space || uid);
 function loadMeta() {
   try { const m = JSON.parse(localStorage.getItem(metaKey())); if (m && m.docs) return m; } catch (e) {}
   return { docs: {}, imgs: {}, init: false };
@@ -78,7 +79,7 @@ async function pushImages(items) {
     if (meta.imgs[id]) continue;
     const b = await A().images.get(id).catch(() => null);
     if (!b) continue;
-    await fb.setDoc(fb.doc(db, "users", uid, "images", id), { d: await toDataUrl(b) });
+    await fb.setDoc(fb.doc(db, "users", space, "images", id), { d: await toDataUrl(b) });
     meta.imgs[id] = 1;
   }
 }
@@ -87,7 +88,7 @@ function pullImages(items) {
   items.forEach(it => (it.images || []).forEach(async id => {
     try {
       if (await A().images.get(id)) return;
-      const s = await fb.getDoc(fb.doc(db, "users", uid, "images", id));
+      const s = await fb.getDoc(fb.doc(db, "users", space, "images", id));
       if (s.exists()) {
         const b = await (await fetch(s.data().d)).blob();
         await A().images.put(id, b);
@@ -111,7 +112,7 @@ async function push() {
         const m = meta.docs[id], d = m.dirty;
         if (!d) continue;
         const parts = id.split("/");
-        const ref = fb.doc(db, "users", uid, parts[0], parts[1]);
+        const ref = fb.doc(db, "users", space, parts[0], parts[1]);
         let payload;
         if (d.del) payload = { deleted: true, u: d.u };
         else {
@@ -163,7 +164,7 @@ function applyRemote(id, data) {
 async function initialSync() {
   const cloud = {};
   for (const col of ["lists", "misc"]) {
-    const s = await fb.getDocs(fb.collection(db, "users", uid, col));
+    const s = await fb.getDocs(fb.collection(db, "users", space, col));
     s.forEach(d => { cloud[col + "/" + d.id] = d.data(); });
   }
   if (Object.keys(cloud).length) {
@@ -189,7 +190,7 @@ async function initialSync() {
 function listen() {
   unsubs.forEach(f => f()); unsubs = [];
   ["lists", "misc"].forEach(col => {
-    unsubs.push(fb.onSnapshot(fb.collection(db, "users", uid, col), snap => {
+    unsubs.push(fb.onSnapshot(fb.collection(db, "users", space, col), snap => {
       let changed = false;
       snap.docChanges().forEach(c => { if (c.type !== "removed") changed = applyRemote(col + "/" + c.doc.id, c.doc.data()) || changed; });
       if (changed) { saveMeta(); A().afterRemote(); setStatus("ok"); }
@@ -197,10 +198,64 @@ function listen() {
   });
 }
 
+const spaceKey = () => "fl-space-v1-" + uid;
+
+// Whose lists do we use: our own, or those of someone who invited our email address?
+async function chooseSpace() {
+  let saved = null;
+  try { saved = localStorage.getItem(spaceKey()); } catch (e) {}
+  if (saved === "own") { space = uid; return; }
+  if (saved) { space = saved; return; }
+  space = uid;
+  let owner = null;
+  try {
+    const snap = await fb.getDocs(fb.query(fb.collection(db, "users"), fb.where("members", "array-contains", user.email)));
+    snap.forEach(d => { if (!owner && d.id !== uid) owner = { id: d.id, email: (d.data() || {}).ownerEmail || "" }; });
+  } catch (e) { owner = null; }
+  if (!owner) return;
+  const yes = await A().confirmP("Join the shared lists of " + (owner.email || "another person") + "? Lists already on this device will be added to the shared lists.");
+  try { localStorage.setItem(spaceKey(), yes ? owner.id : "own"); } catch (e) {}
+  if (yes) space = owner.id;
+}
+
+// Who is allowed in (the owner keeps this list of Google email addresses)
+async function loadShare() {
+  role = space === uid ? "owner" : "member";
+  const s = await fb.getDoc(fb.doc(db, "users", space));
+  const d = s.exists() ? s.data() : {};
+  members = d.members || [];
+  ownerEmail = d.ownerEmail || (role === "owner" ? (user.email || "") : "");
+  if (role === "owner" && !s.exists()) {
+    await fb.setDoc(fb.doc(db, "users", uid), { ownerEmail: user.email || "", members: [] }, { merge: true });
+  }
+}
+async function saveMembers(list) {
+  members = list;
+  await fb.setDoc(fb.doc(db, "users", uid), { ownerEmail: user.email || "", members }, { merge: true });
+  if (A() && A().onStatus) A().onStatus();
+}
+async function addMember(email) {
+  email = (email || "").trim().toLowerCase();
+  if (role !== "owner" || !/^\S+@\S+\.\S+$/.test(email) || email === (user.email || "").toLowerCase()) return false;
+  if (members.indexOf(email) < 0) await saveMembers(members.concat(email));
+  return true;
+}
+async function removeMember(email) {
+  if (role !== "owner") return;
+  await saveMembers(members.filter(m => m !== email));
+}
+async function leaveShared() {
+  try { localStorage.setItem(spaceKey(), "own"); } catch (e) {}
+  unsubs.forEach(f => f()); unsubs = [];
+  await start();
+}
+
 async function start() {
   try {
     setStatus("syncing");
+    await chooseSpace();
     meta = loadMeta();
+    await loadShare();
     if (!meta.init) { await initialSync(); A().afterRemote(); }
     listen();
     await push();
@@ -220,17 +275,20 @@ async function boot() {
     fb.onAuthStateChanged(auth, u => {
       user = u;
       if (u) { uid = u.uid; start(); }
-      else { uid = null; unsubs.forEach(f => f()); unsubs = []; setStatus("signedout"); }
+      else { uid = null; space = null; unsubs.forEach(f => f()); unsubs = []; setStatus("signedout"); }
     });
   } catch (e) { setStatus("error", "Could not load the sync service. " + nice(e)); }
 }
 
 window.FLSync = {
   configured,
-  status: () => status,
+  status: () => ({ ...status, role, members, ownerEmail }),
   signIn: async () => { if (!fb) return; try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (e) { setStatus("error", nice(e)); } },
   signOut: async () => { if (!fb) return; try { await fb.signOut(auth); } catch (e) {} },
   syncNow: () => push(),
+  addMember: e => addMember(e).catch(x => setStatus("error", nice(x))),
+  removeMember: e => removeMember(e).catch(x => setStatus("error", nice(x))),
+  leaveShared: () => leaveShared(),
   notify: () => { if (!uid) return; clearTimeout(timer); timer = setTimeout(push, 1500); }
 };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && uid) push(); });
