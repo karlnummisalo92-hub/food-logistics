@@ -150,6 +150,14 @@ li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px 
 li:last-child{border-bottom:0}
 li input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
 li span{flex:1;overflow-wrap:anywhere}
+li .qty{display:flex;align-items:center;flex:none;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+li .qty b{min-width:16px;text-align:center;font-weight:600;font-size:.95rem}
+li:has(.qty){gap:8px;padding-right:10px}
+li:has(.qty) span{overflow-wrap:break-word;min-width:0}
+li .qb{background:none;border:0;color:var(--accent);font-size:1.15rem;line-height:1;width:26px;height:30px;cursor:pointer;padding:0}
+li .qb:disabled{color:var(--line);cursor:default}
+li .amt{flex:none;width:50px;padding:6px 6px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:.9rem;background:var(--surface);color:var(--ink)}
+li.done .qty b,li.done .amt{color:var(--done)}
 li.head span{font-weight:700}
 li.done span{color:var(--done);text-decoration:line-through}
 li .x{background:none;border:0;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:2px 8px}
@@ -235,7 +243,7 @@ function ask(msg,def,cb){
 const askText=(m,def,cb)=>ask(m,def,v=>{const t=v.trim();if(t)cb(cap(t))});
 const askYes=(m,cb)=>ask(m,null,cb);
 // The same 26 colors are used for sketches and for the app's colors in Settings.
-const COLORS=[["Black","#000000"],["Gray","#6B7280"],["White","#FFFFFF"],["Red","#E53935"],["Dark red","#8E1B1B"],["Deep pink","#BE185D"],["Pink","#EC4899"],["Rose","#F472B6"],["Light pink","#F9D0DE"],["Pale pink","#FDF2F8"],["Orange","#F97316"],["Yellow","#FACC15"],["Cream","#FEF3C7"],["Lime","#84CC16"],["Green","#16A34A"],["Teal","#0E7C66"],["Deep turquoise","#0D9488"],["Turquoise","#14B8A6"],["Aqua","#5EEAD4"],["Pale turquoise","#CCFBF1"],["Mint","#DCEFE6"],["Cyan","#06B6D4"],["Light blue","#BFDBFE"],["Blue","#2563EB"],["Navy","#1E3A8A"],["Purple","#7C3AED"],["Brown","#8B5A2B"]];
+const COLORS=[["Black","#000000"],["Gray","#6B7280"],["White","#FFFFFF"],["Red","#E53935"],["Dark red","#8E1B1B"],["Deep pink","#BE185D"],["Pink","#EC4899"],["Rose","#F472B6"],["Light pink","#F9D0DE"],["Soft pink","#FADBE7"],["Blush","#FCE7EF"],["Pale pink","#FDF2F8"],["Faint pink","#FEF8FB"],["Orange","#F97316"],["Yellow","#FACC15"],["Cream","#FEF3C7"],["Lime","#84CC16"],["Green","#16A34A"],["Teal","#0E7C66"],["Deep turquoise","#0D9488"],["Turquoise","#14B8A6"],["Aqua","#5EEAD4"],["Pale turquoise","#CCFBF1"],["Mint","#DCEFE6"],["Cyan","#06B6D4"],["Light blue","#BFDBFE"],["Blue","#2563EB"],["Navy","#1E3A8A"],["Purple","#7C3AED"],["Brown","#8B5A2B"]];
 const TKEY="fl-theme-v1";
 let theme={};try{theme=JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){}
 function lum(h){const n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
@@ -394,6 +402,19 @@ function renderList(main,cur){
       const nl=(it.links||[]).length,ni=(it.images||[]).length;
       if(nl||ni)li.appendChild(el("small",{"class":"tag"},[nl?nl+" link"+(nl>1?"s":""):"",ni?ni+" pic"+(ni>1?"s":""):""].filter(Boolean).join(", ")));
       li.appendChild(btn("Details","sm",()=>openIdea(it,false)));
+    }
+    // grocery lists: how many (\u2212 n +) and an amount you write yourself, like 400g
+    if(state.mode==="food"){
+      const q=el("div",{"class":"qty"}),n=it.q||1;
+      const minus=btn("\u2212","qb",()=>{if((it.q||1)>1){it.q=(it.q||1)-1;if(it.q===1)delete it.q;save();render()}});
+      minus.setAttribute("aria-label","Fewer "+it.text);if(n<=1)minus.disabled=true;
+      const plus=btn("+","qb",()=>{it.q=(it.q||1)+1;save();render()});plus.setAttribute("aria-label","More "+it.text);
+      q.append(minus,el("b",{"aria-label":"Quantity"},String(n)),plus);
+      const amt=el("input",{type:"text","class":"amt",placeholder:"amt","aria-label":"Amount of "+it.text,maxlength:"12"});
+      amt.value=it.amt||"";
+      amt.onchange=()=>{const v=amt.value.trim();if(v)it.amt=v;else delete it.amt;save()};
+      amt.onkeydown=e=>{if(e.key==="Enter")amt.blur()};
+      li.append(q,amt);
     }
     if(pend[it.id])li.appendChild(el("small",{"class":"tag"},"\u2192 "+pend[it.id]));li.append(cb);ul.appendChild(li);
   });
