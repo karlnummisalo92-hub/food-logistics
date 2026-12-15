@@ -207,7 +207,11 @@ function renderList(main,cur){
   acts.appendChild(btn("Rename","",()=>askText("New name:",cur.name,n=>{cur.name=n;save();render()})));
   acts.appendChild(logi()?btn("Select none","",()=>{cur.items.forEach(i=>i.done=false);save();render()}):btn("Clear ticked","",()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}));
   const more=ui.moreFor===cur.id;
-  const mb=btn(more?"◂":"▸","more",()=>{ui.moreFor=more?null:cur.id;render()});
+  const mb=btn(more?"◂":"▸","more",()=>{
+    clearTimeout(ui.moreTimer);ui.moreFor=more?null:cur.id;
+    if(!more){const id=cur.id;ui.moreTimer=setTimeout(()=>{if(ui.moreFor===id){ui.moreFor=null;render()}},5000)}
+    render();
+  });
   mb.setAttribute("aria-label",more?"Fewer options":"More options");mb.setAttribute("aria-expanded",String(more));
   acts.appendChild(mb);
   if(more)acts.appendChild(btn("Delete list","del",()=>askYes("Delete the list \""+cur.name+"\" and all its items?",()=>{
