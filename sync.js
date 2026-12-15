@@ -13,8 +13,9 @@ const FIREBASE_CONFIG = {
 };
 
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
-const SECTIONS = { food: "lists", logistics: "llists", ideas: "ilists" };
-const DEFAULT_NAME = { food: "Groceries", logistics: "To take", ideas: "Ideas" };
+// "data" holds the spreadsheets (forms); each one syncs as its own document, like a list.
+const SECTIONS = { food: "lists", logistics: "llists", ideas: "ilists", data: "dlists" };
+const DEFAULT_NAME = { food: "Groceries", logistics: "To take", ideas: "Ideas", data: null };
 
 const A = () => window.FLApp; // hooks provided by the app (index.html)
 let fb = null, db = null, auth = null, uid = null, user = null;

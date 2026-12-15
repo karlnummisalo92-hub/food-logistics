@@ -72,6 +72,20 @@ dialog{max-height:78vh;overflow-y:auto}
 .slab{font-size:.85rem;color:var(--muted);margin:4px 2px 2px}
 .skthumb{width:40px;height:40px;flex:none;border:1px solid var(--line);border-radius:6px;margin-right:auto;cursor:pointer}
 .skthumb path{stroke-width:10}
+.dwrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+.dt{border-collapse:collapse;width:100%}
+.dt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:10px 12px;min-width:96px;max-width:240px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
+.dt td:last-child{border-right:0}
+.dt tr:last-child td{border-bottom:0}
+.dt tr.hd td{font-weight:700;background:rgba(127,127,127,.10)}
+.dt:not(.edit) td{height:43px}
+.dt.edit td{padding:0}
+.dt input{display:block;width:100%;min-width:96px;border:0;background:none;padding:10px 12px;font:inherit;color:inherit;border-radius:0}
+.dt input:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.dt .ctl td{text-align:center;background:none;font-weight:400}
+.dt td.rx{min-width:0;width:40px;text-align:center}
+.dt .x{background:none;border:0;color:var(--danger);font-size:1.2rem;cursor:pointer;padding:4px 10px}
+.dact .sm:disabled{opacity:.4;cursor:default}
 #setb{padding:7px 9px;line-height:0}
 #setb svg{width:20px;height:20px}
 .fld label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
@@ -107,7 +121,7 @@ form button{border:0;background:var(--accent);color:var(--accent-ink);border-rad
 </style>
 </head>
 <body>
-<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button><button type="button" data-m="ideas">Ideas</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="recipes">Recipes</button><button class="hbtn" id="moves" hidden>Transfers</button><button class="hbtn" id="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button><button type="button" data-m="ideas">Ideas</button><button type="button" data-m="data">Data</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="recipes">Recipes</button><button class="hbtn" id="moves" hidden>Transfers</button><button class="hbtn" id="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -135,7 +149,8 @@ function load(){
   if(!s.moves)s.moves=[];
   if(!s.recipes)s.recipes=[];
   if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideas",items:[]}];s.iactive=id}
-  if(s.mode!=="logistics"&&s.mode!=="ideas")s.mode="food";
+  if(!Array.isArray(s.dlists))s.dlists=[];
+  if(s.mode!=="logistics"&&s.mode!=="ideas"&&s.mode!=="data")s.mode="food";
   return s;
 }
 function save(){persist();if(window.FLSync)window.FLSync.notify()}
@@ -145,6 +160,8 @@ function persist(){
 }
 const logi=()=>state.mode==="logistics";
 const ideas=()=>state.mode==="ideas";
+const isData=()=>state.mode==="data";
+const dcurrent=()=>state.dlists.find(f=>f.id===state.dactive)||state.dlists[0]||null;
 const L=()=>logi()?state.llists:ideas()?state.ilists:state.lists;
 const AK=()=>logi()?"lactive":ideas()?"iactive":"active";
 function current(){
@@ -172,8 +189,8 @@ function ask(msg,def,cb){
 }
 const askText=(m,def,cb)=>ask(m,def,v=>{const t=v.trim();if(t)cb(cap(t))});
 const askYes=(m,cb)=>ask(m,null,cb);
-// The same 20 colors are used for sketches and for the app's colors in Settings.
-const COLORS=[["Black","#000000"],["Gray","#6B7280"],["White","#FFFFFF"],["Red","#E53935"],["Dark red","#8E1B1B"],["Pink","#EC4899"],["Light pink","#F9D0DE"],["Orange","#F97316"],["Yellow","#FACC15"],["Cream","#FEF3C7"],["Lime","#84CC16"],["Green","#16A34A"],["Teal","#0E7C66"],["Mint","#DCEFE6"],["Cyan","#06B6D4"],["Light blue","#BFDBFE"],["Blue","#2563EB"],["Navy","#1E3A8A"],["Purple","#7C3AED"],["Brown","#8B5A2B"]];
+// The same 26 colors are used for sketches and for the app's colors in Settings.
+const COLORS=[["Black","#000000"],["Gray","#6B7280"],["White","#FFFFFF"],["Red","#E53935"],["Dark red","#8E1B1B"],["Deep pink","#BE185D"],["Pink","#EC4899"],["Rose","#F472B6"],["Light pink","#F9D0DE"],["Pale pink","#FDF2F8"],["Orange","#F97316"],["Yellow","#FACC15"],["Cream","#FEF3C7"],["Lime","#84CC16"],["Green","#16A34A"],["Teal","#0E7C66"],["Deep turquoise","#0D9488"],["Turquoise","#14B8A6"],["Aqua","#5EEAD4"],["Pale turquoise","#CCFBF1"],["Mint","#DCEFE6"],["Cyan","#06B6D4"],["Light blue","#BFDBFE"],["Blue","#2563EB"],["Navy","#1E3A8A"],["Purple","#7C3AED"],["Brown","#8B5A2B"]];
 const TKEY="fl-theme-v1";
 let theme={};try{theme=JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){}
 function lum(h){const n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
@@ -205,10 +222,11 @@ function render(){
   $("meals").hidden=!lv||state.mode!=="food";$("stock").hidden=!lv||state.mode!=="food";$("recipes").hidden=!lv||state.mode!=="food";$("moves").hidden=!lv||!logi();
   const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Transfers"+(np?" ("+np+")":"");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));$("tabs").hidden=v!=="list";
-  $("add").hidden=!(v==="list"||v==="meal"||v==="stock"||v==="place");
+  $("add").hidden=!((v==="list"&&!isData())||v==="meal"||v==="stock"||v==="place");
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Add an ingredient":v==="place"?"Add an item to this place":ideas()?"Add an idea or paste a link":"Add an item";
   main.textContent="";
-  if(v==="list"){renderTabs(cur);renderList(main,cur)}
+  if(v==="list"&&isData()){renderFormTabs();renderData(main)}
+  else if(v==="list"){renderTabs(cur);renderList(main,cur)}
   else if(v==="meals"){$("title").textContent="Meals";renderMeals(main)}
   else if(v==="recipes"){$("title").textContent="Recipes";renderRecipes(main)}
   else if(v==="recipe"){$("title").textContent=recipe().name;renderRecipe(main,recipe())}
@@ -547,6 +565,158 @@ function importJson(f){
     });
   });
 }
+// ---- Data: simple spreadsheets ("forms") with 2-6 columns ----
+// A form is {id,name,items:[{id,c:[cell,...]}]}. Rows are objects because the cloud database
+// cannot store a list inside a list. The first row is shown as the heading row.
+const DMINC=2,DMAXC=6;
+const newRow=n=>({id:uid(),c:Array(n).fill("")});
+function fcols(f){let n=0;f.items.forEach(r=>{n=Math.max(n,(r.c||[]).length)});return Math.max(DMINC,Math.min(DMAXC,n||DMINC))}
+function fnorm(f){
+  if(!Array.isArray(f.items))f.items=[];
+  const n=fcols(f);
+  f.items.forEach(r=>{if(!Array.isArray(r.c))r.c=[];while(r.c.length<n)r.c.push("");if(r.c.length>n)r.c.length=n;if(!r.id)r.id=uid()});
+  if(!f.items.length)f.items.push(newRow(n));
+  return n;
+}
+function renderFormTabs(){
+  const tabs=$("tabs"),cur=dcurrent();tabs.textContent="";
+  state.dlists.forEach(f=>{
+    const b=el("button",{"class":"tab",role:"tab","aria-selected":String(!!cur&&f.id===cur.id)},f.name);
+    b.onclick=()=>{state.dactive=f.id;ui.dataEdit=false;ui.moreFor=null;save();render()};
+    tabs.appendChild(b);
+  });
+  tabs.appendChild(btn("+ New form","tab new",()=>askText("Name of the new form:","",name=>{
+    const f={id:uid(),name:name,items:[]};for(let i=0;i<10;i++)f.items.push(newRow(2));
+    state.dlists.push(f);state.dactive=f.id;ui.dataEdit=true;save();render();
+  })));
+}
+// The ▸ arrow that shows a hidden button for 5 seconds
+function moreToggle(acts,key,extra){
+  const more=ui.moreFor===key;
+  const mb=btn(more?"◂":"▸","more",()=>{
+    clearTimeout(ui.moreTimer);ui.moreFor=more?null:key;
+    if(!more)ui.moreTimer=setTimeout(()=>{if(ui.moreFor===key){ui.moreFor=null;render()}},5000);
+    render();
+  });
+  mb.setAttribute("aria-label",more?"Fewer options":"More options");mb.setAttribute("aria-expanded",String(more));
+  acts.appendChild(mb);
+  if(more)acts.appendChild(extra);
+}
+function renderData(main){
+  const f=dcurrent();
+  if(!f){main.appendChild(el("div",{"class":"empty"},"No forms yet. Tap + New form to make a simple spreadsheet."));return}
+  state.dactive=f.id;
+  const n=fnorm(f),edit=!!ui.dataEdit;
+  const bar=el("div",{"class":"bar"});
+  bar.appendChild(el("span",{},f.items.length+" row"+(f.items.length===1?"":"s")+" · "+n+" columns"));
+  const acts=el("div");
+  if(edit){
+    acts.appendChild(btn("Rename","",()=>askText("New name:",f.name,v=>{f.name=v;save();render()})));
+    acts.appendChild(btn("Done","",()=>{ui.dataEdit=false;render()}));
+  }else{
+    acts.appendChild(btn("Edit","",()=>{ui.dataEdit=true;ui.moreFor=null;render()}));
+    acts.appendChild(btn("Excel","",()=>exportXlsx(f)));
+    moreToggle(acts,"form-"+f.id,btn("Delete form","del",()=>askYes("Delete the form \""+f.name+"\" and everything in it?",()=>{
+      state.dlists=state.dlists.filter(x=>x.id!==f.id);state.dactive=state.dlists.length?state.dlists[0].id:null;ui.moreFor=null;save();render();
+    })));
+  }
+  bar.appendChild(acts);main.appendChild(bar);
+  const wrap=el("div",{"class":"dwrap"}),tb=el("table",{"class":"dt"+(edit?" edit":"")});
+  if(edit){
+    // a row of × buttons above the columns, to delete a column
+    const tr=el("tr",{"class":"ctl"});
+    for(let j=0;j<n;j++){
+      const td=el("td");
+      if(n>DMINC){const x=btn("×","x",()=>{
+        const go=()=>{f.items.forEach(r=>r.c.splice(j,1));save();render()};
+        if(f.items.some(r=>r.c[j]))askYes("Delete column "+(j+1)+" and what is in it?",go);else go();
+      });x.setAttribute("aria-label","Delete column "+(j+1));td.appendChild(x)}
+      tr.appendChild(td);
+    }
+    tr.appendChild(el("td",{"class":"rx"}));tb.appendChild(tr);
+  }
+  f.items.forEach((r,i)=>{
+    const tr=el("tr");if(i===0)tr.className="hd";
+    for(let j=0;j<n;j++){
+      const td=el("td");
+      if(edit){
+        const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"sentences","aria-label":"Row "+(i+1)+", column "+(j+1),"data-r":String(i),"data-c":String(j)});
+        inp.value=r.c[j]||"";
+        inp.oninput=()=>{r.c[j]=inp.value;save()};
+        inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const nx=tb.querySelector('input[data-r="'+(i+1)+'"][data-c="'+j+'"]');if(nx)nx.focus();else inp.blur()}};
+        inp.onblur=()=>setTimeout(()=>{if(ui.dataLater&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".dt"))){ui.dataLater=false;render()}},0);
+        td.appendChild(inp);
+      }else td.textContent=r.c[j]||"";
+      tr.appendChild(td);
+    }
+    if(edit){
+      const td=el("td",{"class":"rx"});
+      if(f.items.length>1){const x=btn("×","x",()=>{
+        const go=()=>{f.items.splice(f.items.indexOf(r),1);save();render()};
+        if(r.c.some(Boolean))askYes("Delete row "+(i+1)+"?",go);else go();
+      });x.setAttribute("aria-label","Delete row "+(i+1));td.appendChild(x)}
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  });
+  wrap.appendChild(tb);main.appendChild(wrap);
+  if(edit){
+    const row=el("div",{"class":"srow dact"});
+    row.appendChild(btn("+ Row","sm",()=>{f.items.push(newRow(n));save();render();const c=tb.ownerDocument.querySelector('.dt input[data-r="'+(f.items.length-1)+'"][data-c="0"]');if(c)c.focus()}));
+    const ac=btn("+ Column","sm",()=>{f.items.forEach(r=>r.c.push(""));save();render()});ac.disabled=n>=DMAXC;row.appendChild(ac);
+    row.appendChild(btn("Done","sm pri",()=>{ui.dataEdit=false;render()}));
+    main.appendChild(row);
+    main.appendChild(el("div",{"class":"note"},"The first row is the heading row. "+DMINC+"–"+DMAXC+" columns."));
+  }
+}
+// ---- Excel export: a real .xlsx file, built here without any extra library ----
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipFiles(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  files.forEach(([name,text])=>{
+    const nm=enc.encode(name),data=enc.encode(text),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);
+    h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(h,nm,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);
+    c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(c,nm);off+=30+nm.length+data.length;
+  });
+  const size=cen.reduce((a,p)=>a+p.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cen,[e]),{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+const xesc=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function exportXlsx(f){
+  const n=fnorm(f),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',M="http://schemas.openxmlformats.org/spreadsheetml/2006/main",R="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  let rows="";
+  f.items.forEach((r,i)=>{
+    let cells="";
+    for(let j=0;j<n;j++){
+      const v=(r.c[j]||"").trim(),ref=String.fromCharCode(65+j)+(i+1);if(!v)continue;
+      // numbers like 12, -3.5 or 3,5 become real numbers in Excel; the heading row stays text
+      if(i>0&&/^-?\d+([.,]\d+)?$/.test(v))cells+='<c r="'+ref+'"'+'><v>'+v.replace(",",".")+'</v></c>';
+      else cells+='<c r="'+ref+'" t="inlineStr"'+(i===0?' s="1"':'')+'><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>';
+    }
+    rows+='<row r="'+(i+1)+'">'+cells+'</row>';
+  });
+  const sheetName=xesc((f.name||"Form").replace(/[\[\]:*?\/\\]/g," ").slice(0,31)||"Form");
+  const blob=zipFiles([
+    ["[Content_Types].xml",X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ["_rels/.rels",X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ["xl/workbook.xml",X+'<workbook xmlns="'+M+'" xmlns:r="'+R+'"><sheets><sheet name="'+sheetName+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels",X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+R+'/styles" Target="styles.xml"/></Relationships>'],
+    ["xl/styles.xml",X+'<styleSheet xmlns="'+M+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'],
+    ["xl/worksheets/sheet1.xml",X+'<worksheet xmlns="'+M+'"><cols><col min="1" max="'+n+'" width="18" customWidth="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>']
+  ]);
+  const safe=(f.name||"form").replace(/[^\w\- ]+/g,"").trim()||"form";
+  download(safe+"-"+stamp()+".xlsx",blob,blob.type);
+}
 function renderSettings(main){
   main.appendChild(el("div",{"class":"grp"},"Colors"));
   main.appendChild(el("div",{"class":"note"},"Saved on this device only."));
@@ -851,7 +1021,7 @@ $("stock").onclick=()=>{ui.view="stock";render()};
 $("moves").onclick=()=>{ui.view="moves";render()};
 $("setb").onclick=()=>{ui.view="settings";render()};
 $("recipes").onclick=()=>{ui.view="recipes";render()};
-document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";save();render()});
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";ui.dataEdit=false;save();render()});
 $("add").onsubmit=e=>{
   e.preventDefault();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
@@ -869,7 +1039,11 @@ function afterRemote(){
   if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideas",items:[]});
   if((ui.view==="meal"||ui.view==="pick")&&!meal())ui.view="list";
   if((ui.view==="place"||ui.view==="move")&&!place())ui.view="list";
-  persist();render();
+  persist();
+  // Don't pull the keyboard away while someone is typing in a spreadsheet cell; redraw when they leave it.
+  const ae=document.activeElement;
+  if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
+  render();
 }
 window.FLApp={state:state,afterRemote:afterRemote,onStatus:()=>{if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
