@@ -514,6 +514,11 @@ function renderSync(main){
       main.appendChild(el("div",{"class":"note"},"You are using the shared lists of "+(st.ownerEmail||"another person")+"."));
       main.appendChild(btn("Stop using shared lists","btn",()=>askYes("Stop using the shared lists and go back to your own?",()=>S.leaveShared())));
     }else{
+      (st.invites||[]).forEach(o=>{
+        const who=o.email||"Another person";
+        main.appendChild(el("div",{"class":"note"},who+" has invited you to their shared lists."));
+        main.appendChild(btn("Join "+who+"'s lists","btn",()=>askYes("Join the shared lists of "+who+"? Lists already on this device will be added to the shared lists.",()=>S.joinShared(o.id))));
+      });
       main.appendChild(el("div",{"class":"note"},"Everything in the app is shared with the people below. They sign in with their own Google account and see and edit the same lists."));
       if((st.members||[]).length){
         const ul=el("ul");ul.style.marginBottom="12px";

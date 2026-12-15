@@ -199,23 +199,50 @@ function listen() {
 }
 
 const spaceKey = () => "fl-space-v1-" + uid;
+const declinedKey = () => "fl-declined-v1-" + uid;
+let invites = []; // people who have invited this account: [{ id, email }]
+
+// Owners whose invitation was turned down on this device (asked once each, not again)
+function getDeclined() {
+  try { const d = JSON.parse(localStorage.getItem(declinedKey())); if (Array.isArray(d)) return d; } catch (e) {}
+  return [];
+}
+function addDeclined(id) {
+  const d = getDeclined();
+  if (d.indexOf(id) < 0) { d.push(id); try { localStorage.setItem(declinedKey(), JSON.stringify(d)); } catch (e) {} }
+}
+
+// Who has invited our email address? (Invitations are stored in lowercase.)
+async function findInvites() {
+  invites = [];
+  const email = (user.email || "").toLowerCase();
+  if (!email) return;
+  try {
+    const snap = await fb.getDocs(fb.query(fb.collection(db, "users"), fb.where("members", "array-contains", email)));
+    snap.forEach(d => { if (d.id !== uid) invites.push({ id: d.id, email: (d.data() || {}).ownerEmail || "" }); });
+  } catch (e) { invites = []; }
+}
 
 // Whose lists do we use: our own, or those of someone who invited our email address?
 async function chooseSpace() {
   let saved = null;
   try { saved = localStorage.getItem(spaceKey()); } catch (e) {}
-  if (saved === "own") { space = uid; return; }
-  if (saved) { space = saved; return; }
+  await findInvites();
+  if (saved && saved !== "own") { space = saved; return; }
   space = uid;
-  let owner = null;
-  try {
-    const snap = await fb.getDocs(fb.query(fb.collection(db, "users"), fb.where("members", "array-contains", user.email)));
-    snap.forEach(d => { if (!owner && d.id !== uid) owner = { id: d.id, email: (d.data() || {}).ownerEmail || "" }; });
-  } catch (e) { owner = null; }
+  // Ask about each new invitation once. A "no" is remembered for that person only,
+  // and they can still be joined later from the Sharing section.
+  const declined = getDeclined();
+  const owner = invites.find(o => declined.indexOf(o.id) < 0);
   if (!owner) return;
   const yes = await A().confirmP("Join the shared lists of " + (owner.email || "another person") + "? Lists already on this device will be added to the shared lists.");
-  try { localStorage.setItem(spaceKey(), yes ? owner.id : "own"); } catch (e) {}
-  if (yes) space = owner.id;
+  if (yes) {
+    try { localStorage.setItem(spaceKey(), owner.id); } catch (e) {}
+    space = owner.id;
+  } else {
+    addDeclined(owner.id);
+    try { localStorage.setItem(spaceKey(), "own"); } catch (e) {}
+  }
 }
 
 // Who is allowed in (the owner keeps this list of Google email addresses)
@@ -245,7 +272,14 @@ async function removeMember(email) {
   await saveMembers(members.filter(m => m !== email));
 }
 async function leaveShared() {
+  if (space && space !== uid) addDeclined(space);
   try { localStorage.setItem(spaceKey(), "own"); } catch (e) {}
+  unsubs.forEach(f => f()); unsubs = [];
+  await start();
+}
+async function joinShared(ownerId) {
+  if (!uid || !invites.some(o => o.id === ownerId)) return;
+  try { localStorage.setItem(spaceKey(), ownerId); } catch (e) {}
   unsubs.forEach(f => f()); unsubs = [];
   await start();
 }
@@ -282,13 +316,14 @@ async function boot() {
 
 window.FLSync = {
   configured,
-  status: () => ({ ...status, role, members, ownerEmail }),
+  status: () => ({ ...status, role, members, ownerEmail, invites: invites.slice() }),
   signIn: async () => { if (!fb) return; try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (e) { setStatus("error", nice(e)); } },
   signOut: async () => { if (!fb) return; try { await fb.signOut(auth); } catch (e) {} },
   syncNow: () => push(),
   addMember: e => addMember(e).catch(x => setStatus("error", nice(x))),
   removeMember: e => removeMember(e).catch(x => setStatus("error", nice(x))),
   leaveShared: () => leaveShared(),
+  joinShared: id => joinShared(id),
   notify: () => { if (!uid) return; clearTimeout(timer); timer = setTimeout(push, 1500); }
 };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && uid) push(); });
