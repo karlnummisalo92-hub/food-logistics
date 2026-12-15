@@ -1225,7 +1225,7 @@ function openLink(name,searching){
     return;
   }
   box.appendChild(el("h2",{},"Link \""+name+"\""));
-  box.appendChild(el("p",{"class":"note"},"Search Open Food Facts by product name or barcode number, then pick the right product."));
+  box.appendChild(el("p",{"class":"note"},"Type a product name, part of one, a brand or a barcode number, then tap the right product."));
   const row=el("div",{"class":"osearch"}),q=el("input",{type:"search","aria-label":"Product name or barcode",autocapitalize:"none",enterkeyhint:"search"});q.value=name;
   const go=btn("Search","sm pri",()=>run());row.append(q,go);box.appendChild(row);
   const cam=el("div"),msg=el("p",{"class":"note"}),res=el("div");
@@ -1259,15 +1259,38 @@ function openLink(name,searching){
       .then(r=>r.json()).then(j=>show(j&&j.product?[Object.assign({code:code},j.product)]:[]))
       .catch(()=>{msg.textContent="Could not reach Open Food Facts. Check the internet connection and try again."});
   };
-  const run=()=>{
+  // Search: each word may be just part of a word ("juoma" finds "Kaurajuoma"), brands are matched too,
+  // and small typos are forgiven when nothing else is found. Results update while you type.
+  let seq=0,tmr=null;
+  const offq=(s,n)=>fetch("https://search.openfoodfacts.org/search?page_size="+(n||40)+"&fields="+OFF_FIELDS+"&q="+encodeURIComponent(s))
+    .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>j.hits||[]);
+  const run=async()=>{
+    clearTimeout(tmr);
     const t=q.value.trim();if(!t)return;offStopCam();cam.textContent="";
     if(/^\d{8,14}$/.test(t))return lookup(t);
-    msg.textContent="Searching…";res.textContent="";go.disabled=true;
-    fetch("https://search.openfoodfacts.org/search?q="+encodeURIComponent(t)+"&page_size=20&fields="+OFF_FIELDS)
-      .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>show(j.hits||[]))
-      .catch(()=>{msg.textContent="Could not reach Open Food Facts. Check the internet connection and try again."})
-      .finally(()=>{go.disabled=false});
+    const words=t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);if(!words.length)return;
+    const my=++seq;msg.textContent="Searching…";
+    const hay=p=>((p.product_name_fi||"")+" "+(p.product_name||"")+" "+offClean(p.brands).join(" ")).toLowerCase();
+    const hasAll=p=>{const h=hay(p);return words.every(w=>h.indexOf(w)>=0)};
+    try{
+      const parts=words.map(w=>"*"+w+"*").join(" ");
+      const jobs=[offq(parts),offq(words.join(" "),20)];
+      // a brand typed with the product name ("pirkka kaura"): search each word alone, keep products that have all words
+      if(words.length>1)words.slice(0,3).forEach(w=>jobs.push(offq("*"+w+"*",250).then(l=>l.filter(hasAll))));
+      let lists=await Promise.all(jobs.map(j=>j.catch(()=>null)));
+      if(lists.every(l=>l===null))throw new Error("offline");
+      let all=[].concat(...lists.filter(Boolean));
+      if(!all.length&&words.some(w=>w.length>=4))all=await offq(words.map(w=>w.length>=4?w+"~1":"*"+w+"*").join(" "),20).catch(()=>[]);
+      if(my!==seq)return;
+      // best first: all words found, name starts with the first word, ingredients listed, shorter names
+      const seen=new Set(),uniq=[];all.forEach(p=>{const k=String(p.code||p.product_name);if(!seen.has(k)){seen.add(k);uniq.push(p)}});
+      const score=(p,i)=>{const n=(p.product_name_fi||p.product_name||"").toLowerCase();
+        return (hasAll(p)?100:0)+(n.startsWith(words[0])?20:0)+(n.indexOf(t.toLowerCase())>=0?15:0)
+          +((p.ingredients_text_fi||p.ingredients_text||p.ingredients_text_en)?25:0)-Math.min(15,n.length/6)-i/50};
+      show(uniq.map((p,i)=>[p,score(p,i)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,40));
+    }catch(e){if(my===seq){res.textContent="";msg.textContent="Could not reach Open Food Facts. Check the internet connection and try again."}}
   };
+  q.oninput=()=>{clearTimeout(tmr);if(q.value.trim().length>=3)tmr=setTimeout(run,700)};
   const scan=()=>{
     cam.textContent="";res.textContent="";msg.textContent="Point the camera at the barcode.";
     const v=el("video",{"class":"ocam",playsinline:"",muted:""});v.muted=true;cam.appendChild(v);
@@ -1362,6 +1385,20 @@ function renderPick(main,m,cur){
   upd();main.appendChild(go);main.appendChild(ul);
 }
 $("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal"||v==="pick")?"meals":v==="place"?"places":v==="move"?"place":v==="recipe"?"recipes":"list";ui.recipeEdit=false;render()};
+// Phone back button / gesture: do what the app's own back arrow does, and only leave the app from the main screen.
+// One extra history entry is kept; each back press uses it up, we step back inside the app and add it again.
+function goBackInApp(){
+  const top=["dlg","sdlg","idlg"].map($).find(d=>d&&d.open);
+  if(top){top.close();return true}
+  if(ui.view!=="list"){$("back").click();return true}
+  if(isData()&&ui.dataEdit){ui.dataEdit=false;render();return true}
+  return false;
+}
+try{history.pushState({fl:1},"")}catch(e){}
+window.addEventListener("popstate",()=>{
+  if(goBackInApp()){try{history.pushState({fl:1},"")}catch(e){}}
+  else history.back();
+});
 $("meals").onclick=()=>{ui.view="meals";render()};
 $("stock").onclick=()=>{ui.view="stock";ui.stockTo=null;render()};
 $("moves").onclick=()=>{ui.view="moves";render()};
