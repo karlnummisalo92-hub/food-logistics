@@ -740,7 +740,7 @@ async function exportAll(){
     "ideas/           Idea lists, CSV and Markdown; pictures are in ideas/images.",
     "recipes/         All recipes in one Markdown file and in a CSV.",
     "data/            Each form as an Excel file (.xlsx) and as CSV.",
-    "planner/         Schedules as CSV and as a calendar file (.ics) for Google Calendar, Outlook or Apple Calendar.",
+    "planner/         Schedules as CSV, as a calendar file (.ics) for Google Calendar, Outlook or Apple Calendar, and as a printable PDF chart.",
     "                 Floor plans as SVG (1:100 when printed at 100 %), DXF for CAD programs (in metres) and an A4/A3 PDF to scale.",
     "","CSV files use commas and UTF-8. If Excel shows everything in one column, open the file from Data > From Text/CSV."];
   // lists: one CSV per section plus one Markdown checklist per list
@@ -786,6 +786,7 @@ async function exportAll(){
       schedUpgrade(p);
       add("planner/"+fname(p.name)+".csv",csvText([["phase","start","end","days"]].concat(...p.items.map(r=>(r.d||[]).length?r.d.map(([a,b])=>[r.text,isoD(ddate(a)),isoD(ddate(b)),b-a+1]):[[r.text,"","",0]]))));
       add("planner/"+fname(p.name)+".ics",schedIcs(p));
+      add("planner/"+fname(p.name)+".pdf",new Uint8Array(await schedPdf(p,true).arrayBuffer()));
     }else{
       add("planner/"+fname(p.name)+".svg",floorSvg(p));
       add("planner/"+fname(p.name)+".dxf",floorDxf(p));
@@ -850,7 +851,7 @@ function renderPlan(main){
   if(p.x)bar.appendChild(edit?btn("Done","eb on",()=>{ui.planEdit=null;ui.moreFor=null;render()}):btn("Edit","eb",()=>{ui.planEdit=p.id;ui.moreFor=null;render()}));
   const sum=el("span",{},!p.x?"New plan":p.x.kind==="schedule"?schedSummary(p):"Floor plan");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
   const acts=el("div");
-  if(p.x&&p.x.kind==="floor"&&!edit)acts.appendChild(btn("PDF","",()=>openFloorPdf(p)));
+  if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(p):schedPdf(p)));
   if(edit){
   acts.appendChild(btn("Rename","",()=>askText("New name:",p.name,n=>{p.name=n;save();render()})));
   moreToggle(acts,"plan-"+p.id,btn("Delete plan","del",()=>askYes("Delete the plan \""+p.name+"\"?",()=>{
@@ -1234,6 +1235,79 @@ function floorPdf(p,paper,D,ret){
   const safe=(p.name||"floor plan").replace(/[^\w\- ]+/g,"").trim()||"floor plan";
   if(ret)return new Blob(chunks,{type:"application/pdf"});
   download(safe+"-1-"+D+"-"+paper+"-"+stamp()+".pdf",new Blob(chunks,{type:"application/pdf"}),"application/pdf");
+}
+// ---- schedule PDF: the chart on A4 landscape pages, in the view (days/weeks/months/years) that is on screen.
+// Bars are drawn to the exact day, so a phase that ends mid-month ends mid-column.
+function pdfBlob(pages,W,H){ // pages: PDF drawing commands per page; W,H in points; Helvetica (Latin-1)
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const put=x=>{const b=typeof x==="string"?enc.encode(x):x;chunks.push(b);len+=b.length};
+  const bytes=s=>{const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;return b};
+  const obj=(i,parts)=>{offs[i]=len;put(i+" 0 obj\n");parts.forEach(put);put("\nendobj\n")};
+  const N=pages.length,kids=pages.map((_,i)=>(4+2*i)+" 0 R").join(" ");
+  put("%PDF-1.4\n");
+  obj(1,["<< /Type /Catalog /Pages 2 0 R >>"]);
+  obj(2,["<< /Type /Pages /Kids ["+kids+"] /Count "+N+" >>"]);
+  obj(3,["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]);
+  pages.forEach((s,i)=>{
+    const b=bytes(s);
+    obj(4+2*i,["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W.toFixed(2)+" "+H.toFixed(2)+"] /Resources << /Font << /F1 3 0 R >> >> /Contents "+(5+2*i)+" 0 R >>"]);
+    obj(5+2*i,["<< /Length "+b.length+" >>\nstream\n",b,"\nendstream"]);
+  });
+  const n=4+2*N,xo=len;let x="xref\n0 "+n+"\n0000000000 65535 f \n";for(let i=1;i<n;i++)x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
+  put(x+"trailer\n<< /Size "+n+" /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF\n");
+  return new Blob(chunks,{type:"application/pdf"});
+}
+function schedPdf(p,ret){
+  schedUpgrade(p);
+  const MM=72/25.4,W=297,H=210,M=12,NW=58,RH=7.5,HH=11; // mm: page, margin, name column, row and header heights
+  const u=p.x.unit,CW={d:6.5,w:12,m:15,y:24}[u],span=schedSpan(p);
+  // columns: from the first marker to the last one (or the view's start when nothing is marked)
+  const x={unit:u,start:isoD(unitStart(u,span?ddate(span[0]):parseD(p.x.start)))};
+  const cols=[];for(let i=0;i<400;i++){const c=colRange(x,i);cols.push(c);if(span?c[1]>=span[1]:i>=UCOLS[u]-1)break}
+  const perPage=Math.max(1,Math.floor((W-2*M-NW)/CW)),rowsPer=Math.max(1,Math.floor((H-2*M-16-HH-6)/RH));
+  const n=v=>(Math.round(v*100)/100).toString(),X=v=>n(v*MM),Y=v=>n((H-v)*MM);
+  const clean=t=>String(t).replace(/\u2013/g,"\x96").replace(/\u2014/g,"\x97").replace(/\u2026/g,"\x85").replace(/[^\x20-\x7E\x85\x96\x97\xA0-\xFF]/g,"?").replace(/[\\()]/g,"\\$&"); // WinAnsi codes for – — …
+  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const today=dnum(new Date()),pages=[];
+  const colChunks=[];for(let i=0;i<cols.length;i+=perPage)colChunks.push(i);
+  const rowChunks=[];for(let i=0;i<Math.max(1,p.items.length);i+=rowsPer)rowChunks.push(i);
+  rowChunks.forEach(r0=>colChunks.forEach(c0=>{
+    const s=[],cs=cols.slice(c0,c0+perPage),rows=p.items.slice(r0,r0+rowsPer);
+    const txt=(t,xm,ym,size,rgb,centre)=>{t=clean(t);const dx=centre?-t.length*size*0.26/MM:0;s.push(rgb+" rg BT /F1 "+n(size)+" Tf "+X(xm+dx)+" "+Y(ym)+" Td ("+t+") Tj ET")};
+    const rect=(x0,y0,w,h,rgb)=>s.push(rgb+" rg "+X(x0)+" "+Y(y0+h)+" "+n(w*MM)+" "+n(h*MM)+" re f");
+    const line=(x0,y0,x1,y1,rgb,wd)=>s.push(rgb+" RG "+n(wd)+" w "+X(x0)+" "+Y(y0)+" m "+X(x1)+" "+Y(y1)+" l S");
+    txt(p.name,M,M+5,14,"0.07 0.07 0.07");
+    txt(schedSummary(p)+"   ·   "+{d:"days",w:"weeks",m:"months",y:"years"}[u]+"   ·   printed "+new Date().toLocaleDateString("fi-FI")+(pages.length||rowChunks.length*colChunks.length>1?"   ·   page "+(pages.length+1)+" / "+rowChunks.length*colChunks.length:""),M,M+10.5,8,"0.4 0.43 0.45");
+    const top=M+16,gx=M+NW,gw=cs.length*CW,bottom=top+HH+rows.length*RH;
+    // column headings, weekend shading
+    cs.forEach(([a],i)=>{
+      const d=ddate(a),cx=gx+i*CW+CW/2;
+      if(u==="d"&&d.getDay()%6===0)rect(gx+i*CW,top,CW,bottom-top,"0.95 0.96 0.96");
+      const big=u==="d"?["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]:u==="w"?"wk "+isoWeek(d):u==="m"?MON[d.getMonth()]:String(d.getFullYear());
+      const small=u==="d"||u==="w"?fmtD(d):u==="m"?String(d.getFullYear()):"";
+      txt(big,cx,top+4.5,u==="d"?6.5:7.5,"0.15 0.17 0.17",true);if(small)txt(small,cx,top+8.5,u==="d"?5.5:6.5,"0.45 0.47 0.5",true);
+    });
+    // grid
+    for(let i=0;i<=cs.length;i++)line(gx+i*CW,top,gx+i*CW,bottom,"0.85 0.87 0.88",0.4);
+    for(let r=0;r<=rows.length;r++)line(M,top+HH+r*RH,gx+gw,top+HH+r*RH,"0.85 0.87 0.88",0.4);
+    line(M,top+HH,gx+gw,top+HH,"0.6 0.62 0.64",0.7);
+    // day number -> x position, to the day
+    const first=cs[0][0],last=cs[cs.length-1][1];
+    const xOf=dn=>{if(dn<=first)return gx;if(dn>last)return gx+gw;const i=cs.findIndex(([a,b])=>dn>=a&&dn<=b);const [a,b]=cs[i];return gx+i*CW+(dn-a)/(b-a+1)*CW};
+    rows.forEach((r,k)=>{
+      const yy=top+HH+k*RH;
+      let name=r.text;const maxC=Math.floor((NW-16)/(9*0.5/MM));if(name.length>maxC)name=name.slice(0,maxC-1)+"…";
+      txt(name,M+1,yy+RH/2+1.2,9,"0.07 0.07 0.07");
+      const days=rowDays(r);if(days)txt(durText(days,u),M+NW-15,yy+RH/2+1.1,6.5,"0.45 0.47 0.5");
+      (r.d||[]).forEach(([a,b])=>{if(b<first||a>last)return;const x0=xOf(a),x1=xOf(b+1);rect(x0+0.3,yy+1.6,Math.max(0.6,x1-x0-0.6),RH-3.2,"0.05 0.49 0.4")});
+    });
+    if(today>=first&&today<=last){const tx=xOf(today)+(xOf(today+1)-xOf(today))/2;line(tx,top+HH-1,tx,bottom+1,"0.8 0.2 0.15",0.8);txt("today",tx,bottom+4,6,"0.8 0.2 0.15",true)}
+    pages.push(s.join("\n"));
+  }));
+  const blob=pdfBlob(pages,W*MM,H*MM);
+  if(ret)return blob;
+  const safe=(p.name||"schedule").replace(/[^\w\- ]+/g,"").trim()||"schedule";
+  download(safe+"-"+stamp()+".pdf",blob,"application/pdf");
 }
 function renderFormTabs(){
   const tabs=$("tabs"),cur=dcurrent(),sl=tabs.scrollLeft;tabs.textContent="";
