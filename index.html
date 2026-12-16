@@ -836,7 +836,7 @@ function renderFloor(main,p){
   const zoom=f=>{const cx=v.x+v.w/2,cy=v.y+v.w*H/2;v.w=Math.max(30,Math.min(800,v.w*f));v.x=cx-v.w/2;v.y=cy-v.w*H/2;draw()};
   const zo=btn("−","z",()=>zoom(1/0.75)),zi=btn("+","z",()=>zoom(0.75));zo.setAttribute("aria-label","Zoom out");zi.setAttribute("aria-label","Zoom in");
   const un=btn("Undo","",()=>{if(undo.length){p.items=JSON.parse(undo.pop());save();render()}});un.disabled=!undo.length;
-  tb.append(zo,zi,un);main.appendChild(tb);
+  tb.append(zo,zi,un,btn("PDF","",()=>openFloorPdf(p)));main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Floor plan of "+p.name});
   main.appendChild(svg);
   main.appendChild(el("div",{"class":"note"},{w:"Drag to draw a wall. Ends snap to other walls and to straight lines.",d:"Drag along a wall to place a door.",n:"Drag along a wall to place a window.",e:"Tap a wall, door or window to remove it.",m:"Drag to move around the plan."}[tool]+" One square is 1 m."));
@@ -929,6 +929,111 @@ function renderFloor(main,p){
   };
   svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15)};
   draw();
+}
+// ---- floor plan PDF, drawn to scale with vector lines (print at 100 % / actual size to keep the scale)
+const PAPER={A4:[210,297],A3:[297,420]},SCALES=[50,100,200];
+function floorBox(p){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  p.items.forEach(i=>{
+    const pts=[i.a,i.b];if(i.t==="d")pts.push([i.a[0]-(i.b[1]-i.a[1]),i.a[1]+(i.b[0]-i.a[0])]); // a door's swing too
+    pts.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});
+  });
+  return x1<x0?null:[x0-5,y0-5,x1+5,y1+5]; // half a metre of room around it
+}
+// does the plan fit on this paper at 1:D? returns the page layout or null
+function floorFit(p,paper,D){
+  const b=floorBox(p);if(!b)return null;
+  const w=(b[2]-b[0])*100/D,h=(b[3]-b[1])*100/D; // mm on paper (1 dm = 100 mm)
+  const [pw,ph]=PAPER[paper],M=12,TOP=16;
+  for(const land of (w>h?[true,false]:[false,true])){
+    const W=land?ph:pw,H=land?pw:ph;
+    if(w<=W-2*M&&h<=H-2*M-TOP)return {W,H,M,TOP,w,h,b,land};
+  }
+  return null;
+}
+function openFloorPdf(p,chosen){
+  const d=$("idlg"),box=$("ibox");box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
+  if(!floorBox(p)){box.append(el("h2",{},"PDF"),el("p",{"class":"note"},"Draw something first."),btn("Close","btn",()=>d.close()));if(!d.open)d.showModal();return}
+  const o=ui.fpdf=ui.fpdf||{paper:"A4",D:null};
+  // when opening, pick the largest scale that fits; after that, keep what you choose and say if it doesn't fit
+  if(!chosen&&(!o.D||!floorFit(p,o.paper,o.D)))o.D=SCALES.find(D=>floorFit(p,o.paper,D))||100;
+  box.appendChild(el("h2",{},"PDF of "+p.name));
+  const row=(label,opts,cur,set)=>{
+    box.appendChild(el("div",{"class":"slab"},label));
+    const g=el("div",{"class":"useg"});g.style.display="inline-flex";g.style.marginBottom="10px";
+    opts.forEach(([k,t])=>{const b=btn(t,"",()=>{set(k);openFloorPdf(p,true)});b.setAttribute("aria-pressed",String(cur===k));g.appendChild(b)});
+    box.appendChild(g);
+  };
+  row("Paper",[["A4","A4"],["A3","A3"]],o.paper,v=>{o.paper=v});
+  row("Scale",SCALES.map(D=>[D,"1:"+D]),o.D,v=>{o.D=v});
+  const f=floorFit(p,o.paper,o.D),cm=100/o.D;
+  box.appendChild(el("p",{"class":"note"},"1:"+o.D+" means 1 m on the plan is "+(cm>=1?cm+" cm":cm*10+" mm")+" on paper, so one square is "+(cm>=1?cm+" cm":cm*10+" mm")+"."));
+  if(f)box.appendChild(el("p",{"class":"note"},"Fits on "+o.paper+" "+(f.land?"landscape":"portrait")+". When printing, choose actual size or 100 %, not “fit to page”, so the scale stays right."));
+  else box.appendChild(el("p",{"class":"note"},"The plan is too big for "+o.paper+" at 1:"+o.D+". Choose "+(o.paper==="A4"?"A3 or ":"")+"a smaller scale."));
+  const go=btn("Make PDF","btn pri",()=>{floorPdf(p,o.paper,o.D);d.close()});go.disabled=!f;
+  box.append(go,btn("Cancel","btn",()=>d.close()));
+  if(!d.open)d.showModal();
+}
+function floorPdf(p,paper,D){
+  const f=floorFit(p,paper,D);if(!f)return;
+  const MM=72/25.4,{W,H,M,TOP,w,h,b}=f;
+  // plan decimetres -> PDF points (PDF's y runs upwards)
+  const ox=M+(W-2*M-w)/2,oy=M+TOP+(H-2*M-TOP-h)/2,k=100/D;
+  const X=x=>((ox+(x-b[0])*k)*MM),Y=y=>((H-(oy+(y-b[1])*k))*MM),n=v=>(Math.round(v*100)/100).toString();
+  const s=[];
+  const txt=(t,x,y,size,ang,centre)=>{
+    t=String(t).replace(/[^\x20-\x7E\xA0-\xFF]/g,"?").replace(/[\\()]/g,"\\$&");
+    const c=Math.cos(ang||0),si=Math.sin(ang||0),dx=centre?-t.length*size*0.26:0;
+    s.push("BT /F1 "+n(size)+" Tf "+n(c)+" "+n(si)+" "+n(-si)+" "+n(c)+" "+n(x+dx*c)+" "+n(y+dx*si)+" Tm ("+t+") Tj ET");
+  };
+  const line=(a,bb,wd,rgb,cap)=>s.push(rgb+" RG "+n(wd)+" w "+(cap||0)+" J "+n(X(a[0]))+" "+n(Y(a[1]))+" m "+n(X(bb[0]))+" "+n(Y(bb[1]))+" l S");
+  // heading
+  s.push("0.07 0.07 0.07 rg");txt(p.name,M*MM,(H-M-5)*MM,13);
+  s.push("0.45 0.47 0.5 rg");txt("Scale 1:"+D+" on "+paper+"  ·  one square = 1 m = "+(k>=1?k+" cm":k*10+" mm")+"  ·  "+new Date().toLocaleDateString("fi-FI"),M*MM,(H-M-11)*MM,8);
+  // 1 m grid
+  for(let gx=Math.ceil(b[0]/10)*10;gx<=b[2];gx+=10)line([gx,b[1]],[gx,b[3]],0.3,"0.86 0.87 0.88");
+  for(let gy=Math.ceil(b[1]/10)*10;gy<=b[3];gy+=10)line([b[0],gy],[b[2],gy],0.3,"0.86 0.87 0.88");
+  const wallW=2*k*MM; // walls are 20 cm thick, to scale
+  p.items.filter(i=>i.t==="w").forEach(i=>line(i.a,i.b,wallW,"0.1 0.12 0.12",2));
+  p.items.filter(i=>i.t!=="w").forEach(i=>{
+    line(i.a,i.b,wallW*1.3,"1 1 1");
+    const [ax,ay]=i.a,[bx,by]=i.b,L=Math.hypot(bx-ax,by-ay)||1;
+    if(i.t==="n"){
+      line(i.a,i.b,0.8,"0.23 0.51 0.96");
+      const nx=-(by-ay)/L,ny=(bx-ax)/L;[[ax,ay],[bx,by]].forEach(([x,y])=>line([x-nx,y-ny],[x+nx,y+ny],0.6,"0.23 0.51 0.96"));
+    }else{
+      const ux=-(by-ay),uy=bx-ax,vx=bx-ax,vy=by-ay,q=0.5523; // door leaf and a quarter-circle swing
+      line([ax,ay],[ax+ux,ay+uy],0.8,"0.05 0.49 0.4");
+      s.push("0.05 0.49 0.4 RG 0.5 w [2 1.5] 0 d "+n(X(ax+ux))+" "+n(Y(ay+uy))+" m "+
+        n(X(ax+ux+q*vx))+" "+n(Y(ay+uy+q*vy))+" "+n(X(bx+q*ux))+" "+n(Y(by+q*uy))+" "+n(X(bx))+" "+n(Y(by))+" c S [] 0 d");
+    }
+  });
+  // wall lengths, written along each wall
+  s.push("0.35 0.38 0.4 rg");
+  p.items.filter(i=>i.t==="w").forEach(i=>{
+    const [ax,ay]=i.a,[bx,by]=i.b,L=Math.hypot(bx-ax,by-ay);if(L<8)return;
+    let ang=Math.atan2(-(by-ay),bx-ax);if(ang>Math.PI/2)ang-=Math.PI;else if(ang<=-Math.PI/2)ang+=Math.PI;
+    const off=wallW/2+3,mx=(X(ax)+X(bx))/2-Math.sin(ang)*off,my=(Y(ay)+Y(by))/2+Math.cos(ang)*off;
+    txt((L/10).toFixed(2).replace(".",",")+" m",mx,my,7,ang,true);
+  });
+  // a 0–5 m scale bar, to check the print with a ruler
+  const sb=Math.min(5,Math.floor((W-2*M)/k/10/2)||1),y0=(M-4)*MM,x0=M*MM;
+  s.push("0.1 0.1 0.1 RG 0.6 w "+n(x0)+" "+n(y0)+" m "+n(x0+sb*10*k*MM)+" "+n(y0)+" l S");
+  for(let m=0;m<=sb;m++){s.push(n(x0+m*10*k*MM)+" "+n(y0)+" m "+n(x0+m*10*k*MM)+" "+n(y0+4)+" l S");s.push("0.1 0.1 0.1 rg");txt(m+(m===sb?" m":""),x0+m*10*k*MM-2,y0+6,6)}
+  const body=s.join("\n"),bytes=new Uint8Array(body.length);for(let i=0;i<body.length;i++)bytes[i]=body.charCodeAt(i)&255;
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const put=x=>{const bb=typeof x==="string"?enc.encode(x):x;chunks.push(bb);len+=bb.length};
+  const obj=(i,parts)=>{offs[i]=len;put(i+" 0 obj\n");parts.forEach(put);put("\nendobj\n")};
+  put("%PDF-1.4\n");
+  obj(1,["<< /Type /Catalog /Pages 2 0 R >>"]);
+  obj(2,["<< /Type /Pages /Kids [3 0 R] /Count 1 >>"]);
+  obj(3,["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+n(W*MM)+" "+n(H*MM)+"] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>"]);
+  obj(4,["<< /Length "+bytes.length+" >>\nstream\n",bytes,"\nendstream"]);
+  obj(5,["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]);
+  const xo=len;let x="xref\n0 6\n0000000000 65535 f \n";for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
+  put(x+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF\n");
+  const safe=(p.name||"floor plan").replace(/[^\w\- ]+/g,"").trim()||"floor plan";
+  download(safe+"-1-"+D+"-"+paper+"-"+stamp()+".pdf",new Blob(chunks,{type:"application/pdf"}),"application/pdf");
 }
 function renderFormTabs(){
   const tabs=$("tabs"),cur=dcurrent(),sl=tabs.scrollLeft;tabs.textContent="";
