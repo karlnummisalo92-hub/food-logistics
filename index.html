@@ -190,11 +190,13 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .gantt .gn{background:none;border:0;font:inherit;font-weight:600;color:var(--ink);text-align:left;cursor:pointer;padding:8px 2px;width:100%;overflow-wrap:anywhere}
 .gantt .gn small{color:var(--muted);font-weight:400}
 .gantt .gc{display:block;width:34px;height:38px;border:0;background:none;cursor:pointer;padding:0;position:relative}
-.gantt .gc.on::after{content:"";position:absolute;left:3px;right:3px;top:10px;bottom:10px;background:var(--accent);border-radius:6px}
-.gantt .gc.on.l::after{left:0;border-top-left-radius:0;border-bottom-left-radius:0}
-.gantt .gc.on.r::after{right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.gantt .gc.on::after,.gantt .gc.part::after{content:"";position:absolute;left:3px;right:3px;top:10px;bottom:10px;background:var(--accent);border-radius:6px}
+.gantt .gc.part::after{opacity:.4}
+.gantt .gc.l::after{left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.gantt .gc.r::after{right:0;border-top-right-radius:0;border-bottom-right-radius:0}
 .gantt .gmore{min-width:0;padding:0 4px;border-left:0}
 .gantt .gplus{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 8px;font-weight:600;color:var(--accent);cursor:pointer}
+.gantt button:disabled{cursor:default;color:inherit}
 .gantt .x{background:none;border:0;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:2px 6px}
 .ftools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .ftools button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;color:var(--ink);cursor:pointer}
@@ -724,7 +726,7 @@ function renderPlanTabs(){
   const tabs=$("tabs"),cur=pcurrent(),sl=tabs.scrollLeft;tabs.textContent="";
   state.plists.forEach(p=>{
     const b=el("button",{"class":"tab",role:"tab","aria-selected":String(!!cur&&p.id===cur.id)},p.name);
-    b.onclick=()=>{state.pactive=p.id;ui.moreFor=null;save();render()};
+    b.onclick=()=>{state.pactive=p.id;ui.moreFor=null;ui.planEdit=null;save();render()};
     tabs.appendChild(b);
   });
   tabs.appendChild(btn("+ New plan","tab new",()=>askText("Name of the new plan:","",name=>{
@@ -737,110 +739,157 @@ function renderPlan(main){
   if(!p){main.appendChild(el("div",{"class":"empty"},"No plans yet. Tap + New plan to make a schedule or a floor plan."));return}
   state.pactive=p.id;
   const bar=el("div",{"class":"bar"});
-  bar.appendChild(el("span",{},!p.x?"New plan":p.x.kind==="schedule"?schedSummary(p):"Floor plan"));
+  // plans open for viewing; Edit (same spot as in forms) turns on changes, so a stray tap changes nothing
+  const edit=!p.x||ui.planEdit===p.id;
+  if(p.x)bar.appendChild(edit?btn("Done","eb on",()=>{ui.planEdit=null;ui.moreFor=null;render()}):btn("Edit","eb",()=>{ui.planEdit=p.id;ui.moreFor=null;render()}));
+  const sum=el("span",{},!p.x?"New plan":p.x.kind==="schedule"?schedSummary(p):"Floor plan");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
   const acts=el("div");
-  if(p.x&&p.x.kind==="floor")acts.appendChild(btn("PDF","",()=>openFloorPdf(p)));
+  if(p.x&&p.x.kind==="floor"&&!edit)acts.appendChild(btn("PDF","",()=>openFloorPdf(p)));
+  if(edit){
   acts.appendChild(btn("Rename","",()=>askText("New name:",p.name,n=>{p.name=n;save();render()})));
   moreToggle(acts,"plan-"+p.id,btn("Delete plan","del",()=>askYes("Delete the plan \""+p.name+"\"?",()=>{
-    state.plists=state.plists.filter(x=>x.id!==p.id);state.pactive=state.plists.length?state.plists[0].id:null;ui.moreFor=null;save();render();
+    state.plists=state.plists.filter(x=>x.id!==p.id);state.pactive=state.plists.length?state.plists[0].id:null;ui.moreFor=null;ui.planEdit=null;save();render();
   })));
+  }
   bar.appendChild(acts);main.appendChild(bar);
   if(!p.x){
     main.appendChild(el("div",{"class":"note"},"What kind of plan is this?"));
     const g=el("div",{"class":"pkind"});
-    const a=btn("","",()=>{p.x={kind:"schedule",unit:"w",start:mondayISO(new Date()),n:12};p.items=[{id:uid(),text:"Phase 1",on:[]}];save();render()});
+    const a=btn("","",()=>{ui.planEdit=p.id;p.x={kind:"schedule",unit:"w",start:mondayISO(new Date())};p.items=[{id:uid(),text:"Phase 1",d:[]}];save();render()});
     a.append(el("b",{},"Schedule"),el("span",{},"A timeline of the project's phases. Tap weeks or days to mark how long each phase lasts."));
-    const b=btn("","",()=>{p.x={kind:"floor"};p.items=[];save();render()});
-    b.append(el("b",{},"Other plan"),el("span",{},"A simple floor plan with walls, doors and windows."));
+    const b=btn("","",()=>{ui.planEdit=p.id;p.x={kind:"floor"};p.items=[];save();render()});
+    b.append(el("b",{},"Other plan"),el("span",{},"A simple floor plan with walls, doors, windows and room names."));
     g.append(a,b);main.appendChild(g);return;
   }
-  if(p.x.kind==="schedule")renderSchedule(main,p);else renderFloor(main,p);
+  if(p.x.kind==="schedule")renderSchedule(main,p,edit);else renderFloor(main,p,edit);
 }
 
-// ---- schedule: rows are phases {id,text,on:[column numbers]}; x = {kind,unit:"w"|"d",start:"YYYY-MM-DD",n:columns}
+// ---- schedule. Each phase remembers the DAYS it covers, as ranges of day numbers: {id,text,d:[[from,to],...]}.
+// The view (days, weeks, months, years) only decides how those days are shown, like zooming:
+// a week shows filled when all its days are marked, and partly filled when some are.
+// x = {kind:"schedule", unit:"d"|"w"|"m"|"y", start:"YYYY-MM-DD" (first column), more: extra columns}
 const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const parseD=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||"");return m?new Date(+m[1],m[2]-1,+m[3]):new Date()};
 function mondayISO(d){d=new Date(d.getFullYear(),d.getMonth(),d.getDate());d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)}
-const colDate=(x,i)=>{const d=parseD(x.start);d.setDate(d.getDate()+i*(x.unit==="d"?1:7));return d};
+const dnum=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5); // days since 1970
+const ddate=n=>{const u=new Date(n*864e5);return new Date(u.getUTCFullYear(),u.getUTCMonth(),u.getUTCDate())};
 function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)}
 const fmtD=d=>d.getDate()+"."+(d.getMonth()+1)+".";
-function schedSpan(p){let lo=1e9,hi=-1;p.items.forEach(r=>(r.on||[]).forEach(i=>{if(i<lo)lo=i;if(i>hi)hi=i}));return hi<0?null:[lo,hi]}
-function schedSummary(p){
-  const s=schedSpan(p),x=p.x;if(!s)return "No markers yet";
-  const n=s[1]-s[0]+1,u=x.unit==="d"?(n===1?"day":"days"):(n===1?"week":"weeks");
-  const a=colDate(x,s[0]),b=colDate(x,s[1]);if(x.unit!=="d")b.setDate(b.getDate()+6);
-  return n+" "+u+" · "+fmtD(a)+" – "+fmtD(b)+b.getFullYear();
+const UNITS=[["d","Days"],["w","Weeks"],["m","Months"],["y","Years"]],UCOLS={d:21,w:12,m:12,y:5};
+// the first day of the day/week/month/year that contains date d
+function unitStart(u,d){d=new Date(d.getFullYear(),d.getMonth(),d.getDate());if(u==="w")d.setDate(d.getDate()-((d.getDay()+6)%7));else if(u==="m")d.setDate(1);else if(u==="y"){d.setMonth(0);d.setDate(1)}return d}
+function colRange(x,i){ // [first day number, last day number] of column i
+  const s=parseD(x.start),a=new Date(s),b=new Date(s);
+  if(x.unit==="d"){a.setDate(s.getDate()+i);b.setDate(s.getDate()+i+1)}
+  else if(x.unit==="w"){a.setDate(s.getDate()+7*i);b.setDate(s.getDate()+7*i+7)}
+  else if(x.unit==="m"){a.setMonth(s.getMonth()+i);b.setMonth(s.getMonth()+i+1)}
+  else{a.setFullYear(s.getFullYear()+i);b.setFullYear(s.getFullYear()+i+1)}
+  return [dnum(a),dnum(b)-1];
 }
-function renderSchedule(main,p){
-  const x=p.x,span=schedSpan(p),n=Math.max(x.n||12,span?span[1]+2:0),day=x.unit==="d";
+// ranges are kept sorted and joined, so they stay small
+function normR(r){r=r.slice().sort((a,b)=>a[0]-b[0]);const o=[];r.forEach(([a,b])=>{const l=o[o.length-1];if(l&&a<=l[1]+1)l[1]=Math.max(l[1],b);else o.push([a,b])});return o}
+const addR=(r,a,b)=>normR((r||[]).concat([[a,b]]));
+const subR=(r,a,b)=>{const o=[];(r||[]).forEach(([x,y])=>{if(y<a||x>b)o.push([x,y]);else{if(x<a)o.push([x,a-1]);if(y>b)o.push([b+1,y])}});return o};
+const covered=(r,a,b)=>(r||[]).reduce((n,[x,y])=>n+Math.max(0,Math.min(y,b)-Math.max(x,a)+1),0);
+const rowDays=r=>(r.d||[]).reduce((n,[a,b])=>n+b-a+1,0);
+// schedules made before days were remembered: turn their column numbers into days
+function schedUpgrade(p){
+  const x=p.x;if(!x||x.kind!=="schedule")return;
+  if(!x.unit)x.unit="w";
+  p.items.forEach(r=>{if(Array.isArray(r.on)){let d=[];r.on.forEach(i=>{const c=colRange(x,i);d=addR(d,c[0],c[1])});r.d=d;delete r.on}});
+  if("n" in x){if(x.n>UCOLS[x.unit])x.more=x.n-UCOLS[x.unit];delete x.n}
+}
+function schedSpan(p){let lo=Infinity,hi=-Infinity;p.items.forEach(r=>(r.d||[]).forEach(([a,b])=>{lo=Math.min(lo,a);hi=Math.max(hi,b)}));return hi<lo?null:[lo,hi]}
+const fmtN=v=>(Math.round(v*10)/10).toString().replace(".",",");
+function durText(days,u){
+  if(u==="d")return days+(days===1?" day":" days");
+  if(u==="w")return fmtN(days/7)+(days===7?" week":" weeks");
+  if(u==="m")return fmtN(days/30.44)+" months";
+  return fmtN(days/365.25)+" years";
+}
+function schedSummary(p){
+  schedUpgrade(p);const s=schedSpan(p);if(!s)return "No markers yet";
+  return durText(s[1]-s[0]+1,p.x.unit)+" \u00B7 "+fmtD(ddate(s[0]))+" \u2013 "+fmtD(ddate(s[1]))+ddate(s[1]).getFullYear();
+}
+function renderSchedule(main,p,edit){
+  schedUpgrade(p);
+  const x=p.x,u=x.unit,span=schedSpan(p);
+  let n=UCOLS[u]+(x.more||0);
+  if(span){while(colRange(x,n-1)[1]<span[1]+1&&n<400)n++}
   const ctl=el("div",{"class":"pctl"});
   const sd=el("input",{type:"date","aria-label":"Start date"});sd.value=x.start;
-  sd.onchange=()=>{if(!sd.value)return;x.start=day?sd.value:mondayISO(parseD(sd.value));save();render()};
-  const lab=el("label",{},"Starts ");lab.appendChild(sd);ctl.appendChild(lab);
-  const seg=el("div",{"class":"useg",role:"group","aria-label":"Columns"});
-  [["w","Weeks"],["d","Days"]].forEach(([k,t])=>{
+  sd.onchange=()=>{if(!sd.value)return;x.start=isoD(unitStart(u,parseD(sd.value)));save();render()};
+  const lab=el("label",{},"From ");lab.appendChild(sd);ctl.appendChild(lab);
+  const seg=el("div",{"class":"useg",role:"group","aria-label":"Show as"});
+  UNITS.forEach(([k,t])=>{
     const b=btn(t,"",()=>{
-      if((x.unit||"w")===k)return;
-      const go=()=>{x.unit=k;p.items.forEach(r=>{r.on=[]});if(k==="w")x.start=mondayISO(parseD(x.start));save();render()};
-      if(span)askYes("Switch to "+t.toLowerCase()+"? The markers will be cleared.",go);else go();
+      if(u===k)return;
+      // switching is only a zoom: the marked days stay, and the view starts where the first marker is
+      const s=span?ddate(span[0]):parseD(x.start);
+      x.unit=k;x.start=isoD(unitStart(k,s));delete x.more;save();render();
     });
-    b.setAttribute("aria-pressed",String((x.unit||"w")===k));seg.appendChild(b);
+    b.setAttribute("aria-pressed",String(u===k));seg.appendChild(b);
   });
   ctl.appendChild(seg);main.appendChild(ctl);
-  const wrap=el("div",{"class":"gwrap"}),tb=el("table",{"class":"gantt"}),hr=el("tr");
+  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const wrap=el("div",{"class":"gwrap"}),tb=el("table",{"class":"gantt"}),hr=el("tr"),cols=[];
   hr.appendChild(el("th",{"class":"gname"},"Phase"));
   for(let i=0;i<n;i++){
-    const d=colDate(x,i),th=el("th");
-    if(day){th.append(el("b",{},["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]),el("small",{},fmtD(d)));if(d.getDay()%6===0)th.className="we"}
-    else th.append(el("b",{},"wk "+isoWeek(d)),el("small",{},fmtD(d)));
+    const c=colRange(x,i),d=ddate(c[0]),th=el("th");cols.push(c);
+    if(u==="d"){th.append(el("b",{},["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]),el("small",{},fmtD(d)));if(d.getDay()%6===0)th.className="we"}
+    else if(u==="w")th.append(el("b",{},"wk "+isoWeek(d)),el("small",{},fmtD(d)));
+    else if(u==="m")th.append(el("b",{},MON[d.getMonth()]),el("small",{},String(d.getFullYear())));
+    else th.append(el("b",{},String(d.getFullYear())));
     hr.appendChild(th);
   }
-  const mth=el("th",{"class":"gmore"}),mb=btn("+4","gplus",()=>{x.n=n+4;save();render()});
-  mb.setAttribute("aria-label","Show 4 more "+(day?"days":"weeks"));mth.appendChild(mb);hr.appendChild(mth);tb.appendChild(hr);
+  const mth=el("th",{"class":"gmore"}),mb=btn("+4","gplus",()=>{x.more=(x.more||0)+4;save();render()});
+  mb.setAttribute("aria-label","Show 4 more");mth.appendChild(mb);hr.appendChild(mth);tb.appendChild(hr);
+  const unitName={d:"day",w:"week",m:"month",y:"year"}[u];
   p.items.forEach((r,ri)=>{
-    const tr=el("tr"),nm=el("th",{"class":"gname"}),on=new Set(r.on||[]);
-    // tap a phase's name to rename it
-    const t=btn(r.text,"gn",()=>askText("Name of this phase:",r.text,v=>{r.text=v;save();render()}));
-    if(on.size)t.appendChild(el("small",{}," "+on.size+(day?" d":" wk")));
+    const tr=el("tr"),nm=el("th",{"class":"gname"});
+    const t=btn(r.text,"gn",()=>askText("Name of this phase:",r.text,v=>{r.text=v;save();render()}));t.disabled=!edit;
+    const days=rowDays(r);if(days)t.appendChild(el("small",{}," "+durText(days,u).replace(" weeks"," wk").replace(" week"," wk").replace(" months"," mo").replace(" years"," yr")));
     nm.appendChild(t);tr.appendChild(nm);
-    for(let i=0;i<n;i++){
-      const td=el("td"),c=btn("","gc"+(on.has(i)?" on"+(on.has(i-1)?" l":"")+(on.has(i+1)?" r":""):""),()=>{
-        const s=new Set(r.on||[]);if(s.has(i))s.delete(i);else s.add(i);r.on=[...s].sort((a,b)=>a-b);save();render();
-      });
-      c.setAttribute("aria-label",r.text+", "+(day?"day ":"week ")+(i+1));c.setAttribute("aria-pressed",String(on.has(i)));
-      td.appendChild(c);tr.appendChild(td);
-    }
-    const xt=el("td",{"class":"gmore"}),del=btn("×","x",()=>{const go=()=>{p.items.splice(ri,1);save();render()};if(on.size)askYes("Delete the phase \""+r.text+"\"?",go);else go()});
-    del.setAttribute("aria-label","Delete "+r.text);xt.appendChild(del);tr.appendChild(xt);
+    // how full each column is: 2 = every day marked, 1 = some days, 0 = none
+    const lvl=cols.map(([a,b])=>{const c=covered(r.d,a,b);return c===0?0:c===b-a+1?2:1});
+    cols.forEach(([a,b],i)=>{
+      const L=lvl[i],cls="gc"+(L?(L===2?" on":" part")+(lvl[i-1]?" l":"")+(lvl[i+1]?" r":""):"");
+      const td=el("td"),c=btn("",cls,()=>{r.d=L===2?subR(r.d,a,b):addR(r.d,a,b);save();render()});
+      c.setAttribute("aria-label",r.text+", "+unitName+" "+(i+1)+(L===2?", marked":L?", partly marked":""));c.setAttribute("aria-pressed",String(L===2));
+      c.disabled=!edit;td.appendChild(c);tr.appendChild(td);
+    });
+    const xt=el("td",{"class":"gmore"}),del=btn("\u00D7","x",()=>{const go=()=>{p.items.splice(ri,1);save();render()};if(days)askYes("Delete the phase \""+r.text+"\"?",go);else go()});
+    del.setAttribute("aria-label","Delete "+r.text);if(edit)xt.appendChild(del);tr.appendChild(xt);
     tb.appendChild(tr);
   });
   wrap.appendChild(tb);main.appendChild(wrap);
-  const k="gs-"+p.id;wrap.scrollLeft=ui[k]||0;wrap.onscroll=()=>{ui[k]=wrap.scrollLeft};
-  main.appendChild(btn("+ Add a phase","btn",()=>askText("Name of the new phase:","Phase "+(p.items.length+1),v=>{p.items.push({id:uid(),text:v,on:[]});save();render()})));
-  main.appendChild(el("div",{"class":"note"},"Tap a square to mark that "+(day?"day":"week")+" for the phase, and again to remove it. Tap a phase's name to rename it."));
+  const k="gs-"+p.id+u;wrap.scrollLeft=ui[k]||0;wrap.onscroll=()=>{ui[k]=wrap.scrollLeft};
+  if(!edit){main.appendChild(el("div",{"class":"note"},"Switch between days, weeks, months and years to zoom; a lighter square is only partly marked. Tap Edit to change the schedule."));return}
+  main.appendChild(btn("+ Add a phase","btn",()=>askText("Name of the new phase:","Phase "+(p.items.length+1),v=>{p.items.push({id:uid(),text:v,d:[]});save();render()})));
+  main.appendChild(el("div",{"class":"note"},"Tap a square to mark that "+unitName+" for the phase, and again to clear it. Switching between days, weeks, months and years keeps your markers; a lighter square is only partly marked. Tap a phase's name to rename it."));
 }
 
 // ---- floor plan: items {id, t:"w" wall | "d" door | "n" window, a:[x,y], b:[x,y]} in decimetres (10 = 1 m)
 const SVGNS="http://www.w3.org/2000/svg";
 const sv=(t,a)=>{const n=document.createElementNS(SVGNS,t);for(const k in a)n.setAttribute(k,a[k]);return n};
 const fdist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return [Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy),t]};
-function renderFloor(main,p){
-  const tool=ui.ftool||"w";
+function renderFloor(main,p,edit){
+  const tool=edit?(ui.ftool||"w"):"m"; // viewing: one finger only moves the plan
   if(!ui.fview||ui.fview.id!==p.id)ui.fview={id:p.id,x:-10,y:-10,w:140};
   const v=ui.fview,H=1.15;
   const undo=(ui.fundo=ui.fundo||{})[p.id]=(ui.fundo[p.id]||[]);
   const keep=()=>{undo.push(JSON.stringify(p.items));if(undo.length>40)undo.shift()};
   const tb=el("div",{"class":"ftools"});
-  [["w","Wall"],["d","Door"],["n","Window"],["e","Erase"],["m","Move"]].forEach(([k,t])=>{
+  if(edit)[["w","Wall"],["d","Door"],["n","Window"],["r","Room"],["e","Erase"],["m","Move"]].forEach(([k,t])=>{
     const b=btn(t,"",()=>{ui.ftool=k;render()});b.setAttribute("aria-pressed",String(tool===k));tb.appendChild(b);
   });
   const zoom=f=>{const cx=v.x+v.w/2,cy=v.y+v.w*H/2;v.w=Math.max(30,Math.min(800,v.w*f));v.x=cx-v.w/2;v.y=cy-v.w*H/2;draw()};
   const zo=btn("−","z",()=>zoom(1/0.75)),zi=btn("+","z",()=>zoom(0.75));zo.setAttribute("aria-label","Zoom out");zi.setAttribute("aria-label","Zoom in");
   const un=btn("Undo","",()=>{if(undo.length){p.items=JSON.parse(undo.pop());save();render()}});un.disabled=!undo.length;
-  tb.append(zo,zi,un);main.appendChild(tb);
+  tb.append(zo,zi);if(edit)tb.appendChild(un);main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Floor plan of "+p.name});
   main.appendChild(svg);
-  main.appendChild(el("div",{"class":"note"},{w:"Drag to draw a wall. Ends snap to other walls and to straight lines.",d:"Drag along a wall to place a door.",n:"Drag along a wall to place a window.",e:"Tap a wall, door or window to remove it.",m:"Drag to move around the plan."}[tool]+" One square is 1 m."));
+  main.appendChild(el("div",{"class":"note"},{w:"Drag to draw a wall. Ends snap to other walls and to straight lines.",d:"Drag along a wall to place a door.",n:"Drag along a wall to place a window.",e:"Tap a wall, door or window to remove it.",r:"Tap where a room's name should go. Tap a name to rename it, drag it to move it.",m:edit?"Drag to move around the plan.":"Drag to move around, pinch to zoom. Tap Edit to change the plan."}[tool]+" One square is 1 m."));
   const walls=()=>p.items.filter(i=>i.t==="w");
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
@@ -850,12 +899,13 @@ function renderFloor(main,p){
     svg.appendChild(g);
     const fs=Math.max(2.2,v.w/38);
     const labels=[];draw.labels=labels;
-    ["w","n","d"].forEach(t=>p.items.filter(i=>i.t===t).forEach(it=>svg.appendChild(shape(it,fs,labels))));
+    ["w","n","d","r"].forEach(t=>p.items.filter(i=>i.t===t).forEach(it=>svg.appendChild(shape(it,fs,labels))));
     labels.forEach(t=>svg.appendChild(t));
   }
   function shape(it,fs,labels){
-    const [ax,ay]=it.a,[bx,by]=it.b,g=sv("g",{});
-    if(it.t==="w"){
+    const [ax,ay]=it.a,[bx,by]=it.b||it.a,g=sv("g",{}); // room names have only one point
+    if(it.t==="r"){const t=sv("text",{x:it.a[0],y:it.a[1]+1.3,"font-size":3.6,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)"});t.textContent=it.text||"";g.appendChild(t)}
+    else if(it.t==="w"){
       g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"var(--ink)","stroke-width":2,"stroke-linecap":"square"}));
       const L=Math.hypot(bx-ax,by-ay);
       if(L>=8){ // the length, written along the wall just beside it
@@ -903,9 +953,14 @@ function renderFloor(main,p){
     if(touches.size>2||(drag&&drag.pinch))return;
     const q=toPt(e);
     if(tool==="m"){drag={m:1,cx:e.clientX,cy:e.clientY,x:v.x,y:v.y,k:v.w/svg.getBoundingClientRect().width};return}
+    if(tool==="r"){ // room names: tap an empty spot to add one, tap a name to rename it, drag a name to move it
+      let hit=null,hd=tol()*1.6;
+      p.items.filter(i=>i.t==="r").forEach(it=>{const d=Math.hypot(it.a[0]-q[0],it.a[1]-q[1]);if(d<hd){hd=d;hit=it}});
+      drag={room:hit,q0:q,moved:false};return;
+    }
     if(tool==="e"){
       let hit=null,hd=tol();
-      p.items.forEach(it=>{const d=fdist(q,it.a,it.b)[0]-(it.t==="w"?0:0.5);if(d<hd){hd=d;hit=it}});
+      p.items.forEach(it=>{const d=fdist(q,it.a,it.b||it.a)[0]-(it.t==="w"?0:it.t==="r"?1:0.5);if(d<hd){hd=d;hit=it}});
       if(hit){keep();p.items=p.items.filter(i=>i!==hit);save();render()}
       return;
     }
@@ -928,6 +983,12 @@ function renderFloor(main,p){
       const f=fit();v.x=drag.p0[0]-(P.mx-f.r.left-f.ox)/f.s;v.y=drag.p0[1]-(P.my-f.r.top-f.oy)/f.s;
       svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);return;
     }
+    if("room" in drag){
+      const q=toPt(e),it=drag.room;
+      if(!it||(!drag.moved&&Math.hypot(q[0]-drag.q0[0],q[1]-drag.q0[1])<1.5))return;
+      if(!drag.moved){keep();drag.moved=true}
+      it.a=[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10];draw();return;
+    }
     if(drag.m){v.x=drag.x-(e.clientX-drag.cx)*drag.k;v.y=drag.y-(e.clientY-drag.cy)*drag.k;svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);return}
     const q=toPt(e),a=drag.a;let b;
     if(drag.wall){const w=drag.wall,t=fdist(q,w.a,w.b)[1];b=[w.a[0]+(w.b[0]-w.a[0])*t,w.a[1]+(w.b[1]-w.a[1])*t]}
@@ -944,6 +1005,13 @@ function renderFloor(main,p){
     touches.delete(e.pointerId);
     if(drag&&drag.pinch){if(!touches.size){drag=null;draw()}return} // redraw so text sizes suit the new zoom
     if(!drag)return;const d=drag;drag=null;
+    if("room" in d){
+      if(d.moved){save();render();return}
+      if(e.type==="pointercancel")return;
+      if(d.room)askText("Name of the room:",d.room.text||"",v=>{keep();d.room.text=v;save();render()});
+      else askText("Name of the room (for example Kitchen):","",v=>{keep();p.items.push({id:uid(),t:"r",a:[Math.round(d.q0[0]),Math.round(d.q0[1])],text:v});save();render()});
+      return;
+    }
     if(d.m)return;
     const r=n=>Math.round(n*10)/10,L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);
     if(L>=2){keep();p.items.push({id:uid(),t:tool,a:[r(d.a[0]),r(d.a[1])],b:[r(d.b[0]),r(d.b[1])]});save()}
@@ -957,7 +1025,7 @@ const PAPER={A4:[210,297],A3:[297,420]},SCALES=[50,100,200];
 function floorBox(p){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   p.items.forEach(i=>{
-    const pts=[i.a,i.b];if(i.t==="d")pts.push([i.a[0]-(i.b[1]-i.a[1]),i.a[1]+(i.b[0]-i.a[0])]); // a door's swing too
+    const pts=i.b?[i.a,i.b]:[i.a];if(i.t==="d")pts.push([i.a[0]-(i.b[1]-i.a[1]),i.a[1]+(i.b[0]-i.a[0])]); // a door's swing too
     pts.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});
   });
   return x1<x0?null:[x0-5,y0-5,x1+5,y1+5]; // half a metre of room around it
@@ -1017,7 +1085,7 @@ function floorPdf(p,paper,D){
   for(let gy=Math.ceil(b[1]/10)*10;gy<=b[3];gy+=10)line([b[0],gy],[b[2],gy],0.3,"0.86 0.87 0.88");
   const wallW=2*k*MM; // walls are 20 cm thick, to scale
   p.items.filter(i=>i.t==="w").forEach(i=>line(i.a,i.b,wallW,"0.1 0.12 0.12",2));
-  p.items.filter(i=>i.t!=="w").forEach(i=>{
+  p.items.filter(i=>i.t==="d"||i.t==="n").forEach(i=>{
     line(i.a,i.b,wallW*1.3,"1 1 1");
     const [ax,ay]=i.a,[bx,by]=i.b,L=Math.hypot(bx-ax,by-ay)||1;
     if(i.t==="n"){
@@ -1038,6 +1106,9 @@ function floorPdf(p,paper,D){
     const off=wallW/2+3,mx=(X(ax)+X(bx))/2-Math.sin(ang)*off,my=(Y(ay)+Y(by))/2+Math.cos(ang)*off;
     txt((L/10).toFixed(2).replace(".",",")+" m",mx,my,7,ang,true);
   });
+  // room names
+  s.push("0.07 0.07 0.07 rg");
+  p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>txt(i.text,X(i.a[0]),Y(i.a[1])-3,9,0,true));
   // a 0–5 m scale bar, to check the print with a ruler
   const sb=Math.min(5,Math.floor((W-2*M)/k/10/2)||1),y0=(M-4)*MM,x0=M*MM;
   s.push("0.1 0.1 0.1 RG 0.6 w "+n(x0)+" "+n(y0)+" m "+n(x0+sb*10*k*MM)+" "+n(y0)+" l S");
