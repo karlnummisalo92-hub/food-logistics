@@ -14,8 +14,9 @@ const FIREBASE_CONFIG = {
 
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
 // "data" holds the spreadsheets (forms); each one syncs as its own document, like a list.
-const SECTIONS = { food: "lists", logistics: "llists", ideas: "ilists", data: "dlists" };
-const DEFAULT_NAME = { food: "Groceries", logistics: "To take", ideas: "Ideas", data: null };
+// "planner" holds plans: a schedule or a floor plan; their settings travel in "x"
+const SECTIONS = { food: "lists", logistics: "llists", ideas: "ilists", data: "dlists", planner: "plists" };
+const DEFAULT_NAME = { food: "Groceries", logistics: "To take", ideas: "Ideas", data: null, planner: null };
 
 const A = () => window.FLApp; // hooks provided by the app (index.html)
 let fb = null, db = null, auth = null, uid = null, user = null;
@@ -52,7 +53,7 @@ function saveMeta() { try { localStorage.setItem(metaKey(), JSON.stringify(meta)
 function localDocs() {
   const st = A().state, docs = {};
   // o = the list's place in its row of tabs, so the order you choose reaches your other devices
-  for (const sec in SECTIONS) st[SECTIONS[sec]].forEach((l, i) => { l.o = i; docs["lists/" + l.id] = { sec, name: l.name, items: l.items, o: i }; });
+  for (const sec in SECTIONS) (st[SECTIONS[sec]] || []).forEach((l, i) => { l.o = i; const d = { sec, name: l.name, items: l.items, o: i }; if (l.x) d.x = l.x; docs["lists/" + l.id] = d; });
   docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [], rsecs: st.rsecs || [], seeded: st.seeded || [], stockLinks: st.stockLinks || [] };
   return docs;
 }
@@ -167,7 +168,7 @@ function merge3(b, l, r, key, preferLocal, dropped) {
 }
 const MISC_FIELDS = [["meals", "id"], ["stock", null], ["places", "id"], ["moves", "id"], ["recipes", "id"], ["rsecs", "id"], ["seeded", null], ["stockLinks", "name"]];
 function remoteJson(parts, data) {
-  if (parts[0] === "lists") return JSON.stringify({ sec: data.sec, name: data.name, items: data.items || [], o: data.o });
+  if (parts[0] === "lists") { const d = { sec: data.sec, name: data.name, items: data.items || [], o: data.o }; if (data.x) d.x = data.x; return JSON.stringify(d); }
   const o = {}; MISC_FIELDS.forEach(([f]) => { o[f] = data[f] || []; }); return JSON.stringify(o);
 }
 function sortTabs(arr) {
@@ -189,6 +190,8 @@ function mergeDoc(parts, data, base, preferLocal) {
     const changed = S(items) !== S(l.items) || name !== l.name;
     if (dropped.length && A().keepRemoved) A().keepRemoved(data.sec, l, dropped);
     l.items = items; l.name = name;
+    const xl = S(l.x || null), xb = S(base.x || null), xr = S(data.x || null);
+    if (xr !== xl && (xl === xb || !preferLocal)) { if (data.x) l.x = data.x; else delete l.x; }
     if (!preferLocal && typeof data.o === "number" && l.o !== data.o) { l.o = data.o; const arr = st[SECTIONS[data.sec]]; if (arr) sortTabs(arr); }
     pullImages(items);
     return changed;
@@ -238,6 +241,7 @@ function applyRemote(id, data) {
       }
       const nl = l || { id: lid };
       nl.name = data.name; nl.items = (data.items || []).slice();
+      if (data.x) nl.x = data.x; else delete nl.x;
       if (typeof data.o === "number") nl.o = data.o;
       if (!l) arr.push(nl);
       if (typeof data.o === "number") sortTabs(arr);
