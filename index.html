@@ -42,7 +42,7 @@ main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bot
 .btn{display:block;width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px;font-weight:600;margin:0 0 12px;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.stick{position:sticky;top:0;z-index:3;box-shadow:0 4px 12px rgba(0,0,0,.2)}
-.selbar{position:sticky;top:0;z-index:3;display:flex;gap:8px;margin:0 0 12px;box-shadow:0 4px 12px rgba(0,0,0,.2);border-radius:12px}
+.selbar{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;gap:8px;margin:0 0 12px;box-shadow:0 4px 12px rgba(0,0,0,.2);border-radius:12px}
 .selbar button{border:0;border-radius:12px;padding:12px;font-weight:600;cursor:pointer}
 .selbar .go{flex:1;background:var(--accent);color:var(--accent-ink)}
 .selbar .rm{background:var(--danger);color:#fff;padding:12px 18px}
@@ -335,6 +335,10 @@ function renderList(main,cur){
   if(state.mode==="food"&&cur.items.some(i=>i.done)){
     const mv=btn("Move","mv",()=>{ui.view="fdest";render()});mv.setAttribute("aria-label","Move ticked items to another list");acts.appendChild(mv);
   }
+  // Logistics: the same small pill for transferring selected items to another place
+  if(logi()&&cur.items.some(i=>i.done)){
+    const tr=btn("Transfer","mv",()=>{ui.view="tdest";render()});tr.setAttribute("aria-label","Transfer selected items to another place");acts.appendChild(tr);
+  }
   acts.appendChild(btn("Rename","",()=>askText("New name:",cur.name,n=>{cur.name=n;save();render()})));
   acts.appendChild(logi()?btn("Select none","",()=>{cur.items.forEach(i=>i.done=false);save();render()}):btn("Clear ticked","",()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}));
   const more=ui.moreFor===cur.id;
@@ -356,7 +360,6 @@ function renderList(main,cur){
   const nsel=cur.items.filter(i=>i.done).length;
   if(logi()&&nsel){
     const sb=el("div",{"class":"selbar"}),pl=nsel===1?"":"s";
-    sb.appendChild(btn("Transfer "+nsel+" selected item"+pl+" to another place\u2026","go",()=>{ui.view="tdest";render()}));
     sb.appendChild(btn("Delete","rm",()=>askYes("Delete "+nsel+" selected item"+pl+"?",()=>{
       const ids=new Set(cur.items.filter(i=>i.done).map(i=>i.id));
       cur.items=cur.items.filter(i=>!ids.has(i.id));
@@ -410,11 +413,11 @@ function renderList(main,cur){
       minus.setAttribute("aria-label","Fewer "+it.text);if(n<=1)minus.disabled=true;
       const plus=btn("+","qb",()=>{it.q=(it.q||1)+1;save();render()});plus.setAttribute("aria-label","More "+it.text);
       q.append(minus,el("b",{"aria-label":"Quantity"},String(n)),plus);
-      const amt=el("input",{type:"text","class":"amt",placeholder:"amt","aria-label":"Amount of "+it.text,maxlength:"12"});
+      const amt=el("input",{type:"text","class":"amt",placeholder:"määrä","aria-label":"Amount of "+it.text,maxlength:"12"});
       amt.value=it.amt||"";
       amt.onchange=()=>{const v=amt.value.trim();if(v)it.amt=v;else delete it.amt;save()};
       amt.onkeydown=e=>{if(e.key==="Enter")amt.blur()};
-      li.append(q,amt);
+      li.append(amt,q);
     }
     if(pend[it.id])li.appendChild(el("small",{"class":"tag"},"\u2192 "+pend[it.id]));li.append(cb);ul.appendChild(li);
   });
@@ -998,9 +1001,23 @@ function renderSync(main){
 function executeMove(m){
   const to=state.llists.find(l=>l.id===m.to),from=state.llists.find(l=>l.id===m.from);
   if(!to)return;
-  if(from)from.items=from.items.filter(i=>i.id!==m.ref);
-  to.items.push({id:uid(),text:m.text,done:false,indent:m.indent});
+  if(from){const k=from.items.findIndex(i=>i.id===m.ref);if(k>=0){m.at=k;m.orig=Object.assign({},from.items[k])}from.items=from.items.filter(i=>i.id!==m.ref)}
+  m.newId=uid();to.items.push({id:m.newId,text:m.text,done:false,indent:m.indent});
   m.done=true;
+}
+// unticking a transferred item takes it back out of the new place and returns it where it was
+function undoMove(m){
+  const to=state.llists.find(l=>l.id===m.to),from=state.llists.find(l=>l.id===m.from);
+  if(to){
+    let k=m.newId?to.items.findIndex(i=>i.id===m.newId):-1;
+    if(k<0)for(let j=to.items.length-1;j>=0;j--)if(to.items[j].text===m.text){k=j;break} // transfers made before this could be undone
+    if(k>=0)to.items.splice(k,1);
+  }
+  if(from&&!from.items.some(i=>i.id===m.ref)){
+    const it=Object.assign({id:m.ref,text:m.text,done:false,indent:m.indent},m.orig||{});
+    from.items.splice(Math.min(typeof m.at==="number"?m.at:from.items.length,from.items.length),0,it);
+  }
+  m.done=false;delete m.newId;delete m.at;delete m.orig;
 }
 function placeNextTo(items,sel,peers,base){
   const ids=sel.map(i=>i.id),rest=items.filter(i=>ids.indexOf(i.id)<0);
@@ -1064,8 +1081,8 @@ function renderMoves(main){
     const end=k=>{let j=k+1;while(j<arr.length&&arr[j].indent>arr[k].indent)j++;return j};
     arr.forEach((m,gi)=>{
       const li=el("li",{"class":m.done?"done":""});li.style.paddingLeft=(14+m.indent*STEP)+"px";
-      const cb=el("input",{type:"checkbox","aria-label":"Mark as moved: "+m.text});cb.checked=m.done;cb.disabled=m.done;
-      cb.onchange=()=>{for(let j=gi;j<end(gi);j++)if(!arr[j].done)executeMove(arr[j]);save();render()};
+      const cb=el("input",{type:"checkbox","aria-label":"Mark as moved: "+m.text});cb.checked=m.done;
+      cb.onchange=()=>{for(let j=gi;j<end(gi);j++){if(cb.checked&&!arr[j].done)executeMove(arr[j]);else if(!cb.checked&&arr[j].done)undoMove(arr[j])}save();render()};
       const x=btn("\u00D7","x",()=>{const del=arr.slice(gi,end(gi));state.moves=state.moves.filter(o=>del.indexOf(o)<0);save();render()});
       x.setAttribute("aria-label","Remove "+m.text);
       li.append(cb,el("span",{},m.text),x);ul.appendChild(li);
@@ -1137,26 +1154,51 @@ function renderMove(main,p){
 }
 function openRecipe(r,edit){ui.recipeId=r.id;ui.recipeEdit=edit;ui.view="recipe";render()}
 // Recipes added once by the app. state.seeded remembers it (and syncs), so a deleted one doesn't come back.
+// Starter recipes. All amounts are metric: 1 tsp = 5 ml, 1 tbsp = 15 ml.
+// "was" = the ingredients an earlier version of the app added; a recipe still exactly like that is updated to this version.
 const SEEDS=[{key:"vegan-choc-cookies",sec:{id:"sec-vegan-choc-cookies",name:"Vegan chocolate cookies"},recipes:[
   {id:"rcp-vcc-nora",name:"Chewy vegan chocolate chip cookies",source:"https://www.noracooks.com/vegan-chocolate-chip-cookies/",
-   ingredients:"1 tbsp ground flaxseed\n2.5 tbsp water\n1/2 cup (about 115 g) vegan butter, softened\n1 1/4 cups (about 250 g) light brown sugar, packed\n2 tsp vanilla extract\n1 1/2 cups (about 190 g) plain flour\n2 tsp cornstarch (maizena)\n1 tsp baking soda\n1/4 tsp salt\n1 cup (about 175 g) vegan chocolate chips",
-   method:"Makes about 24 cookies, about 20 minutes. One bowl, no chilling.\n\n1. Heat the oven to 175 °C and line two baking trays with baking paper.\n2. Stir the flaxseed and water together and let it thicken (this replaces the egg).\n3. Beat the butter and brown sugar until creamy, 1–2 minutes.\n4. Mix in the vanilla and the flax mixture.\n5. Add the flour, then sprinkle the cornstarch, baking soda and salt on top. Mix on low just until combined.\n6. Stir in the chocolate chips.\n7. Roll into balls of 1–2 tablespoons and bake for about 10 minutes (12 for bigger ones). Take them out while the edges are only just golden. They look underdone but firm up as they cool.\n8. Leave on the tray for 5 minutes, then move to a rack."},
+   was:"1 tbsp ground flaxseed\n2.5 tbsp water\n1/2 cup (about 115 g) vegan butter, softened\n1 1/4 cups (about 250 g) light brown sugar, packed\n2 tsp vanilla extract\n1 1/2 cups (about 190 g) plain flour\n2 tsp cornstarch (maizena)\n1 tsp baking soda\n1/4 tsp salt\n1 cup (about 175 g) vegan chocolate chips",
+   ingredients:"15 ml (about 7 g) ground flaxseed\n40 ml water\n115 g vegan butter, softened\n250 g light brown sugar, packed\n10 ml vanilla extract\n190 g plain flour\n10 ml (about 6 g) cornstarch (maizena)\n5 ml baking soda\n1 ml salt\n175 g vegan chocolate chips",
+   method:"Makes about 24 cookies, about 20 minutes. One bowl, no chilling.\n\n1. Heat the oven to 175 °C and line two baking trays with baking paper.\n2. Stir the flaxseed and water together and let it thicken (this replaces the egg).\n3. Beat the butter and brown sugar until creamy, 1–2 minutes.\n4. Mix in the vanilla and the flax mixture.\n5. Add the flour, then sprinkle the cornstarch, baking soda and salt on top. Mix on low just until combined.\n6. Stir in the chocolate chips.\n7. Roll into balls of 15–30 ml of dough and bake for about 10 minutes (12 for bigger ones). Take them out while the edges are only just golden. They look underdone but firm up as they cool.\n8. Leave on the tray for 5 minutes, then move to a rack."},
   {id:"rcp-vcc-livegan",name:"Double chocolate cookies",source:"https://lovingitvegan.com/vegan-chocolate-cookies/",
-   ingredients:"112 g vegan butter\n100 g white sugar\n100 g light brown sugar\n1 tsp vanilla extract\n125 g plain flour\n56 g unsweetened cocoa powder\n1 tsp baking soda\n1/4 tsp salt\n1 tbsp soy milk (or another plant milk)\n175 g vegan chocolate chips, plus a few for the tops",
-   method:"Makes about 20 cookies, about 30 minutes. Crisp edges, soft middle.\n\n1. Heat the oven to 180 °C.\n2. Cream the butter with both sugars, then mix in the vanilla.\n3. In another bowl, sift the flour and cocoa together and stir in the baking soda and salt.\n4. Mix the dry ingredients into the butter by hand until crumbly.\n5. Add the tablespoon of milk and work it into a thick dough.\n6. Mix in the chocolate chips. The dough is thick but sticky enough to roll.\n7. Roll about 20 balls and space them out on a tray lined with baking paper.\n8. Bake for 10 minutes. The edges set but the middles stay soft; they firm up as they cool.\n9. Press a few extra chocolate chips into the tops straight out of the oven."},
+   was:"112 g vegan butter\n100 g white sugar\n100 g light brown sugar\n1 tsp vanilla extract\n125 g plain flour\n56 g unsweetened cocoa powder\n1 tsp baking soda\n1/4 tsp salt\n1 tbsp soy milk (or another plant milk)\n175 g vegan chocolate chips, plus a few for the tops",
+   ingredients:"112 g vegan butter\n100 g white sugar\n100 g light brown sugar\n5 ml vanilla extract\n125 g plain flour\n56 g unsweetened cocoa powder\n5 ml baking soda\n1 ml salt\n15 ml soy milk (or another plant milk)\n175 g vegan chocolate chips, plus a few for the tops",
+   method:"Makes about 20 cookies, about 30 minutes. Crisp edges, soft middle.\n\n1. Heat the oven to 180 °C.\n2. Cream the butter with both sugars, then mix in the vanilla.\n3. In another bowl, sift the flour and cocoa together and stir in the baking soda and salt.\n4. Mix the dry ingredients into the butter by hand until crumbly.\n5. Add the 15 ml of milk and work it into a thick dough.\n6. Mix in the chocolate chips. The dough is thick but sticky enough to roll.\n7. Roll about 20 balls and space them out on a tray lined with baking paper.\n8. Bake for 10 minutes. The edges set but the middles stay soft; they firm up as they cool.\n9. Press a few extra chocolate chips into the tops straight out of the oven."},
   {id:"rcp-vcc-pul",name:"One-bowl chewy double chocolate chip cookies",source:"https://pickuplimes.com/recipe/one-bowl-chewy-double-chocolate-chip-cookies-199",
-   ingredients:"110 g refined coconut oil, solid (not melted)\n145 g light brown sugar, packed\n120 ml unsweetened soy milk\n32 g Dutch-process cocoa powder\n45 ml maple syrup\n15 ml vanilla extract\n1 tsp baking powder\n3/4 tsp baking soda\n1/2 tsp instant coffee (optional)\n1/2 tsp salt\n270 g plain flour\n150 g dairy-free dark chocolate (50–60 %), chopped",
+   was:"110 g refined coconut oil, solid (not melted)\n145 g light brown sugar, packed\n120 ml unsweetened soy milk\n32 g Dutch-process cocoa powder\n45 ml maple syrup\n15 ml vanilla extract\n1 tsp baking powder\n3/4 tsp baking soda\n1/2 tsp instant coffee (optional)\n1/2 tsp salt\n270 g plain flour\n150 g dairy-free dark chocolate (50–60 %), chopped",
+   ingredients:"110 g refined coconut oil, solid (not melted)\n145 g light brown sugar, packed\n120 ml unsweetened soy milk\n32 g Dutch-process cocoa powder\n45 ml maple syrup\n15 ml vanilla extract\n5 ml baking powder\n4 ml baking soda\n2.5 ml instant coffee (optional)\n2.5 ml salt\n270 g plain flour\n150 g dairy-free dark chocolate (50–60 %), chopped",
    method:"Makes about 20 cookies, about 25 minutes. Everything in one bowl.\n\n1. Mash the coconut oil and brown sugar together with a fork.\n2. Mix in the milk, cocoa, maple syrup, vanilla, baking powder, baking soda, coffee and salt. A slightly lumpy mixture is fine. If your kitchen is warm, chill it for 30 minutes so the cookies don't spread too much.\n3. Heat the oven to 180 °C. Stir in the flour just until combined; don't overmix.\n4. Fold in most of the chopped chocolate.\n5. Roll small balls and place them about 5 cm apart on a lined tray. Press a few chocolate pieces on top.\n6. Bake on the middle shelf for 12–14 minutes.\n7. Cool briefly on the tray, then on a rack.\n\nTip: much darker chocolate (70 % or more) can make them bitter. Keeps 5 days in a tin, or a month in the freezer."}
+]},{key:"vegan-choc-cakes",sec:{id:"sec-vegan-choc-cakes",name:"Vegan chocolate cakes"},recipes:[
+  {id:"rcp-vck-nora",name:"One-bowl vegan chocolate cake",source:"https://www.noracooks.com/vegan-chocolate-cake/",
+   ingredients:"Cake\n240 ml unsweetened soy or almond milk\n15 ml apple cider vinegar\n250 g plain flour\n350 g sugar\n65 g cocoa powder\n10 ml baking powder\n7.5 ml baking soda\n5 ml salt\n110 g rapeseed oil or melted coconut oil\n160 ml unsweetened applesauce\n15 ml vanilla extract\n240 ml boiling water\n\nFrosting\n86 g cocoa powder\n340 g vegan butter, softened (a baking block, not the soft spread)\n480 g powdered sugar\n10 ml vanilla extract\n60 ml unsweetened soy or almond milk",
+   method:"Two 20–23 cm layers, about 16 slices. About 1 hour plus cooling.\n\n1. Heat the oven to 175 °C. Grease two 20 or 23 cm round tins and line the bottoms with baking paper (20 cm tins give taller layers).\n2. Stir the vinegar into the milk and leave it to curdle.\n3. Whisk the flour, sugar, cocoa, baking powder, baking soda and salt together in a large bowl.\n4. Add the oil, applesauce, vanilla and the curdled milk and mix with a hand mixer until combined.\n5. On low speed, pour in the boiling water and mix it in. The batter will be very runny; that's how it should be.\n6. Divide between the tins and bake for 30–35 minutes, until a toothpick in the middle comes out clean.\n7. Cool for 10 minutes in the tins, then turn out and cool completely before frosting.\n8. Frosting: whisk the cocoa to remove lumps, then beat in the butter. Add half the powdered sugar and half the milk, mix, then the rest of the sugar and the vanilla. Beat from low to high speed until fluffy.\n9. Too stiff: add milk 15–30 ml at a time. Too soft: add more powdered sugar.\n10. Frost between the layers and over the cake.\n\nOther shapes: about 24 cupcakes (20–25 min), a bundt tin (45 min) or a 23 × 33 cm tin (35–40 min). Halve the frosting if you like less."},
+  {id:"rcp-vck-pul",name:"Vegan chocolate layer cake",source:"https://www.pickuplimes.com/recipe/easy-vegan-chocolate-cake-74",
+   ingredients:"Cake\n240 ml unsweetened soy milk, at room temperature\n15 ml white vinegar\n270 g plain flour\n300 g sugar\n95 g Dutch-process cocoa powder\n10 ml (9 g) baking powder\n7.5 ml (8 g) baking soda\n2.5 ml salt\n185 g unsweetened applesauce\n120 ml brewed espresso, at room temperature\n110 g refined coconut oil, melted\n7.5 ml vanilla extract\n\nFrosting\n225 g unsalted vegan butter, at room temperature\n295 g powdered sugar\n70 g Dutch-process cocoa powder\n80 ml unsweetened soy milk, at room temperature\n5 ml vanilla extract\n95 g dairy-free dark chocolate (50–60 %), melted",
+   method:"Two 20 cm layers. About 1 hour 45 minutes including cooling.\n\n1. Heat the oven to 180 °C (top and bottom heat, not fan). Oil two 20 cm round tins and line the bottoms with baking paper.\n2. Mix the soy milk and vinegar and leave it to curdle. Soy or pea milk works best for this.\n3. Sift the dry cake ingredients into a large bowl, mix, and make a well in the middle.\n4. Add the applesauce, espresso, melted coconut oil and vanilla to the curdled milk and mix well.\n5. Pour the wet mixture into the well and mix only until combined.\n6. Divide between the tins, tap them on the counter to level the batter, and bake for 35–40 minutes, until a skewer comes out clean.\n7. Cool for 10 minutes in the tins, then on a rack until completely cold.\n8. Frosting: beat the butter until fluffy. Add the powdered sugar, cocoa, milk and vanilla and beat from low to high until smooth. Mix in the melted chocolate once it has cooled a little.\n9. Put one layer on a plate (strips of baking paper under the edges keep the plate clean), spread frosting on it, put the second layer on top upside down, and frost the top and sides.\n10. Decorate with berries, mint or chocolate shavings if you like.\n\nUse soy or pea milk, and refined coconut oil rather than another oil. Keeps 3 days in the fridge; the frosting can be made 3 days ahead."},
+  {id:"rcp-vck-mb",name:"1-bowl vegan chocolate cake",source:"https://minimalistbaker.com/one-bowl-vegan-chocolate-cake/",
+   ingredients:"Cake\n360 ml unsweetened almond milk\n10 ml white or apple cider vinegar\n160 ml coconut oil, melted (or avocado oil)\n120 ml strong brewed coffee (or more almond milk)\n10 ml vanilla extract\n305 g unsweetened applesauce\n320 g plain flour (or wholewheat pastry flour)\n265 g sugar\n96 g unsweetened cocoa powder\n10 ml baking soda\n5 ml baking powder\n1 ml salt\n\nFrosting\n225 g vegan butter, softened\n280–335 g powdered sugar\n63 g unsweetened cocoa powder\n30 g dairy-free semisweet chocolate, melted and slightly cooled\n10 ml vanilla extract\nabout 60 ml unsweetened almond milk",
+   method:"Two 20 cm layers or one large rectangular cake. About 1 hour plus cooling.\n\n1. Heat the oven to 175 °C. Grease two 20 cm round tins (or one large rectangular tin), dust with cocoa and tip out the excess.\n2. In a large bowl, mix the almond milk and vinegar and leave for a few minutes.\n3. Add the oil, coffee, vanilla and applesauce and beat until foamy. If the coconut oil sets, warm the bowl briefly until it melts again.\n4. Sift the flour, sugar, cocoa, baking soda, baking powder and salt over the wet mixture while mixing, and beat until creamy and pourable with no big lumps.\n5. Divide between the tins and bake for 25–40 minutes, until a toothpick comes out clean. Cool completely.\n6. Frosting: beat everything together until light and fluffy, adding the powdered sugar a little at a time until it's as thick and sweet as you like. Add milk if too thick, or cocoa or sugar if too thin.\n7. Frost generously, with a thick layer between the two layers. Or skip the frosting and dust with cocoa.\n\nDouble it for a 4-layer cake, or halve it for one layer."}
 ]}];
+const SEED_UPDATE="recipes-metric-1";
 function seedRecipes(){
   let changed=false;
   SEEDS.forEach(sd=>{
     if(state.seeded.indexOf(sd.key)>=0)return;
     if(!state.rsecs.some(s=>s.id===sd.sec.id))state.rsecs.push(Object.assign({},sd.sec));
-    sd.recipes.forEach(r=>{if(!state.recipes.some(x=>x.id===r.id))state.recipes.push(Object.assign({sec:sd.sec.id},r))});
+    sd.recipes.forEach(r=>{if(!state.recipes.some(x=>x.id===r.id)){const c=Object.assign({sec:sd.sec.id},r);delete c.was;state.recipes.push(c)}});
     state.seeded.push(sd.key);changed=true;
   });
-  if(changed)save();
+  // recipes added by an earlier version in cups and spoons: switch them to metric, unless you have edited them
+  if(state.seeded.indexOf(SEED_UPDATE)<0){
+    SEEDS.forEach(sd=>sd.recipes.forEach(r=>{
+      const x=r.was&&state.recipes.find(y=>y.id===r.id);
+      if(x&&x.ingredients===r.was){x.ingredients=r.ingredients;x.method=r.method}
+    }));
+    state.seeded.push(SEED_UPDATE);changed=true;
+  }
+  // starters are not your edits: store them without marking this device as just changed
+  if(changed){persist();if(window.FLSync)window.FLSync.notify()}
 }
 // Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
 const newRecipe=sec=>askText("Name of the recipe:","",n=>{

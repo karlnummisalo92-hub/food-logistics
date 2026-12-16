@@ -141,26 +141,82 @@ async function push() {
   pushing = false;
 }
 
-// take a cloud document into this device if it is newer than what we have
-function applyRemote(id, data) {
-  const m = meta.docs[id] || (meta.docs[id] = { json: null, u: 0, dirty: null, del: false });
-  const st = A().state, parts = id.split("/");
-  if (!(data.u > (m.dirty ? m.dirty.u : m.u))) {
-    // This device's list is newer, but still take in items the other device added that this one has never seen
-    if (parts[0] !== "lists" || data.deleted || !m.dirty || !m.json) return false;
-    let base;
-    try { base = new Set(((JSON.parse(m.json) || {}).items || []).map(i => i.id)); } catch (e) { return false; }
+// ---- merging: changes made on two devices are combined, not one copy replacing the other ----
+// b = the version both devices last agreed on, l = this device, r = the cloud.
+// Something added on either side is kept; something removed on one side and untouched on the other goes;
+// when both changed the same thing, the newer side wins (preferLocal says which one that is).
+function merge3(b, l, r, key, preferLocal, dropped) {
+  const K = x => key ? x[key] : x, S = x => JSON.stringify(x);
+  const bm = new Map(b.map(x => [K(x), x])), lm = new Map(l.map(x => [K(x), x])), rm = new Map(r.map(x => [K(x), x]));
+  const out = [];
+  r.forEach(x => {
+    const k = K(x), lx = lm.get(k), bx = bm.get(k);
+    if (lx === undefined) { if (bx !== undefined && S(bx) === S(x)) return; out.push(x); return; } // removed here
+    const lc = bx === undefined || S(lx) !== S(bx), rc = bx === undefined || S(x) !== S(bx);
+    out.push(lc && (!rc || preferLocal) ? lx : x);
+  });
+  l.forEach((x, i) => {
+    const k = K(x);
+    if (rm.has(k)) return;
+    if (bm.has(k)) { if (dropped) dropped.push(x); return; } // removed on the other device
+    let at = 0; // added here: put it after the item it followed on this device
+    for (let j = i - 1; j >= 0; j--) { const p = out.findIndex(o => K(o) === K(l[j])); if (p >= 0) { at = p + 1; break; } }
+    out.splice(at, 0, x);
+  });
+  return out;
+}
+const MISC_FIELDS = [["meals", "id"], ["stock", null], ["places", "id"], ["moves", "id"], ["recipes", "id"], ["rsecs", "id"], ["seeded", null], ["stockLinks", "name"]];
+function remoteJson(parts, data) {
+  if (parts[0] === "lists") return JSON.stringify({ sec: data.sec, name: data.name, items: data.items || [], o: data.o });
+  const o = {}; MISC_FIELDS.forEach(([f]) => { o[f] = data[f] || []; }); return JSON.stringify(o);
+}
+function sortTabs(arr) {
+  const key = x => typeof x.o === "number" ? x.o : 1e6;
+  const sorted = arr.slice().sort((a, b) => key(a) - key(b));
+  arr.splice(0, arr.length, ...sorted);
+}
+// combine a cloud document with this device's unsent changes; returns whether this device's data changed
+function mergeDoc(parts, data, base, preferLocal) {
+  const st = A().state, S = x => JSON.stringify(x);
+  if (parts[0] === "lists") {
     let l = null;
     for (const sec in SECTIONS) l = l || st[SECTIONS[sec]].find(x => x.id === parts[1]);
     if (!l) return false;
-    const have = new Set(l.items.map(i => i.id));
-    const theirs = (data.items || []).filter(i => !base.has(i.id) && !have.has(i.id));
-    if (!theirs.length) return false;
-    l.items.push(...theirs);
-    pullImages(theirs);
+    const dropped = [];
+    const items = merge3(base.items || [], l.items || [], data.items || [], "id", preferLocal, dropped);
+    const lc = l.name !== base.name, rc = data.name !== base.name;
+    const name = lc && (!rc || preferLocal) ? l.name : data.name;
+    const changed = S(items) !== S(l.items) || name !== l.name;
+    if (dropped.length && A().keepRemoved) A().keepRemoved(data.sec, l, dropped);
+    l.items = items; l.name = name;
+    if (!preferLocal && typeof data.o === "number" && l.o !== data.o) { l.o = data.o; const arr = st[SECTIONS[data.sec]]; if (arr) sortTabs(arr); }
+    pullImages(items);
+    return changed;
+  }
+  let changed = false;
+  MISC_FIELDS.forEach(([f, key]) => {
+    if (!Array.isArray(data[f])) return; // sent by an older version of the app that doesn't know this part
+    const v = merge3(base[f] || [], st[f] || [], data[f], key, preferLocal);
+    if (S(v) !== S(st[f] || [])) { st[f] = v; changed = true; }
+  });
+  return changed;
+}
+
+// take a cloud document into this device: merged with this device's unsent changes when there are any
+function applyRemote(id, data) {
+  const m = meta.docs[id] || (meta.docs[id] = { json: null, u: 0, dirty: null, del: false });
+  const st = A().state, parts = id.split("/");
+  const remoteNewer = data.u > (m.dirty ? m.dirty.u : m.u);
+  let base = null;
+  try { base = m.json ? JSON.parse(m.json) : null; } catch (e) {}
+  const mergeable = !data.deleted && m.dirty && !m.dirty.del && base;
+  if (!remoteNewer) return mergeable ? mergeDoc(parts, data, base, true) : false;
+  if (mergeable) {
+    mergeDoc(parts, data, base, false);
+    m.u = data.u; m.dirty = null; m.del = false;
+    m.json = remoteJson(parts, data); // this device's merged copy differs from it, so it is sent on next
     return true;
   }
-  let merged = null; // set when items added here were kept: this device then still has changes to send
   if (parts[0] === "lists") {
     const lid = parts[1];
     if (data.deleted) {
@@ -174,28 +230,17 @@ function applyRemote(id, data) {
       const arr = st[SECTIONS[data.sec]];
       if (!arr) return false;
       const l = arr.find(x => x.id === lid);
-      const ids = new Set((data.items || []).map(i => i.id));
-      // Items added on this device that the cloud has never seen are kept (and sent on next),
-      // so two devices adding items to the same list don't wipe each other's.
-      let base = null;
-      try { base = new Set(((JSON.parse(m.json) || {}).items || []).map(i => i.id)); } catch (e) {}
-      const added = l && base ? (l.items || []).filter(i => !ids.has(i.id) && !base.has(i.id)) : [];
-      // keep a copy of anything else this download removes, so it can be put back from Settings
+      // keep a copy of items this download removes, so they can be put back from Settings
       if (l && A().keepRemoved) {
-        const gone = (l.items || []).filter(i => !ids.has(i.id) && added.indexOf(i) < 0);
+        const ids = new Set((data.items || []).map(i => i.id));
+        const gone = (l.items || []).filter(i => !ids.has(i.id));
         if (gone.length) A().keepRemoved(data.sec, l, gone);
       }
       const nl = l || { id: lid };
       nl.name = data.name; nl.items = (data.items || []).slice();
-      if (added.length) { nl.items.push(...added); merged = JSON.stringify({ items: data.items || [] }); }
       if (typeof data.o === "number") nl.o = data.o;
       if (!l) arr.push(nl);
-      // put the tabs in the order saved in the cloud (lists without a place keep theirs, at the end)
-      if (typeof data.o === "number") {
-        const key = x => typeof x.o === "number" ? x.o : 1e6;
-        const sorted = arr.slice().sort((a, b) => key(a) - key(b));
-        arr.splice(0, arr.length, ...sorted);
-      }
+      if (typeof data.o === "number") sortTabs(arr);
       m.del = false;
       pullImages(data.items || []);
     }
@@ -209,7 +254,7 @@ function applyRemote(id, data) {
     m.del = false;
   }
   m.u = data.u; m.dirty = null;
-  if (!data.deleted) m.json = merged || JSON.stringify(localDocs()[id]);
+  if (!data.deleted) m.json = JSON.stringify(localDocs()[id]);
   return true;
 }
 
@@ -227,9 +272,11 @@ async function initialSync() {
       st[SECTIONS[sec]] = st[SECTIONS[sec]].filter(l => !(l.items.length === 0 && l.name === DEFAULT_NAME[sec] && !cloud["lists/" + l.id]));
     }
     st.rsecs = st.rsecs || []; st.seeded = st.seeded || [];
-    const mine = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes, rsecs: st.rsecs, seeded: st.seeded, stockLinks: st.stockLinks || [] };
-    const pristine = !mine.meals.length && !mine.stock.length && !mine.moves.length && !mine.recipes.length &&
-      mine.places.every(p => p.name === "Kaskimaa" && !p.items.length);
+    // the app's own starters (an empty "Kaskimaa" place, the sample recipes) are not your data: never add them to the cloud's
+    const starter = x => (x.name === "Kaskimaa" && !(x.items || []).length) || /^(rcp-vc[ck]-|sec-vegan-choc-)/.test(x.id || "");
+    const mine = { meals: st.meals, stock: st.stock, places: st.places.filter(p => !starter(p)), moves: st.moves, recipes: st.recipes.filter(r => !starter(r)), rsecs: st.rsecs.filter(s => !starter(s)), seeded: st.seeded, stockLinks: st.stockLinks || [] };
+    const pristine = !mine.meals.length && !mine.stock.length && !mine.moves.length && !mine.recipes.length && !mine.stockLinks.length &&
+      !mine.places.length && !mine.rsecs.length;
     for (const id in cloud) applyRemote(id, cloud[id]);
     if (!pristine && cloud["misc/main"]) {
       const addNew = (a, b) => b.forEach(x => { if (!a.some(y => y.id === x.id)) a.push(x); });
@@ -257,7 +304,7 @@ function listen() {
       // the cloud's current data has arrived: now the app may add its own things without overwriting newer changes
       if (col === "misc" && A().ready) A().ready();
       seen[col] = true;
-      if (seen.lists && seen.misc && (waiting || Object.values(meta.docs).some(m => m.dirty))) { waiting = false; push(); }
+      if (seen.lists && seen.misc) { scan(); if (waiting || Object.values(meta.docs).some(m => m.dirty)) { waiting = false; push(); } }
     }, e => setStatus("error", nice(e))));
   });
 }
