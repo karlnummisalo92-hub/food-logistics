@@ -694,6 +694,112 @@ function exportCsv(){
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   download("food-logistics-"+stamp()+".csv","\uFEFF"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv");
 }
+// ---- Export all: one .zip with every part of the app, each in a format other apps open
+// (CSV and Markdown for lists, Excel for forms, calendar .ics for schedules, SVG/DXF/PDF for floor plans)
+const csvText=rows=>"﻿"+rows.map(r=>r.map(v=>{v=v==null?"":String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",")).join("\r\n")+"\r\n";
+function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100% it is 1:100
+  const b=floorBox(p)||[0,0,10,10],w=b[2]-b[0],h=b[3]-b[1],e=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const L=(a,c,col,wd,extra)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+c[0]+'" y2="'+c[1]+'" stroke="'+col+'" stroke-width="'+wd+'"'+(extra||"")+'/>';
+  let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'mm" height="'+h+'mm" viewBox="'+b.join(" ").replace(/(\S+) (\S+) (\S+) (\S+)/,(m,a,c,d,f)=>a+" "+c+" "+w+" "+h)+'" font-family="Helvetica,Arial,sans-serif">\n<title>'+e(p.name)+'</title>\n<g stroke="#E1E3E5" stroke-width="0.1">';
+  for(let x=Math.ceil(b[0]/10)*10;x<=b[2];x+=10)s+=L([x,b[1]],[x,b[3]],"#E1E3E5",0.1);
+  for(let y=Math.ceil(b[1]/10)*10;y<=b[3];y+=10)s+=L([b[0],y],[b[2],y],"#E1E3E5",0.1);
+  s+='</g>\n<g id="walls">';p.items.filter(i=>i.t==="w").forEach(i=>s+=L(i.a,i.b,"#1A1F1F",2,' stroke-linecap="square"'));
+  s+='</g>\n<g id="doors-windows">';
+  p.items.filter(i=>i.t==="d"||i.t==="n").forEach(i=>{
+    const [ax,ay]=i.a,[bx,by]=i.b;s+=L(i.a,i.b,"#fff",2.6);
+    if(i.t==="n")s+=L(i.a,i.b,"#3B82F6",0.5);
+    else{const ux=-(by-ay),uy=bx-ax,r=Math.hypot(ux,uy);s+=L([ax,ay],[ax+ux,ay+uy],"#0D7D66",0.4)+'<path d="M'+(ax+ux)+" "+(ay+uy)+" A"+r+" "+r+" 0 0 1 "+bx+" "+by+'" fill="none" stroke="#0D7D66" stroke-width="0.3" stroke-dasharray="1 0.8"/>'}
+  });
+  s+='</g>\n<g id="rooms" font-size="3.6" font-weight="600" text-anchor="middle" fill="#1A1F1F">';
+  p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+1.3)+'">'+e(i.text)+'</text>');
+  return s+'</g>\n</svg>\n';
+}
+function floorDxf(p){ // AutoCAD R12 text format, in metres, on layers WALLS, DOORS, WINDOWS, ROOMS
+  const o=["0","SECTION","2","ENTITIES"],m=v=>String(Math.round(v*10)/100); // dm -> m, to the cm (y flipped: DXF's y runs up)
+  p.items.forEach(i=>{
+    if(i.t==="r"){if(i.text)o.push("0","TEXT","8","ROOMS","10",m(i.a[0]),"20",m(-i.a[1]),"30","0","40","0.36","1",i.text,"72","1","11",m(i.a[0]),"21",m(-i.a[1]),"31","0");return}
+    o.push("0","LINE","8",{w:"WALLS",d:"DOORS",n:"WINDOWS"}[i.t],"10",m(i.a[0]),"20",m(-i.a[1]),"30","0","11",m(i.b[0]),"21",m(-i.b[1]),"31","0");
+  });
+  return o.concat(["0","ENDSEC","0","EOF"]).join("\r\n")+"\r\n";
+}
+function schedIcs(p){
+  schedUpgrade(p);
+  const d8=n=>isoD(ddate(n)).replace(/-/g,""),esc=s=>String(s).replace(/([\;,])/g,"\\$1"),now=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+  const o=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Food & Logistics//Planner//EN","CALSCALE:GREGORIAN","X-WR-CALNAME:"+esc(p.name)];
+  p.items.forEach(r=>(r.d||[]).forEach(([a,b])=>o.push("BEGIN:VEVENT","UID:"+p.id+"-"+r.id+"-"+a+"@food-logistics","DTSTAMP:"+now,"DTSTART;VALUE=DATE:"+d8(a),"DTEND;VALUE=DATE:"+d8(b+1),"SUMMARY:"+esc(r.text),"DESCRIPTION:"+esc(p.name),"END:VEVENT")));
+  return o.concat("END:VCALENDAR").join("\r\n")+"\r\n";
+}
+async function exportAll(){
+  const files=[],used={};
+  const fname=s=>{s=String(s||"untitled").replace(/[\\\/:*?"<>|\x00-\x1F]+/g," ").replace(/\s+/g," ").trim().slice(0,60)||"untitled";return s};
+  const add=(path,data)=>{let p=path,k=2;while(used[p.toLowerCase()]){p=path.replace(/(\.[^.\/]+)$/," ("+k+++")$1")}used[p.toLowerCase()]=1;files.push([p,data])};
+  const readme=["Food & Logistics - everything, exported "+new Date().toLocaleString("fi-FI"),"",
+    "backup.json      The whole app. Settings > Import backup reads it back in.",
+    "food/            Grocery lists (CSV for spreadsheets, Markdown checklists for note apps), meals, ingredients with product info and nutrition, places and transfers.",
+    "logistics/       Logistics lists, CSV and Markdown.",
+    "ideas/           Idea lists, CSV and Markdown; pictures are in ideas/images.",
+    "recipes/         All recipes in one Markdown file and in a CSV.",
+    "data/            Each form as an Excel file (.xlsx) and as CSV.",
+    "planner/         Schedules as CSV and as a calendar file (.ics) for Google Calendar, Outlook or Apple Calendar.",
+    "                 Floor plans as SVG (1:100 when printed at 100 %), DXF for CAD programs (in metres) and an A4/A3 PDF to scale.",
+    "","CSV files use commas and UTF-8. If Excel shows everything in one column, open the file from Data > From Text/CSV."];
+  // lists: one CSV per section plus one Markdown checklist per list
+  const imgs=[];
+  for(const [dir,key,food] of [["food","lists",true],["logistics","llists",false],["ideas","ilists",false]]){
+    const rows=[["list","level","ticked","text"].concat(food?["quantity","amount"]:[]).concat(["note","links"]).concat(dir==="ideas"?["images"]:[])];
+    for(const l of state[key]){
+      const md=["# "+l.name,""];
+      for(const i of l.items){
+        const im=(i.images||[]).map(id=>{imgs.push(id);return "images/"+id});
+        rows.push([l.name,i.indent|0,i.done?"yes":"",i.text].concat(food?[i.q||1,i.amt||""]:[]).concat([i.note||"",(i.links||[]).join(" ")]).concat(dir==="ideas"?[im.join(" ")]:[]));
+        md.push("  ".repeat(i.indent|0)+"- ["+(i.done?"x":" ")+"] "+i.text+(food&&((i.q||1)>1||i.amt)?" ("+[(i.q||1)>1?i.q+" x":"",i.amt||""].filter(Boolean).join(" ")+")":""));
+        if(i.note)md.push("  ".repeat((i.indent|0)+1)+i.note.replace(/\n/g," "));
+        (i.links||[]).forEach(u=>md.push("  ".repeat((i.indent|0)+1)+"<"+u+">"));
+        im.forEach(u=>md.push("  ".repeat((i.indent|0)+1)+"![]("+u+")"));
+      }
+      add(dir+"/"+fname(l.name)+".md",md.join("\n")+"\n");
+    }
+    add(dir+"/"+dir+" lists.csv",csvText(rows));
+  }
+  for(const id of imgs){try{const b=await idbGet(id);if(b){const ext=(b.type.split("/")[1]||"jpg").replace("jpeg","jpg").replace(/\W.*/,"");add("ideas/images/"+id+"."+ext,new Uint8Array(await b.arrayBuffer()))}}catch(e){}}
+  add("food/meals.csv",csvText([["meal","ingredient"]].concat(...state.meals.map(m=>m.ingredients.length?m.ingredients.map(t=>[m.name,t]):[[m.name,""]]))));
+  const nut=[...new Set([].concat(...state.stockLinks.map(l=>(l.nutrition&&l.nutrition.rows||[]).map(r=>r.n))))];
+  add("food/ingredients.csv",csvText([["ingredient","product","brand","size","barcode","ingredients","allergens","nutrition per"].concat(nut).concat(["source"])].concat(
+    state.stock.map(t=>{const l=slink(t)||{},nr=l.nutrition&&l.nutrition.rows||[];return [t,l.product||"",l.brand||"",l.qty||"",l.code||"",l.ingredients||"",(l.allergens||[]).join(", "),l.nutrition&&l.nutrition.per||""].concat(nut.map(n=>{const r=nr.find(x=>x.n===n);return r?r.v:""})).concat([l.source||""])}))));
+  if(state.stockLinks.length)add("food/ingredients.md",ingText(state.stockLinks)+"\n");
+  add("food/places.csv",csvText([["place","item"]].concat(...state.places.map(p=>p.items.length?p.items.map(t=>[p.name,t]):[[p.name,""]]))));
+  const ln=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:""};
+  add("food/transfers.csv",csvText([["from","to","text","status"]].concat(state.moves.map(m=>[ln(m.from),ln(m.to),m.text,m.done?"moved":"planned"]))));
+  // recipes
+  const sec=id=>{const s=state.rsecs.find(x=>x.id===id);return s?s.name:""};
+  add("recipes/recipes.csv",csvText([["section","recipe","ingredients","method"]].concat(state.recipes.map(r=>[sec(r.sec),r.name,r.ingredients||"",r.method||""]))));
+  add("recipes/recipes.md",state.recipes.map(r=>"# "+r.name+(sec(r.sec)?"\n\n*"+sec(r.sec)+"*":"")+"\n\n## Ingredients\n\n"+(r.ingredients||"").split("\n").filter(s=>s.trim()).map(s=>"- "+s.replace(/^[-•]\s*/,"")).join("\n")+"\n\n## Method\n\n"+(r.method||"")).join("\n\n---\n\n")+"\n");
+  // forms
+  for(const f of state.dlists){
+    const n=fnorm(f);add("data/"+fname(f.name)+".csv",csvText(f.items.map(r=>{const c=[];for(let j=0;j<n;j++)c.push(r.c[j]||"");return c})));
+    add("data/"+fname(f.name)+".xlsx",new Uint8Array(await exportXlsx(f,true).arrayBuffer()));
+  }
+  // plans
+  for(const p of state.plists){
+    if(!p.x)continue;
+    if(p.x.kind==="schedule"){
+      schedUpgrade(p);
+      add("planner/"+fname(p.name)+".csv",csvText([["phase","start","end","days"]].concat(...p.items.map(r=>(r.d||[]).length?r.d.map(([a,b])=>[r.text,isoD(ddate(a)),isoD(ddate(b)),b-a+1]):[[r.text,"","",0]]))));
+      add("planner/"+fname(p.name)+".ics",schedIcs(p));
+    }else{
+      add("planner/"+fname(p.name)+".svg",floorSvg(p));
+      add("planner/"+fname(p.name)+".dxf",floorDxf(p));
+      let pdf=null;for(const [pa,D] of [["A4",50],["A4",100],["A3",100],["A4",200],["A3",200]])if(!pdf&&floorFit(p,pa,D))pdf=floorPdf(p,pa,D,true);
+      if(pdf)add("planner/"+fname(p.name)+".pdf",new Uint8Array(await pdf.arrayBuffer()));
+    }
+  }
+  const ids=[],images={};state.ilists.forEach(l=>l.items.forEach(i=>(i.images||[]).forEach(id=>ids.push(id))));
+  for(const id of ids){try{const b=await idbGet(id);if(b)images[id]=await blobToUrl(b)}catch(e){}}
+  files.unshift(["README.txt",readme.join("\r\n")+"\r\n"],["backup.json",JSON.stringify({app:"food-logistics",version:1,exported:new Date().toISOString(),state:state,images:images})]);
+  const blob=zipFiles(files,"application/zip");
+  download("food-logistics-all-"+stamp()+".zip",blob,"application/zip");
+  return files.map(f=>f[0]);
+}
 function importJson(f){
   const file=f.files[0];f.value="";
   if(!file)return;
@@ -1064,7 +1170,7 @@ function openFloorPdf(p,chosen){
   box.append(go,btn("Cancel","btn",()=>d.close()));
   if(!d.open)d.showModal();
 }
-function floorPdf(p,paper,D){
+function floorPdf(p,paper,D,ret){
   const f=floorFit(p,paper,D);if(!f)return;
   const MM=72/25.4,{W,H,M,TOP,w,h,b}=f;
   // plan decimetres -> PDF points (PDF's y runs upwards)
@@ -1126,6 +1232,7 @@ function floorPdf(p,paper,D){
   const xo=len;let x="xref\n0 6\n0000000000 65535 f \n";for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
   put(x+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF\n");
   const safe=(p.name||"floor plan").replace(/[^\w\- ]+/g,"").trim()||"floor plan";
+  if(ret)return new Blob(chunks,{type:"application/pdf"});
   download(safe+"-1-"+D+"-"+paper+"-"+stamp()+".pdf",new Blob(chunks,{type:"application/pdf"}),"application/pdf");
 }
 function renderFormTabs(){
@@ -1242,10 +1349,10 @@ function renderData(main){
 // ---- Excel export: a real .xlsx file, built here without any extra library ----
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
-function zipFiles(files){
+function zipFiles(files,type){
   const enc=new TextEncoder(),parts=[],cen=[];let off=0;
-  files.forEach(([name,text])=>{
-    const nm=enc.encode(name),data=enc.encode(text),crc=crc32(data);
+  files.forEach(([name,text])=>{ // text may also be bytes (Uint8Array)
+    const nm=enc.encode(name),data=typeof text==="string"?enc.encode(text):text,crc=crc32(data);
     const h=new DataView(new ArrayBuffer(30));
     h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
     h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);
@@ -1259,10 +1366,10 @@ function zipFiles(files){
   });
   const size=cen.reduce((a,p)=>a+p.byteLength,0),e=new DataView(new ArrayBuffer(22));
   e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
-  return new Blob(parts.concat(cen,[e]),{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  return new Blob(parts.concat(cen,[e]),{type:type||"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 const xesc=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-function exportXlsx(f){
+function exportXlsx(f,ret){
   const n=fnorm(f),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',M="http://schemas.openxmlformats.org/spreadsheetml/2006/main",R="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   let rows="";
   f.items.forEach((r,i)=>{
@@ -1286,6 +1393,7 @@ function exportXlsx(f){
     ["xl/worksheets/sheet1.xml",X+'<worksheet xmlns="'+M+'"><cols><col min="1" max="'+n+'" width="18" customWidth="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>']
   ]);
   const safe=(f.name||"form").replace(/[^\w\- ]+/g,"").trim()||"form";
+  if(ret)return blob;
   download(safe+"-"+stamp()+".xlsx",blob,blob.type);
 }
 // ---- PDF export: each A4 page is drawn like the paper view, then packed into a PDF file ----
@@ -1439,6 +1547,8 @@ function renderSync(main){
   renderRemoved(main);
   main.appendChild(el("div",{"class":"grp"},"Backup"));
   main.appendChild(el("div",{"class":"note"},"Keep a copy of everything in a file. The JSON file restores everything, including picture thumbnails. The CSV file is for reading in a spreadsheet (semicolon separated)."));
+  main.appendChild(btn("Export all (zip)","btn",()=>exportAll()));
+  main.appendChild(el("p",{"class":"note"},"Everything in one zip: lists as CSV and Markdown, forms as Excel, schedules as calendar files, floor plans as SVG, DXF and PDF, plus a full backup."));
   main.appendChild(btn("Export backup (JSON)","btn",exportJson));
   main.appendChild(btn("Export as CSV","btn",exportCsv));
   const f=el("input",{type:"file",accept:".json,application/json"});f.hidden=true;f.onchange=()=>importJson(f);
