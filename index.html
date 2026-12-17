@@ -86,9 +86,13 @@ dialog{max-height:78vh;overflow-y:auto}
 .skview.big{width:100%;height:auto;aspect-ratio:1/1;cursor:zoom-out}
 .skprev{width:96px;height:96px;border:1px solid var(--line);border-radius:10px;display:block;margin:4px 0 8px}
 .srow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-.qrow{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
-.qchip{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer}
-.qchip.qedit{color:var(--accent);border-style:dashed}
+.qwrap{position:relative;margin-left:6px;margin-right:auto;flex:none}
+.bar .qbtn{white-space:nowrap;padding:4px 10px}
+.qmenu{position:absolute;top:calc(100% + 4px);left:0;z-index:20;width:20ch;max-height:calc(10 * 2.3rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:3px 0}
+.bar .qitem{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:.92rem;font-weight:400;line-height:1.3;padding:0 12px;height:2.3rem;border-radius:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.bar .qitem:active,.bar .qitem:hover{background:var(--line)}
+.bar .qitem.qedit{color:var(--accent);font-weight:600;border-top:1px solid var(--line)}
+.qnone{padding:8px 12px;color:var(--muted);font-size:.85rem}
 .swrow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .sw{width:32px;height:32px;flex:none;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;padding:0}
 .sw[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
@@ -351,21 +355,30 @@ function render(){
   else{$("title").textContent="Lisää ateria";renderPick(main,meal(),cur)}
 }
 // ---- To do: quick tasks. Tap one to put it on the open list; the ✎ chip opens the editor.
-function renderQuickChips(main,cur){
-  const row=el("div",{"class":"qrow",role:"group","aria-label":"Pikavalinnat"});
-  state.tquick.forEach(q=>{
-    const b=btn(q.text,"qchip",()=>{
-      cur.items.push({id:uid(),text:q.text,done:false,indent:0});save();render();
-      const n=$("main").querySelector("ul li:last-child");if(n)n.scrollIntoView({block:"nearest"});
+// a small button beside the list's count; its menu (about 20 characters wide, 10 rows high) adds a quick task to the open list
+function quickMenu(bar,cur){
+  const w=el("span",{"class":"qwrap"}),open=!!ui.qopen;
+  const b=btn("Pikavalinnat \u25BE","mv qbtn",()=>{ui.qopen=!ui.qopen;render()});
+  b.setAttribute("aria-haspopup","menu");b.setAttribute("aria-expanded",String(open));w.appendChild(b);
+  if(open){
+    const m=el("div",{"class":"qmenu",role:"menu","aria-label":"Pikavalinnat"});
+    if(!state.tquick.length)m.appendChild(el("div",{"class":"qnone"},"Ei vielä pikavalintoja"));
+    state.tquick.forEach(q=>{
+      const it=btn(q.text,"qitem",()=>{
+        cur.items.push({id:uid(),text:q.text,done:false,indent:0});save();render();
+        const n=$("main").querySelector("ul li:last-child");if(n)n.scrollIntoView({block:"nearest"});
+      });
+      it.setAttribute("role","menuitem");it.title=q.text;m.appendChild(it);
     });
-    b.setAttribute("aria-label","Lisää listalle: "+q.text);row.appendChild(b);
-  });
-  const ed=btn(state.tquick.length?"\u270E Muokkaa":"+ Pikavalinnat","qchip qedit",()=>{ui.view="quick";render()});
-  ed.setAttribute("aria-label","Muokkaa pikavalintoja");row.appendChild(ed);
-  main.appendChild(row);
+    const ed=btn("\u270E Muokkaa\u2026","qitem qedit",()=>{ui.qopen=false;ui.view="quick";render()});ed.setAttribute("role","menuitem");m.appendChild(ed);
+    w.appendChild(m);
+  }
+  bar.appendChild(w);
 }
+// a tap anywhere outside the menu closes it
+document.addEventListener("pointerdown",e=>{if(ui.qopen&&!(e.target.closest&&e.target.closest(".qwrap"))){ui.qopen=false;render()}});
 function renderQuick(main){
-  main.appendChild(el("div",{"class":"note"},"Usein tehtävät asiat. Ne näkyvät Todo-listan yläpuolella, ja napauttamalla tehtävä lisätään avoinna olevalle listalle. Kirjoita uusi alle, nimeä napauttamalla, järjestä nuolilla."));
+  main.appendChild(el("div",{"class":"note"},"Usein tehtävät asiat. Ne löytyvät Todo-listan Pikavalinnat-valikosta, ja napauttamalla tehtävä lisätään avoinna olevalle listalle. Kirjoita uusi alle, nimeä napauttamalla, järjestä nuolilla."));
   if(!state.tquick.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä pikavalintoja. Kirjoita usein tehtävä asia alle ja napauta Lisää."));return}
   const ul=el("ul");
   state.tquick.forEach((q,i)=>{
@@ -414,6 +427,7 @@ function renderList(main,cur){
   const left=cur.items.filter(i=>!i.done).length;
   const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},logi()?cur.items.filter(i=>i.done).length+" / "+cur.items.length+" valittu":left+" / "+cur.items.length+" jäljellä"));
+  if(todo())quickMenu(bar,cur);else ui.qopen=false;
   const acts=el("div");
   // Food: when something is ticked, a small Move button sits in this row, so the list doesn't jump down
   if(state.mode==="food"&&cur.items.some(i=>i.done)){
@@ -452,7 +466,6 @@ function renderList(main,cur){
     })));
     main.appendChild(sb);
   }
-  if(todo())renderQuickChips(main,cur);
   if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"Ei vielä ideoita. Kirjoita otsikko alle tai liitä linkki.":logi()?"Lista on tyhjä. Kirjoita kohta alle tai valitse tavaroita paikasta Paikat-painikkeella.":todo()?"Ei vielä tehtäviä. Kirjoita tehtävä alle.":"Lista on tyhjä. Kirjoita kohta alle tai lisää aterian ainesosat Ateriat-painikkeella."));return}
   const pend={};
   state.moves.forEach(m=>{if(!m.done&&m.from===cur.id){const d=state.llists.find(l=>l.id===m.to);if(d)pend[m.ref]=d.name}});
