@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fi">
 <head>
 <meta charset="utf-8">
 <title>Food &amp; Logistics</title>
@@ -86,6 +86,9 @@ dialog{max-height:78vh;overflow-y:auto}
 .skview.big{width:100%;height:auto;aspect-ratio:1/1;cursor:zoom-out}
 .skprev{width:96px;height:96px;border:1px solid var(--line);border-radius:10px;display:block;margin:4px 0 8px}
 .srow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.qrow{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.qchip{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer}
+.qchip.qedit{color:var(--accent);border-style:dashed}
 .swrow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .sw{width:32px;height:32px;flex:none;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;padding:0}
 .sw[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
@@ -218,14 +221,14 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 </head>
 <body>
 <div id="sstat" role="status" aria-live="polite"></div>
-<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Ruoka</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="recipes">Recipes</button><button class="hbtn" id="moves" hidden>Transfers</button><button class="hbtn" id="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
-<nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
+<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Ruoka</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Listasi"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
-  <input id="newItem" type="text" placeholder="Add an item" aria-label="New item" enterkeyhint="done" autocapitalize="sentences">
-  <button type="submit">Add</button>
+  <input id="newItem" type="text" placeholder="Lisää kohta" aria-label="Uusi kohta" enterkeyhint="done" autocapitalize="sentences">
+  <button type="submit">Lisää</button>
 </form>
-<dialog id="dlg"><form method="dialog"><p id="dmsg"></p><input id="dinp" type="text" autocapitalize="sentences" autocomplete="off"><div class="dbtns"><button value="ok" class="dok">OK</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<dialog id="dlg"><form method="dialog"><p id="dmsg"></p><input id="dinp" type="text" autocapitalize="sentences" autocomplete="off"><div class="dbtns"><button value="ok" class="dok">OK</button><button value="cancel" formnovalidate>Peruuta</button></div></form></dialog>
 <dialog id="idlg"><div id="ibox"></div></dialog>
 <dialog id="sdlg"><div id="sbox"></div></dialog>
 <script>
@@ -238,17 +241,18 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const state=load();
 function load(){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(!s||!s.lists||!s.lists.length){const id=uid();s={active:id,lists:[{id:id,name:"Groceries",items:[]}]}}
+  if(!s||!s.lists||!s.lists.length){const id=uid();s={active:id,lists:[{id:id,name:"Ostokset",items:[]}]}}
   if(!s.meals)s.meals=[];
   if(!s.stock)s.stock=[];if(!Array.isArray(s.stockLinks))s.stockLinks=[];
-  if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"To take",items:[]}];s.lactive=id}
+  if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"Mukaan",items:[]}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
   if(!s.moves)s.moves=[];
   if(!s.recipes)s.recipes=[];if(!Array.isArray(s.rsecs))s.rsecs=[];if(!Array.isArray(s.seeded))s.seeded=[];
-  if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideas",items:[]}];s.iactive=id}
-  if(!s.tlists||!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"To do",items:[]}];s.tactive=id}
+  if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideat",items:[]}];s.iactive=id}
+  if(!s.tlists||!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"Tehtävät",items:[]}];s.tactive=id}
   if(!Array.isArray(s.dlists))s.dlists=[];
   if(!Array.isArray(s.plists))s.plists=[];
+  if(!Array.isArray(s.tquick))s.tquick=[];
   if(["todo","logistics","ideas","data","planner"].indexOf(s.mode)<0)s.mode="food";
   return s;
 }
@@ -293,7 +297,7 @@ function ask(msg,def,cb){
 const askText=(m,def,cb)=>ask(m,def,v=>{const t=v.trim();if(t)cb(cap(t))});
 const askYes=(m,cb)=>ask(m,null,cb);
 // The same 26 colors are used for sketches and for the app's colors in Settings.
-const COLORS=[["Black","#000000"],["Gray","#6B7280"],["White","#FFFFFF"],["Red","#E53935"],["Dark red","#8E1B1B"],["Deep pink","#BE185D"],["Pink","#EC4899"],["Rose","#F472B6"],["Light pink","#F9D0DE"],["Soft pink","#FADBE7"],["Blush","#FCE7EF"],["Pale pink","#FDF2F8"],["Faint pink","#FEF8FB"],["Orange","#F97316"],["Yellow","#FACC15"],["Cream","#FEF3C7"],["Lime","#84CC16"],["Green","#16A34A"],["Teal","#0E7C66"],["Deep turquoise","#0D9488"],["Turquoise","#14B8A6"],["Aqua","#5EEAD4"],["Pale turquoise","#CCFBF1"],["Mint","#DCEFE6"],["Cyan","#06B6D4"],["Light blue","#BFDBFE"],["Blue","#2563EB"],["Navy","#1E3A8A"],["Purple","#7C3AED"],["Brown","#8B5A2B"]];
+const COLORS=[["Musta","#000000"],["Harmaa","#6B7280"],["Valkoinen","#FFFFFF"],["Punainen","#E53935"],["Tummanpunainen","#8E1B1B"],["Syvä pinkki","#BE185D"],["Pinkki","#EC4899"],["Ruusu","#F472B6"],["Vaaleanpunainen","#F9D0DE"],["Pehmeä pinkki","#FADBE7"],["Punerva","#FCE7EF"],["Haalea pinkki","#FDF2F8"],["Hento pinkki","#FEF8FB"],["Oranssi","#F97316"],["Keltainen","#FACC15"],["Kerma","#FEF3C7"],["Limetti","#84CC16"],["Vihreä","#16A34A"],["Sinivihreä","#0E7C66"],["Syvä turkoosi","#0D9488"],["Turkoosi","#14B8A6"],["Akva","#5EEAD4"],["Vaalea turkoosi","#CCFBF1"],["Minttu","#DCEFE6"],["Syaani","#06B6D4"],["Vaaleansininen","#BFDBFE"],["Sininen","#2563EB"],["Laivastonsininen","#1E3A8A"],["Violetti","#7C3AED"],["Ruskea","#8B5A2B"]];
 const TKEY="fl-theme-v1";
 let theme={};try{theme=JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){}
 function lum(h){const n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
@@ -311,7 +315,7 @@ function setTheme(k,v){if(v)theme[k]=v;else delete theme[k];try{localStorage.set
 // A row of color dots; cur is the chosen color, def adds a "Default" choice.
 function swatches(cur,onPick,def){
   const row=el("div",{"class":"swrow"});
-  if(def){const d=btn("Default","sw def",()=>onPick(null));d.setAttribute("aria-pressed",String(!cur));row.appendChild(d)}
+  if(def){const d=btn("Oletus","sw def",()=>onPick(null));d.setAttribute("aria-pressed",String(!cur));row.appendChild(d)}
   COLORS.forEach(([n,c])=>{const b=btn("","sw",()=>onPick(c));b.style.background=c;b.title=n;b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",String(cur===c));row.appendChild(b)});
   return row;
 }
@@ -323,27 +327,56 @@ function render(){
   const lv=v==="list";
   $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;$("setb").hidden=!lv;
   $("meals").hidden=!lv||state.mode!=="food";$("stock").hidden=!lv||state.mode!=="food";$("recipes").hidden=!lv||state.mode!=="food";$("moves").hidden=!lv||!logi();
-  const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Transfers"+(np?" ("+np+")":"");
+  const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Siirrot"+(np?" ("+np+")":"");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));$("tabs").hidden=v!=="list";
-  $("add").hidden=!((v==="list"&&!isData()&&!isPlan())||v==="meal"||v==="stock"||v==="place");
-  $("newItem").placeholder=(v==="meal"||v==="stock")?"Add an ingredient":v==="place"?"Add an item to this place":ideas()?"Add an idea or paste a link":"Add an item";
+  $("add").hidden=!((v==="list"&&!isData()&&!isPlan())||v==="meal"||v==="stock"||v==="place"||v==="quick");
+  $("newItem").placeholder=v==="quick"?"Lisää pikavalinta":(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
   main.textContent="";
   if(v==="list"&&isData()){renderFormTabs();renderData(main)}
   else if(v==="list"&&isPlan()){renderPlanTabs();renderPlan(main)}
   else if(v==="list"){renderTabs(cur);renderList(main,cur)}
-  else if(v==="meals"){$("title").textContent="Meals";renderMeals(main)}
-  else if(v==="recipes"){$("title").textContent="Recipes";renderRecipes(main)}
+  else if(v==="meals"){$("title").textContent="Ateriat";renderMeals(main)}
+  else if(v==="recipes"){$("title").textContent="Reseptit";renderRecipes(main)}
   else if(v==="recipe"){$("title").textContent=recipe().name;renderRecipe(main,recipe())}
-  else if(v==="settings"){$("title").textContent="Settings";renderSettings(main)}
-  else if(v==="moves"){$("title").textContent="Transfers";renderMoves(main)}
-  else if(v==="tdest"){$("title").textContent="Transfer to";renderDest(main,cur)}
-  else if(v==="fdest"){$("title").textContent="Move to";renderFoodDest(main,cur)}
-  else if(v==="places"){$("title").textContent="Places";renderPlaces(main)}
+  else if(v==="settings"){$("title").textContent="Asetukset";renderSettings(main)}
+  else if(v==="quick"){$("title").textContent="Pikavalinnat";renderQuick(main)}
+  else if(v==="moves"){$("title").textContent="Siirrot";renderMoves(main)}
+  else if(v==="tdest"){$("title").textContent="Siirrä paikkaan";renderDest(main,cur)}
+  else if(v==="fdest"){$("title").textContent="Siirrä listalle";renderFoodDest(main,cur)}
+  else if(v==="places"){$("title").textContent="Paikat";renderPlaces(main)}
   else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
-  else if(v==="move"){$("title").textContent="Move items";renderMove(main,place())}
-  else if(v==="stock"){$("title").textContent="Ingredients";renderStock(main,cur)}
+  else if(v==="move"){$("title").textContent="Siirrä tavaroita";renderMove(main,place())}
+  else if(v==="stock"){$("title").textContent="Ainesosat";renderStock(main,cur)}
   else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
-  else{$("title").textContent="Add a meal";renderPick(main,meal(),cur)}
+  else{$("title").textContent="Lisää ateria";renderPick(main,meal(),cur)}
+}
+// ---- To do: quick tasks. Tap one to put it on the open list; the ✎ chip opens the editor.
+function renderQuickChips(main,cur){
+  const row=el("div",{"class":"qrow",role:"group","aria-label":"Pikavalinnat"});
+  state.tquick.forEach(q=>{
+    const b=btn(q.text,"qchip",()=>{
+      cur.items.push({id:uid(),text:q.text,done:false,indent:0});save();render();
+      const n=$("main").querySelector("ul li:last-child");if(n)n.scrollIntoView({block:"nearest"});
+    });
+    b.setAttribute("aria-label","Lisää listalle: "+q.text);row.appendChild(b);
+  });
+  const ed=btn(state.tquick.length?"\u270E Muokkaa":"+ Pikavalinnat","qchip qedit",()=>{ui.view="quick";render()});
+  ed.setAttribute("aria-label","Muokkaa pikavalintoja");row.appendChild(ed);
+  main.appendChild(row);
+}
+function renderQuick(main){
+  main.appendChild(el("div",{"class":"note"},"Usein tehtävät asiat. Ne näkyvät Todo-listan yläpuolella, ja napauttamalla tehtävä lisätään avoinna olevalle listalle. Kirjoita uusi alle, nimeä napauttamalla, järjestä nuolilla."));
+  if(!state.tquick.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä pikavalintoja. Kirjoita usein tehtävä asia alle ja napauta Lisää."));return}
+  const ul=el("ul");
+  state.tquick.forEach((q,i)=>{
+    const li=el("li"),t=el("span",{"class":"t"},q.text);t.style.flex="1";t.style.cursor="pointer";
+    t.onclick=()=>askText("Muokkaa pikavalintaa:",q.text,n=>{q.text=n;save();render()});
+    const up=btn("\u2191","x",()=>{state.tquick.splice(i-1,0,state.tquick.splice(i,1)[0]);save();render()});up.disabled=i===0;up.setAttribute("aria-label","Siirrä ylös: "+q.text);
+    const dn=btn("\u2193","x",()=>{state.tquick.splice(i+1,0,state.tquick.splice(i,1)[0]);save();render()});dn.disabled=i===state.tquick.length-1;dn.setAttribute("aria-label","Siirrä alas: "+q.text);
+    const x=btn("\u00D7","x",()=>{state.tquick.splice(i,1);save();render()});x.setAttribute("aria-label","Poista "+q.text);
+    li.append(t,up,dn,x);ul.appendChild(li);
+  });
+  main.appendChild(ul);
 }
 // ‹ › at the end of the tab row move the selected list one step left or right
 function tabArrows(tabs,arr,curId,sl){
@@ -354,7 +387,7 @@ function tabArrows(tabs,arr,curId,sl){
       const x=arr.splice(i,1)[0];arr.splice(j,0,x);arr.forEach((l,k)=>{l.o=k});save();render();
     };
     const g=el("span",{"class":"tarr"}),a=btn("‹","",()=>mv(-1)),b=btn("›","",()=>mv(1));
-    a.setAttribute("aria-label","Move this list left");b.setAttribute("aria-label","Move this list right");
+    a.setAttribute("aria-label","Siirrä lista vasemmalle");b.setAttribute("aria-label","Siirrä lista oikealle");
     a.disabled=i===0;b.disabled=i===arr.length-1;g.append(a,b);tabs.appendChild(g);
   }else tabs.appendChild(el("span",{"class":"tend"}));
   tabs.scrollLeft=sl;
@@ -372,46 +405,46 @@ function renderTabs(cur){
     b.onclick=()=>{state[AK()]=l.id;save();render()};
     tabs.appendChild(b);
   });
-  tabs.appendChild(btn("+ New list","tab new",()=>{
-    askText(logi()?"Name of the new place:":"Name of the new list (for example Groceries, To-do):","",name=>{const id=uid();L().push({id:id,name:name,items:[]});state[AK()]=id;save();render()});
+  tabs.appendChild(btn("+ Uusi lista","tab new",()=>{
+    askText(logi()?"Uuden paikan nimi:":"Uuden listan nimi (esimerkiksi Ostokset, Tehtävät):","",name=>{const id=uid();L().push({id:id,name:name,items:[]});state[AK()]=id;save();render()});
   }));
   tabArrows(tabs,L(),cur.id,sl);
 }
 function renderList(main,cur){
   const left=cur.items.filter(i=>!i.done).length;
   const bar=el("div",{"class":"bar"});
-  bar.appendChild(el("span",{},logi()?cur.items.filter(i=>i.done).length+" selected of "+cur.items.length:left+" of "+cur.items.length+" left"));
+  bar.appendChild(el("span",{},logi()?cur.items.filter(i=>i.done).length+" / "+cur.items.length+" valittu":left+" / "+cur.items.length+" jäljellä"));
   const acts=el("div");
   // Food: when something is ticked, a small Move button sits in this row, so the list doesn't jump down
   if(state.mode==="food"&&cur.items.some(i=>i.done)){
-    const mv=btn("Move","mv",()=>{ui.view="fdest";render()});mv.setAttribute("aria-label","Move ticked items to another list");acts.appendChild(mv);
+    const mv=btn("Siirrä","mv",()=>{ui.view="fdest";render()});mv.setAttribute("aria-label","Siirrä rastitetut toiselle listalle");acts.appendChild(mv);
   }
   // Logistics: the same small pill for transferring selected items to another place
   if(logi()&&cur.items.some(i=>i.done)){
-    const tr=btn("Transfer","mv",()=>{ui.view="tdest";render()});tr.setAttribute("aria-label","Transfer selected items to another place");acts.appendChild(tr);
+    const tr=btn("Siirto","mv",()=>{ui.view="tdest";render()});tr.setAttribute("aria-label","Siirrä valitut toiseen paikkaan");acts.appendChild(tr);
   }
-  acts.appendChild(btn("Rename","",()=>askText("New name:",cur.name,n=>{cur.name=n;save();render()})));
-  acts.appendChild(logi()?btn("Select none","",()=>{cur.items.forEach(i=>i.done=false);save();render()}):btn("Clear ticked","",()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}));
+  acts.appendChild(btn("Nimeä","",()=>askText("Uusi nimi:",cur.name,n=>{cur.name=n;save();render()})));
+  acts.appendChild(logi()?btn("Poista valinnat","",()=>{cur.items.forEach(i=>i.done=false);save();render()}):btn("Poista rastitetut","",()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}));
   const more=ui.moreFor===cur.id;
   const mb=btn(more?"◂":"▸","more",()=>{
     clearTimeout(ui.moreTimer);ui.moreFor=more?null:cur.id;
     if(!more){const id=cur.id;ui.moreTimer=setTimeout(()=>{if(ui.moreFor===id){ui.moreFor=null;render()}},5000)}
     render();
   });
-  mb.setAttribute("aria-label",more?"Fewer options":"More options");mb.setAttribute("aria-expanded",String(more));
+  mb.setAttribute("aria-label",more?"Vähemmän valintoja":"Lisää valintoja");mb.setAttribute("aria-expanded",String(more));
   acts.appendChild(mb);
-  if(more)acts.appendChild(btn("Delete list","del",()=>askYes("Delete the list \""+cur.name+"\" and all its items?",()=>{
+  if(more)acts.appendChild(btn("Poista lista","del",()=>askYes("Poistetaanko lista \""+cur.name+"\" ja kaikki sen kohdat?",()=>{
     const k=logi()?"llists":ideas()?"ilists":todo()?"tlists":"lists";if(ideas())dropImgs(cur.items);
     state[k]=state[k].filter(l=>l.id!==cur.id);
     if(logi())state.moves=state.moves.filter(m=>m.from!==cur.id&&m.to!==cur.id);
-    if(!state[k].length)state[k].push({id:uid(),name:logi()?"To take":ideas()?"Ideas":todo()?"To do":"Groceries",items:[]});
+    if(!state[k].length)state[k].push({id:uid(),name:logi()?"Mukaan":ideas()?"Ideat":todo()?"Tehtävät":"Ostokset",items:[]});
     state[AK()]=state[k][0].id;save();render();
   })));
   bar.appendChild(acts);main.appendChild(bar);
   const nsel=cur.items.filter(i=>i.done).length;
   if(logi()&&nsel){
     const sb=el("div",{"class":"selbar"}),pl=nsel===1?"":"s";
-    sb.appendChild(btn("Delete","rm",()=>askYes("Delete "+nsel+" selected item"+pl+"?",()=>{
+    sb.appendChild(btn("Poista","rm",()=>askYes("Poistetaanko "+nsel+" valittu"+(nsel===1?"":"a")+" kohta"+(nsel===1?"":"a")+"?",()=>{
       const ids=new Set(cur.items.filter(i=>i.done).map(i=>i.id));
       cur.items=cur.items.filter(i=>!ids.has(i.id));
       state.moves=state.moves.filter(m=>m.done||!ids.has(m.ref));
@@ -419,7 +452,8 @@ function renderList(main,cur){
     })));
     main.appendChild(sb);
   }
-  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"No ideas yet. Type a title below, or paste a link.":logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":todo()?"Nothing to do yet. Type a task below.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
+  if(todo())renderQuickChips(main,cur);
+  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"Ei vielä ideoita. Kirjoita otsikko alle tai liitä linkki.":logi()?"Lista on tyhjä. Kirjoita kohta alle tai valitse tavaroita paikasta Paikat-painikkeella.":todo()?"Ei vielä tehtäviä. Kirjoita tehtävä alle.":"Lista on tyhjä. Kirjoita kohta alle tai lisää aterian ainesosat Ateriat-painikkeella."));return}
   const pend={};
   state.moves.forEach(m=>{if(!m.done&&m.from===cur.id){const d=state.llists.find(l=>l.id===m.to);if(d)pend[m.ref]=d.name}});
   const ul=el("ul");
@@ -427,10 +461,10 @@ function renderList(main,cur){
     const kids=cur.items[i+1]&&cur.items[i+1].indent>it.indent;
     const li=el("li",{"class":(it.done?(logi()?"sel ":"done "):"")+(kids?"head":""),"data-id":it.id,"data-indent":it.indent});
     li.style.paddingLeft=(14+it.indent*STEP)+"px";
-    const grip=el("button",{"class":"grip",type:"button","aria-label":"Drag to reorder or indent "+it.text});
+    const grip=el("button",{"class":"grip",type:"button","aria-label":"Raahaa järjestääksesi tai sisentääksesi: "+it.text});
     grip.innerHTML=GRIP;
     grip.onpointerdown=e=>startDrag(e,li,ul,cur,it);
-    const cb=el("input",{type:"checkbox","aria-label":"Tick "+it.text});cb.checked=it.done;
+    const cb=el("input",{type:"checkbox","aria-label":"Rastita "+it.text});cb.checked=it.done;
     cb.onchange=()=>{
       const items=cur.items,end=k=>{let j=k+1;while(j<items.length&&items[j].indent>items[k].indent)j++;return j};
       it.done=cb.checked;
@@ -444,27 +478,27 @@ function renderList(main,cur){
       save();render();
     };
     const t=el("span",{},it.text);
-    t.onclick=()=>ideas()?openIdea(it,false):askText("Edit item:",it.text,n=>{it.text=n;save();render()});
+    t.onclick=()=>ideas()?openIdea(it,false):askText("Muokkaa kohtaa:",it.text,n=>{it.text=n;save();render()});
     li.append(grip,t);
     if(ideas()){
       const sl=sks(it);
       if(sl.length){
         const nw=el("span",{"class":"nwrap"}),row=el("span",{"class":"skrow"});
-        sl.forEach((s,k)=>{const th=skSvg(s,"skthumb");th.setAttribute("role","img");th.setAttribute("aria-label","Sketch "+(k+1));row.appendChild(th)});
+        sl.forEach((s,k)=>{const th=skSvg(s,"skthumb");th.setAttribute("role","img");th.setAttribute("aria-label","Luonnos "+(k+1));row.appendChild(th)});
         row.onclick=()=>openIdea(it,false);li.insertBefore(nw,t);nw.append(t,row);
       }
       const nl=(it.links||[]).length,ni=(it.images||[]).length;
-      if(nl||ni)li.appendChild(el("small",{"class":"tag"},[nl?nl+" link"+(nl>1?"s":""):"",ni?ni+" pic"+(ni>1?"s":""):""].filter(Boolean).join(", ")));
-      li.appendChild(btn("Details","sm",()=>openIdea(it,false)));
+      if(nl||ni)li.appendChild(el("small",{"class":"tag"},[nl?nl+" linkki"+(nl>1?"ä":""):"",ni?ni+" kuva"+(ni>1?"a":""):""].filter(Boolean).join(", ")));
+      li.appendChild(btn("Tiedot","sm",()=>openIdea(it,false)));
     }
     // grocery lists: how many (\u2212 n +) and an amount you write yourself, like 400g
     if(state.mode==="food"){
       const q=el("div",{"class":"qty"}),n=it.q||1;
       const minus=btn("\u2212","qb",()=>{if((it.q||1)>1){it.q=(it.q||1)-1;if(it.q===1)delete it.q;save();render()}});
-      minus.setAttribute("aria-label","Fewer "+it.text);if(n<=1)minus.disabled=true;
-      const plus=btn("+","qb",()=>{it.q=(it.q||1)+1;save();render()});plus.setAttribute("aria-label","More "+it.text);
-      q.append(minus,el("b",{"aria-label":"Quantity"},String(n)),plus);
-      const amt=el("input",{type:"text","class":"amt",placeholder:"määrä","aria-label":"Amount of "+it.text,maxlength:"12"});
+      minus.setAttribute("aria-label","Vähemmän: "+it.text);if(n<=1)minus.disabled=true;
+      const plus=btn("+","qb",()=>{it.q=(it.q||1)+1;save();render()});plus.setAttribute("aria-label","Enemmän: "+it.text);
+      q.append(minus,el("b",{"aria-label":"Määrä"},String(n)),plus);
+      const amt=el("input",{type:"text","class":"amt",placeholder:"määrä","aria-label":"Määrä: "+it.text,maxlength:"12"});
       amt.value=it.amt||"";
       amt.onchange=()=>{const v=amt.value.trim();if(v)it.amt=v;else delete it.amt;save()};
       amt.onkeydown=e=>{if(e.key==="Enter")amt.blur()};
@@ -545,10 +579,10 @@ const iurls=[];
 function thumbs(ids,onRemove){
   const row=el("div",{"class":"thumbs"});
   ids.forEach(id=>{
-    const w=el("div",{"class":"tw"}),a=el("a",{target:"_blank",rel:"noopener"}),img=el("img",{alt:"Attached picture"});
+    const w=el("div",{"class":"tw"}),a=el("a",{target:"_blank",rel:"noopener"}),img=el("img",{alt:"Liitetty kuva"});
     a.appendChild(img);w.appendChild(a);
     idbGet(id).then(b=>{if(!b)return;const u=URL.createObjectURL(b);iurls.push(u);img.src=u;a.href=u}).catch(()=>{});
-    if(onRemove){const r=btn("\u00D7","rm",()=>onRemove(id));r.setAttribute("aria-label","Remove picture");w.appendChild(r)}
+    if(onRemove){const r=btn("\u00D7","rm",()=>onRemove(id));r.setAttribute("aria-label","Poista kuva");w.appendChild(r)}
     row.appendChild(w);
   });
   return row;
@@ -592,7 +626,7 @@ function openSketch(sk0,onDone){
   drawPal();
   const pos=ev=>[Math.max(0,Math.min(SK,Math.round((ev.clientX-rect.left)/rect.width*SK))),Math.max(0,Math.min(SK,Math.round((ev.clientY-rect.top)/rect.height*SK)))];
   svg.onpointerdown=e=>{
-    if(pts>=SKMAX){msg.textContent="The sketch is full. Undo something to keep drawing.";return}
+    if(pts>=SKMAX){msg.textContent="Luonnos on täynnä. Kumoa jotain jatkaaksesi piirtämistä.";return}
     e.preventDefault();rect=svg.getBoundingClientRect();
     try{svg.setPointerCapture(e.pointerId)}catch(x){}
     const a=pos(e);cur={n:a,c:skPen,p:skStroke(skPath(a.join(" ")),skPen)};svg.appendChild(cur.p);
@@ -606,12 +640,12 @@ function openSketch(sk0,onDone){
   const endStroke=()=>{if(!cur)return;strokes.push(cur.n.join(" "));cols.push(cur.c);paths.push(cur.p);pts+=cur.n.length/2;cur=null};
   svg.onpointerup=endStroke;svg.onpointercancel=endStroke;
   const tools=el("div",{"class":"srow"});
-  tools.appendChild(btn("Undo","sm",()=>{if(!strokes.length)return;strokes.pop();cols.pop();paths.pop().remove();pts=count();msg.textContent=""}));
-  tools.appendChild(btn("Clear","sm",()=>{strokes.length=0;cols.length=0;paths.splice(0).forEach(p=>p.remove());pts=0;msg.textContent=""}));
+  tools.appendChild(btn("Kumoa","sm",()=>{if(!strokes.length)return;strokes.pop();cols.pop();paths.pop().remove();pts=count();msg.textContent=""}));
+  tools.appendChild(btn("Tyhjennä","sm",()=>{strokes.length=0;cols.length=0;paths.splice(0).forEach(p=>p.remove());pts=0;msg.textContent=""}));
   const bt=el("div",{"class":"dbtns"});
-  bt.appendChild(btn("Done","dok",()=>{d.close();onDone(strokes.length?{s:strokes.slice(),c:cols.slice()}:null)}));
-  bt.appendChild(btn("Cancel","",()=>d.close()));
-  box.append(el("h2",{},"Sketch"),svg,pal,tools,msg,bt);
+  bt.appendChild(btn("Valmis","dok",()=>{d.close();onDone(strokes.length?{s:strokes.slice(),c:cols.slice()}:null)}));
+  bt.appendChild(btn("Peruuta","",()=>d.close()));
+  box.append(el("h2",{},"Luonnos"),svg,pal,tools,msg,bt);
   d.onclick=null;
   d.showModal();
 }
@@ -627,17 +661,17 @@ function openIdea(it,editing){
     if(sl.length){const row=el("div",{"class":"skviews"});sl.forEach(s=>{const sv=skSvg(s,"skview");sv.onclick=()=>sv.classList.toggle("big");row.appendChild(sv)});box.appendChild(row)}
     if(links.length){const lk=el("div",{"class":"ilinks"});links.forEach(l=>lk.appendChild(el("a",{href:l,target:"_blank",rel:"noopener noreferrer"},l.replace(/^https?:\/\//i,""))));box.appendChild(lk)}
     if(imgs.length)box.appendChild(thumbs(imgs));
-    if(!note&&!links.length&&!imgs.length&&!sl.length)box.appendChild(el("p",{"class":"note"},"No details yet. Tap Edit to add a note, links or pictures."));
+    if(!note&&!links.length&&!imgs.length&&!sl.length)box.appendChild(el("p",{"class":"note"},"Ei vielä tietoja. Lisää muistiinpano, linkkejä tai kuvia Muokkaa-painikkeella."));
     const bt=el("div",{"class":"dbtns"});
-    bt.appendChild(btn("Edit","dok",()=>openIdea(it,true)));
-    bt.appendChild(btn("Close","",()=>d.close()));
+    bt.appendChild(btn("Muokkaa","dok",()=>openIdea(it,true)));
+    bt.appendChild(btn("Sulje","",()=>d.close()));
     box.appendChild(bt);
   }else{
     d.onclick=null;
     const imgs=(it.images||[]).slice(),added=[],removed=[];
-    const title=el("input",{type:"text","aria-label":"Title",autocapitalize:"sentences"});title.value=it.text;
+    const title=el("input",{type:"text","aria-label":"Otsikko",autocapitalize:"sentences"});title.value=it.text;
     const note=el("textarea",{rows:"4",autocapitalize:"sentences","aria-label":"Details"});note.value=it.note||"";
-    const links=el("textarea",{rows:"3",placeholder:"One link per line",autocapitalize:"none","aria-label":"Links"});links.value=(it.links||[]).join("\n");
+    const links=el("textarea",{rows:"3",placeholder:"Yksi linkki riville",autocapitalize:"none","aria-label":"Linkit"});links.value=(it.links||[]).join("\n");
     const skl=sks(it).slice();
     const sbox=el("div");
     // each sketch has its own Edit and Remove; + Draw adds another, up to MAXSK
@@ -646,11 +680,11 @@ function openIdea(it,editing){
       skl.forEach((s,k)=>{
         const w=el("div",{"class":"skitem"});w.appendChild(skSvg(s,"skprev"));
         const row=el("div",{"class":"srow"});
-        row.appendChild(btn("Edit","sm",()=>openSketch(s,r=>{if(r&&r.s&&r.s.length)skl[k]=r;else skl.splice(k,1);drawSk()})));
-        row.appendChild(btn("Remove","sm",()=>{skl.splice(k,1);drawSk()}));
+        row.appendChild(btn("Muokkaa","sm",()=>openSketch(s,r=>{if(r&&r.s&&r.s.length)skl[k]=r;else skl.splice(k,1);drawSk()})));
+        row.appendChild(btn("Poista","sm",()=>{skl.splice(k,1);drawSk()}));
         w.appendChild(row);sbox.appendChild(w);
       });
-      const nb=btn(skl.length?"+ Draw another sketch":"+ Draw a sketch","sm",()=>openSketch(null,r=>{if(r&&r.s&&r.s.length)skl.push(r);drawSk()}));
+      const nb=btn(skl.length?"+ Piirrä toinen luonnos":"+ Piirrä luonnos","sm",()=>openSketch(null,r=>{if(r&&r.s&&r.s.length)skl.push(r);drawSk()}));
       nb.disabled=skl.length>=MAXSK;const nr=el("div",{"class":"srow"});nr.appendChild(nb);sbox.appendChild(nr);
     };
     drawSk();
@@ -659,22 +693,22 @@ function openIdea(it,editing){
     const file=el("input",{type:"file",accept:"image/*",multiple:"multiple"});file.hidden=true;
     file.onchange=()=>{
       const fs=Array.from(file.files).slice(0,Math.max(0,MAXIMG-imgs.length));
-      msg.textContent=fs.length?"":"Picture limit reached ("+MAXIMG+" per idea).";
+      msg.textContent=fs.length?"":"Kuvaraja täynnä ("+MAXIMG+" ideaa kohden).";
       fs.reduce((p,f)=>p.then(()=>makeThumb(f).then(b=>{const id=uid();return idbPut(id,b).then(()=>{added.push(id);imgs.push(id);draw()})})),Promise.resolve())
-        .catch(()=>{msg.textContent="Could not add that picture."});
+        .catch(()=>{msg.textContent="Kuvaa ei voitu lisätä."});
       file.value="";
     };
     draw();
     const lab=t=>el("label",{},t);
-    box.append(lab("Title"),title,lab("Details"),note,lab("Links"),links,lab("Sketch"),sbox,lab("Pictures (small thumbnails)"),tbox,btn("+ Add pictures","sm",()=>file.click()),file,msg);
+    box.append(lab("Otsikko"),title,lab("Tiedot"),note,lab("Linkit"),links,lab("Luonnos"),sbox,lab("Kuvat (pienet esikatselukuvat)"),tbox,btn("+ Lisää kuvia","sm",()=>file.click()),file,msg);
     const bt=el("div",{"class":"dbtns"});
-    bt.appendChild(btn("Save","dok",()=>{
+    bt.appendChild(btn("Tallenna","dok",()=>{
       it.text=cap(title.value.trim())||it.text;it.note=note.value.trim();
       it.links=links.value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/^https?:\/\//i.test(l)?l:"https://"+l);
       it.images=imgs;delete it.sketch;if(skl.length)it.sketches=skl;else delete it.sketches;removed.forEach(id=>idbDel(id).catch(()=>{}));
       save();render();openIdea(it,false);
     }));
-    bt.appendChild(btn("Cancel","",()=>{added.forEach(id=>idbDel(id).catch(()=>{}));openIdea(it,false)}));
+    bt.appendChild(btn("Peruuta","",()=>{added.forEach(id=>idbDel(id).catch(()=>{}));openIdea(it,false)}));
     box.appendChild(bt);
   }
   if(!d.open)d.showModal();
@@ -694,14 +728,14 @@ async function exportJson(){
 }
 function exportCsv(){
   const rows=[["section","list","indent","status","text","note","links"]];
-  [["Food",state.lists],["To do",state.tlists],["Logistics",state.llists],["Ideas",state.ilists]].forEach(a=>a[1].forEach(l=>{
+  [["Ruoka",state.lists],["Todo",state.tlists],["Logistiikka",state.llists],["Ideat",state.ilists]].forEach(a=>a[1].forEach(l=>{
     if(!l.items.length)rows.push([a[0],l.name,"","","","",""]);
     l.items.forEach(i=>rows.push([a[0],l.name,i.indent,i.done?"ticked":"",i.text,i.note||"",(i.links||[]).join(" ")]));
   }));
-  state.meals.forEach(m=>m.ingredients.forEach(t=>rows.push(["Meal",m.name,0,"",t,"",""])));
-  state.stock.forEach(t=>rows.push(["Ingredients","",0,"",t,"",""]));
-  state.places.forEach(p=>p.items.forEach(t=>rows.push(["Place",p.name,0,"",t,"",""])));
-  state.recipes.forEach(r=>rows.push(["Recipe",r.name,0,"",r.ingredients,r.method,""]));
+  state.meals.forEach(m=>m.ingredients.forEach(t=>rows.push(["Ateria",m.name,0,"",t,"",""])));
+  state.stock.forEach(t=>rows.push(["Ainesosat","",0,"",t,"",""]));
+  state.places.forEach(p=>p.items.forEach(t=>rows.push(["Paikka",p.name,0,"",t,"",""])));
+  state.recipes.forEach(r=>rows.push(["Resepti",r.name,0,"",r.ingredients,r.method,""]));
   const nm=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:"?"};
   state.moves.forEach(m=>rows.push(["Transfer",nm(m.from)+" -> "+nm(m.to),m.indent,m.done?"moved":"planned",m.text,"",""]));
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
@@ -746,16 +780,17 @@ async function exportAll(){
   const files=[],used={};
   const fname=s=>{s=String(s||"untitled").replace(/[\\\/:*?"<>|\x00-\x1F]+/g," ").replace(/\s+/g," ").trim().slice(0,60)||"untitled";return s};
   const add=(path,data)=>{let p=path,k=2;while(used[p.toLowerCase()]){p=path.replace(/(\.[^.\/]+)$/," ("+k+++")$1")}used[p.toLowerCase()]=1;files.push([p,data])};
-  const readme=["Food & Logistics - everything, exported "+new Date().toLocaleString("fi-FI"),"",
-    "backup.json      The whole app. Settings > Import backup reads it back in.",
-    "food/            Grocery lists (CSV for spreadsheets, Markdown checklists for note apps), meals, ingredients with product info and nutrition, places and transfers.",
-    "logistics/       Logistics lists, CSV and Markdown.",
-    "ideas/           Idea lists, CSV and Markdown; pictures are in ideas/images.",
-    "recipes/         All recipes in one Markdown file and in a CSV.",
-    "data/            Each form as an Excel file (.xlsx) and as CSV.",
-    "planner/         Schedules as CSV, as a calendar file (.ics) for Google Calendar, Outlook or Apple Calendar, and as a printable PDF chart.",
-    "                 Floor plans as SVG (1:100 when printed at 100 %), DXF for CAD programs (in metres) and an A4/A3 PDF to scale.",
-    "","CSV files use commas and UTF-8. If Excel shows everything in one column, open the file from Data > From Text/CSV."];
+  const readme=["Food & Logistics - kaikki tiedot, viety "+new Date().toLocaleString("fi-FI"),"",
+    "backup.json      Koko sovellus. Asetukset > Tuo varmuuskopio lukee sen takaisin.",
+    "food/            Ostoslistat (CSV taulukko-ohjelmille, Markdown-tarkistuslistat muistiinpanosovelluksille), ateriat, ainesosat tuotetietoineen ja ravintoarvoineen, paikat ja siirrot.",
+    "todo/            Tehtävälistat, CSV ja Markdown.",
+    "logistics/       Logistiikkalistat, CSV ja Markdown.",
+    "ideas/           Idealistat, CSV ja Markdown; kuvat ovat kansiossa ideas/images.",
+    "recipes/         Kaikki reseptit yhtenä Markdown-tiedostona ja CSV:nä.",
+    "data/            Jokainen lomake Excel-tiedostona (.xlsx) ja CSV:nä.",
+    "planner/         Aikataulut CSV:nä, kalenteritiedostona (.ics) Google-kalenteriin, Outlookiin tai Applen kalenteriin sekä tulostettavana PDF-kaaviona.",
+    "                 Pohjapiirrokset SVG:nä (1:100 tulostettuna 100 %:n koossa), DXF:nä CAD-ohjelmille (metreinä) ja mittakaavassa A4/A3-PDF:nä.",
+    "","CSV-tiedostoissa on pilkkuerotin ja UTF-8. Jos Excel näyttää kaiken yhdessä sarakkeessa, avaa tiedosto valikosta Tiedot > Tekstistä/CSV:stä."];
   // lists: one CSV per section plus one Markdown checklist per list
   const imgs=[];
   for(const [dir,key,food] of [["food","lists",true],["todo","tlists",false],["logistics","llists",false],["ideas","ilists",false]]){
@@ -822,8 +857,8 @@ function importJson(f){
   if(!file)return;
   file.text().then(txt=>{
     let d=null;try{d=JSON.parse(txt)}catch(e){}
-    if(!d||d.app!=="food-logistics"||!d.state||!Array.isArray(d.state.lists))return askYes("That file is not a Food & Logistics backup.",()=>{});
-    askYes("Replace everything on this device with this backup?",async()=>{
+    if(!d||d.app!=="food-logistics"||!d.state||!Array.isArray(d.state.lists))return askYes("Tiedosto ei ole Food & Logistics -varmuuskopio.",()=>{});
+    askYes("Korvataanko kaikki tämän laitteen tiedot tällä varmuuskopiolla?",async()=>{
       try{for(const id in (d.images||{})){const b=await (await fetch(d.images[id])).blob();await idbPut(id,b)}}catch(e){}
       try{localStorage.setItem(KEY,JSON.stringify(d.state))}catch(e){}
       location.reload();
@@ -852,44 +887,44 @@ function renderPlanTabs(){
     b.onclick=()=>{state.pactive=p.id;ui.moreFor=null;ui.planEdit=null;save();render()};
     tabs.appendChild(b);
   });
-  tabs.appendChild(btn("+ New plan","tab new",()=>askText("Name of the new plan:","",name=>{
+  tabs.appendChild(btn("+ Uusi suunnitelma","tab new",()=>askText("Uuden suunnitelman nimi:","",name=>{
     const p={id:uid(),name:name,items:[]};state.plists.push(p);state.pactive=p.id;save();render();
   })));
   if(cur)tabArrows(tabs,state.plists,cur.id,sl);
 }
 function renderPlan(main){
   const p=pcurrent();
-  if(!p){main.appendChild(el("div",{"class":"empty"},"No plans yet. Tap + New plan to make a schedule or a floor plan."));return}
+  if(!p){main.appendChild(el("div",{"class":"empty"},"Ei vielä suunnitelmia. Tee aikataulu tai pohjapiirros painikkeella + Uusi suunnitelma."));return}
   state.pactive=p.id;
   const bar=el("div",{"class":"bar"});
   // plans open for viewing; Edit (same spot as in forms) turns on changes, so a stray tap changes nothing
   const edit=!p.x||ui.planEdit===p.id;
-  if(p.x)bar.appendChild(edit?btn("Done","eb on",()=>{ui.planEdit=null;ui.moreFor=null;render()}):btn("Edit","eb",()=>{ui.planEdit=p.id;ui.moreFor=null;render()}));
+  if(p.x)bar.appendChild(edit?btn("Valmis","eb on",()=>{ui.planEdit=null;ui.moreFor=null;render()}):btn("Muokkaa","eb",()=>{ui.planEdit=p.id;ui.moreFor=null;render()}));
   if(p.x&&p.x.kind==="floor"){
     const fl=pfloors(p),cf=curFloor(p);
     if(fl.length>1){
-      const sel=el("select",{"class":"fsel","aria-label":"Floor"});
+      const sel=el("select",{"class":"fsel","aria-label":"Kerros"});
       fl.forEach(f=>{const o=el("option",{value:f.id},f.name);if(f.id===cf)o.selected=true;sel.appendChild(o)});
       sel.onchange=()=>{ui.floor[p.id]=sel.value;render()};bar.appendChild(sel);
     }
-    if(edit)bar.appendChild(btn("+ Floor","fadd",()=>askText("Name of the new floor:","Floor "+(fl.length+1),n=>{
-      if(!Array.isArray(p.x.floors)||!p.x.floors.length)p.x.floors=[{id:uid(),name:"Floor 1"}];
+    if(edit)bar.appendChild(btn("+ Kerros","fadd",()=>askText("Uuden kerroksen nimi:","Kerros "+(fl.length+1),n=>{
+      if(!Array.isArray(p.x.floors)||!p.x.floors.length)p.x.floors=[{id:uid(),name:"Kerros 1"}];
       const f={id:uid(),name:n};p.x.floors.push(f);ui.floor[p.id]=f.id;save();render();
     })));
   }
-  const sum=el("span",{},!p.x?"New plan":p.x.kind==="schedule"?schedSummary(p):pfloors(p).length>1?"":"Floor plan");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
+  const sum=el("span",{},!p.x?"Uusi suunnitelma":p.x.kind==="schedule"?schedSummary(p):pfloors(p).length>1?"":"Pohjapiirros");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
   const acts=el("div");
   if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(floorView(p,curFloor(p))):schedPdf(p)));
   if(edit){
-  acts.appendChild(btn("Rename","",()=>askText("New name:",p.name,n=>{p.name=n;save();render()})));
-  const delPlan=btn("Delete plan","del",()=>askYes("Delete the plan \""+p.name+"\"?",()=>{
+  acts.appendChild(btn("Nimeä","",()=>askText("Uusi nimi:",p.name,n=>{p.name=n;save();render()})));
+  const delPlan=btn("Poista suunnitelma","del",()=>askYes("Poistetaanko suunnitelma \""+p.name+"\"?",()=>{
     state.plists=state.plists.filter(x=>x.id!==p.id);state.pactive=state.plists.length?state.plists[0].id:null;ui.moreFor=null;ui.planEdit=null;save();render();
   }));
   let extra=delPlan;
   if(p.x&&p.x.kind==="floor"&&pfloors(p).length>1){
     const fid=curFloor(p),f=pfloors(p).find(x=>x.id===fid);extra=el("span");
-    extra.append(btn("Rename floor","",()=>askText("New name of the floor:",f.name,n=>{f.name=n;save();render()})),
-      btn("Delete floor","del",()=>askYes("Delete the floor \""+f.name+"\" and everything drawn on it?",()=>{
+    extra.append(btn("Nimeä kerros","",()=>askText("Kerroksen uusi nimi:",f.name,n=>{f.name=n;save();render()})),
+      btn("Poista kerros","del",()=>askYes("Poistetaanko kerros \""+f.name+"\" ja kaikki siihen piirretty?",()=>{
         p.items=p.items.filter(it=>!onFloor(p,it,fid));p.x.floors=p.x.floors.filter(x=>x.id!==fid);
         if(p.x.floors.length===1){p.items.forEach(it=>{delete it.f});delete p.x.floors}
         ui.moreFor=null;save();render();
@@ -899,12 +934,12 @@ function renderPlan(main){
   }
   bar.appendChild(acts);main.appendChild(bar);
   if(!p.x){
-    main.appendChild(el("div",{"class":"note"},"What kind of plan is this?"));
+    main.appendChild(el("div",{"class":"note"},"Millainen suunnitelma tämä on?"));
     const g=el("div",{"class":"pkind"});
-    const a=btn("","",()=>{ui.planEdit=p.id;p.x={kind:"schedule",unit:"w",start:mondayISO(new Date())};p.items=[{id:uid(),text:"Phase 1",d:[]}];save();render()});
-    a.append(el("b",{},"Schedule"),el("span",{},"A timeline of the project's phases. Tap weeks or days to mark how long each phase lasts."));
+    const a=btn("","",()=>{ui.planEdit=p.id;p.x={kind:"schedule",unit:"w",start:mondayISO(new Date())};p.items=[{id:uid(),text:"Vaihe 1",d:[]}];save();render()});
+    a.append(el("b",{},"Aikataulu"),el("span",{},"Projektin vaiheiden aikajana. Merkitse viikkoja tai päiviä napauttamalla, kuinka kauan kukin vaihe kestää."));
     const b=btn("","",()=>{ui.planEdit=p.id;p.x={kind:"floor"};p.items=[];save();render()});
-    b.append(el("b",{},"Other plan"),el("span",{},"A simple floor plan with walls, doors, windows and room names."));
+    b.append(el("b",{},"Pohjapiirros"),el("span",{},"Yksinkertainen pohjapiirros: seinät, ovet, ikkunat ja huoneiden nimet."));
     g.append(a,b);main.appendChild(g);return;
   }
   if(p.x.kind==="schedule")renderSchedule(main,p,edit);else renderFloor(main,p,edit);
@@ -921,7 +956,7 @@ const dnum=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e
 const ddate=n=>{const u=new Date(n*864e5);return new Date(u.getUTCFullYear(),u.getUTCMonth(),u.getUTCDate())};
 function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)}
 const fmtD=d=>d.getDate()+"."+(d.getMonth()+1)+".";
-const UNITS=[["d","Days"],["w","Weeks"],["m","Months"],["y","Years"]],UCOLS={d:21,w:12,m:12,y:5};
+const UNITS=[["d","Päivät"],["w","Viikot"],["m","Kuukaudet"],["y","Vuodet"]],UCOLS={d:21,w:12,m:12,y:5};
 // the first day of the day/week/month/year that contains date d
 function unitStart(u,d){d=new Date(d.getFullYear(),d.getMonth(),d.getDate());if(u==="w")d.setDate(d.getDate()-((d.getDay()+6)%7));else if(u==="m")d.setDate(1);else if(u==="y"){d.setMonth(0);d.setDate(1)}return d}
 function colRange(x,i){ // [first day number, last day number] of column i
@@ -948,13 +983,13 @@ function schedUpgrade(p){
 function schedSpan(p){let lo=Infinity,hi=-Infinity;p.items.forEach(r=>(r.d||[]).forEach(([a,b])=>{lo=Math.min(lo,a);hi=Math.max(hi,b)}));return hi<lo?null:[lo,hi]}
 const fmtN=v=>(Math.round(v*10)/10).toString().replace(".",",");
 function durText(days,u){
-  if(u==="d")return days+(days===1?" day":" days");
-  if(u==="w")return fmtN(days/7)+(days===7?" week":" weeks");
-  if(u==="m")return fmtN(days/30.44)+" months";
-  return fmtN(days/365.25)+" years";
+  if(u==="d")return days+(days===1?" päivä":" päivää");
+  if(u==="w")return fmtN(days/7)+(days===7?" viikko":" viikkoa");
+  if(u==="m")return fmtN(days/30.44)+" kk";
+  return fmtN(days/365.25)+" v";
 }
 function schedSummary(p){
-  schedUpgrade(p);const s=schedSpan(p);if(!s)return "No markers yet";
+  schedUpgrade(p);const s=schedSpan(p);if(!s)return "Ei vielä merkintöjä";
   return durText(s[1]-s[0]+1,p.x.unit)+" \u00B7 "+fmtD(ddate(s[0]))+" \u2013 "+fmtD(ddate(s[1]))+ddate(s[1]).getFullYear();
 }
 function renderSchedule(main,p,edit){
@@ -963,10 +998,10 @@ function renderSchedule(main,p,edit){
   let n=UCOLS[u]+(x.more||0);
   if(span){while(colRange(x,n-1)[1]<span[1]+1&&n<400)n++}
   const ctl=el("div",{"class":"pctl"});
-  const sd=el("input",{type:"date","aria-label":"Start date"});sd.value=x.start;
+  const sd=el("input",{type:"date","aria-label":"Alkupäivä"});sd.value=x.start;
   sd.onchange=()=>{if(!sd.value)return;x.start=isoD(unitStart(u,parseD(sd.value)));save();render()};
-  const lab=el("label",{},"From ");lab.appendChild(sd);ctl.appendChild(lab);
-  const seg=el("div",{"class":"useg",role:"group","aria-label":"Show as"});
+  const lab=el("label",{},"Alkaen ");lab.appendChild(sd);ctl.appendChild(lab);
+  const seg=el("div",{"class":"useg",role:"group","aria-label":"Näytä"});
   UNITS.forEach(([k,t])=>{
     const b=btn(t,"",()=>{
       if(u===k)return;
@@ -977,43 +1012,43 @@ function renderSchedule(main,p,edit){
     b.setAttribute("aria-pressed",String(u===k));seg.appendChild(b);
   });
   ctl.appendChild(seg);main.appendChild(ctl);
-  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const MON=["Tam","Hel","Maa","Huh","Tou","Kes","Hei","Elo","Syy","Lok","Mar","Jou"];
   const wrap=el("div",{"class":"gwrap"}),tb=el("table",{"class":"gantt"}),hr=el("tr"),cols=[];
   // corner cell split by a diagonal: what the columns are (top right) and what the rows are (bottom left)
-  const corner=el("th",{"class":"gname gcorner"});corner.append(el("span",{"class":"gu"},{d:"Day",w:"Week",m:"Month",y:"Year"}[u]),el("span",{"class":"gp"},"Phase"));hr.appendChild(corner);
+  const corner=el("th",{"class":"gname gcorner"});corner.append(el("span",{"class":"gu"},{d:"Päivä",w:"Viikko",m:"Kuukausi",y:"Vuosi"}[u]),el("span",{"class":"gp"},"Vaihe"));hr.appendChild(corner);
   for(let i=0;i<n;i++){
     const c=colRange(x,i),d=ddate(c[0]),th=el("th");cols.push(c);
-    if(u==="d"){th.append(el("b",{},["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]),el("small",{},fmtD(d)));if(d.getDay()%6===0)th.className="we"}
+    if(u==="d"){th.append(el("b",{},["Su","Ma","Ti","Ke","To","Pe","La"][d.getDay()]),el("small",{},fmtD(d)));if(d.getDay()%6===0)th.className="we"}
     else if(u==="w")th.append(el("b",{},String(isoWeek(d))),el("small",{},fmtD(d)));
     else if(u==="m")th.append(el("b",{},MON[d.getMonth()]),el("small",{},(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(2)));
     else th.append(el("b",{},String(d.getFullYear())));
     hr.appendChild(th);
   }
   const mth=el("th",{"class":"gmore"}),mb=btn("+4","gplus",()=>{x.more=(x.more||0)+4;save();render()});
-  mb.setAttribute("aria-label","Show 4 more");mth.appendChild(mb);hr.appendChild(mth);tb.appendChild(hr);
-  const unitName={d:"day",w:"week",m:"month",y:"year"}[u];
+  mb.setAttribute("aria-label","Näytä 4 lisää");mth.appendChild(mb);hr.appendChild(mth);tb.appendChild(hr);
+  const unitName={d:"päivä",w:"viikko",m:"kuukausi",y:"vuosi"}[u];
   p.items.forEach((r,ri)=>{
     const tr=el("tr"),nm=el("th",{"class":"gname"});
-    const t=btn(r.text,"gn",()=>askText("Name of this phase:",r.text,v=>{r.text=v;save();render()}));t.disabled=!edit;
-    const days=rowDays(r);if(days)t.appendChild(el("small",{}," "+durText(days,u).replace(" weeks"," wk").replace(" week"," wk").replace(" months"," mo").replace(" years"," yr")));
+    const t=btn(r.text,"gn",()=>askText("Vaiheen nimi:",r.text,v=>{r.text=v;save();render()}));t.disabled=!edit;
+    const days=rowDays(r);if(days)t.appendChild(el("small",{}," "+durText(days,u).replace(" viikkoa"," vk").replace(" viikko"," vk").replace(" päivää"," pv").replace(" päivä"," pv")));
     nm.appendChild(t);tr.appendChild(nm);
     // how full each column is: 2 = every day marked, 1 = some days, 0 = none
     const lvl=cols.map(([a,b])=>{const c=covered(r.d,a,b);return c===0?0:c===b-a+1?2:1});
     cols.forEach(([a,b],i)=>{
       const L=lvl[i],cls="gc"+(L?(L===2?" on":" part")+(lvl[i-1]?" l":"")+(lvl[i+1]?" r":""):"");
       const td=el("td"),c=btn("",cls,()=>{r.d=L===2?subR(r.d,a,b):addR(r.d,a,b);save();render()});
-      c.setAttribute("aria-label",r.text+", "+unitName+" "+(i+1)+(L===2?", marked":L?", partly marked":""));c.setAttribute("aria-pressed",String(L===2));
+      c.setAttribute("aria-label",r.text+", "+unitName+" "+(i+1)+(L===2?", merkitty":L?", osittain merkitty":""));c.setAttribute("aria-pressed",String(L===2));
       c.disabled=!edit;td.appendChild(c);tr.appendChild(td);
     });
-    const xt=el("td",{"class":"gmore"}),del=btn("\u00D7","x",()=>{const go=()=>{p.items.splice(ri,1);save();render()};if(days)askYes("Delete the phase \""+r.text+"\"?",go);else go()});
-    del.setAttribute("aria-label","Delete "+r.text);if(edit)xt.appendChild(del);tr.appendChild(xt);
+    const xt=el("td",{"class":"gmore"}),del=btn("\u00D7","x",()=>{const go=()=>{p.items.splice(ri,1);save();render()};if(days)askYes("Poistetaanko vaihe \""+r.text+"\"?",go);else go()});
+    del.setAttribute("aria-label","Poista "+r.text);if(edit)xt.appendChild(del);tr.appendChild(xt);
     tb.appendChild(tr);
   });
   wrap.appendChild(tb);main.appendChild(wrap);
   const k="gs-"+p.id+u;wrap.scrollLeft=ui[k]||0;wrap.onscroll=()=>{ui[k]=wrap.scrollLeft};
-  if(!edit){main.appendChild(el("div",{"class":"note"},"Switch between days, weeks, months and years to zoom; a lighter square is only partly marked. Tap Edit to change the schedule."));return}
-  main.appendChild(btn("+ Add a phase","btn",()=>askText("Name of the new phase:","Phase "+(p.items.length+1),v=>{p.items.push({id:uid(),text:v,d:[]});save();render()})));
-  main.appendChild(el("div",{"class":"note"},"Tap a square to mark that "+unitName+" for the phase, and again to clear it. Switching between days, weeks, months and years keeps your markers; a lighter square is only partly marked. Tap a phase's name to rename it."));
+  if(!edit){main.appendChild(el("div",{"class":"note"},"Vaihda päivien, viikkojen, kuukausien ja vuosien välillä zoomataksesi; vaaleampi ruutu on vain osittain merkitty. Muuta aikataulua Muokkaa-painikkeella."));return}
+  main.appendChild(btn("+ Lisää vaihe","btn",()=>askText("Uuden vaiheen nimi:","Vaihe "+(p.items.length+1),v=>{p.items.push({id:uid(),text:v,d:[]});save();render()})));
+  main.appendChild(el("div",{"class":"note"},"Merkitse "+{d:"päivä",w:"viikko",m:"kuukausi",y:"vuosi"}[u]+" vaiheelle napauttamalla ruutua, ja poista merkintä napauttamalla uudelleen. Merkinnät säilyvät, kun vaihdat päivien, viikkojen, kuukausien ja vuosien välillä; vaaleampi ruutu on vain osittain merkitty. Nimeä vaihe uudelleen napauttamalla sen nimeä."));
 }
 
 // ---- floor plan: items {id, t:"w" wall | "d" door | "n" window, a:[x,y], b:[x,y]} in decimetres (10 = 1 m)
@@ -1021,7 +1056,7 @@ const SVGNS="http://www.w3.org/2000/svg";
 const sv=(t,a)=>{const n=document.createElementNS(SVGNS,t);for(const k in a)n.setAttribute(k,a[k]);return n};
 const fdist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return [Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy),t]};
 // floors: p.x.floors=[{id,name}] (none = one floor). it.f = the floor an item is on; none = the first floor.
-const pfloors=p=>p.x&&Array.isArray(p.x.floors)&&p.x.floors.length?p.x.floors:[{id:"",name:"Floor 1"}];
+const pfloors=p=>p.x&&Array.isArray(p.x.floors)&&p.x.floors.length?p.x.floors:[{id:"",name:"Kerros 1"}];
 const onFloor=(p,it,fid)=>(it.f||pfloors(p)[0].id)===fid;
 function curFloor(p){const fl=pfloors(p),u=(ui.floor=ui.floor||{});if(!fl.some(f=>f.id===u[p.id]))u[p.id]=fl[0].id;return u[p.id]}
 // one floor as a plan of its own, for the PDF and exports
@@ -1034,16 +1069,16 @@ function renderFloor(main,p,edit){
   const undo=(ui.fundo=ui.fundo||{})[p.id]=(ui.fundo[p.id]||[]);
   const keep=()=>{undo.push(JSON.stringify(p.items));if(undo.length>40)undo.shift()};
   const tb=el("div",{"class":"ftools"});
-  if(edit)[["w","Wall"],["d","Door"],["n","Window"],["r","Room"],["e","Erase"],["m","Move"]].forEach(([k,t])=>{
+  if(edit)[["w","Seinä"],["d","Ovi"],["n","Ikkuna"],["r","Huone"],["e","Pyyhi"],["m","Siirrä"]].forEach(([k,t])=>{
     const b=btn(t,"",()=>{ui.ftool=k;render()});b.setAttribute("aria-pressed",String(tool===k));tb.appendChild(b);
   });
   const zoom=f=>{const cx=v.x+v.w/2,cy=v.y+v.w*H/2;v.w=Math.max(30,Math.min(800,v.w*f));v.x=cx-v.w/2;v.y=cy-v.w*H/2;draw()};
-  const zo=btn("−","z",()=>zoom(1/0.75)),zi=btn("+","z",()=>zoom(0.75));zo.setAttribute("aria-label","Zoom out");zi.setAttribute("aria-label","Zoom in");
-  const un=btn("Undo","",()=>{if(undo.length){p.items=JSON.parse(undo.pop());save();render()}});un.disabled=!undo.length;
+  const zo=btn("−","z",()=>zoom(1/0.75)),zi=btn("+","z",()=>zoom(0.75));zo.setAttribute("aria-label","Loitonna");zi.setAttribute("aria-label","Lähennä");
+  const un=btn("Kumoa","",()=>{if(undo.length){p.items=JSON.parse(undo.pop());save();render()}});un.disabled=!undo.length;
   tb.append(zo,zi);if(edit)tb.appendChild(un);main.appendChild(tb);
-  const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Floor plan of "+p.name});
+  const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Pohjapiirros: "+p.name});
   main.appendChild(svg);
-  main.appendChild(el("div",{"class":"note"},{w:"Drag to draw a wall. Ends snap to other walls and to straight lines.",d:"Drag along a wall to place a door.",n:"Drag along a wall to place a window.",e:"Tap a wall, door or window to remove it.",r:"Tap where a room's name should go. Tap a name to rename it, drag it to move it.",m:edit?"Drag to move around the plan.":"Drag to move around, pinch to zoom. Tap Edit to change the plan."}[tool]+" One square is 1 m."));
+  main.appendChild(el("div",{"class":"note"},{w:"Piirrä seinä raahaamalla. Päät tarttuvat muihin seiniin ja suoriin linjoihin.",d:"Lisää ovi raahaamalla seinää pitkin.",n:"Lisää ikkuna raahaamalla seinää pitkin.",e:"Poista seinä, ovi tai ikkuna napauttamalla sitä.",r:"Napauta kohtaa, johon huoneen nimi tulee. Nimeä uudelleen napauttamalla nimeä, siirrä raahaamalla.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirrosta Muokkaa-painikkeella."}[tool]+" Yksi ruutu on 1 m."));
   const walls=()=>FI().filter(i=>i.t==="w");
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
@@ -1162,8 +1197,8 @@ function renderFloor(main,p,edit){
     if("room" in d){
       if(d.moved){save();render();return}
       if(e.type==="pointercancel")return;
-      if(d.room)askText("Name of the room:",d.room.text||"",v=>{keep();d.room.text=v;save();render()});
-      else askText("Name of the room (for example Kitchen):","",v=>{keep();p.items.push(tag({id:uid(),t:"r",a:[Math.round(d.q0[0]),Math.round(d.q0[1])],text:v}));save();render()});
+      if(d.room)askText("Huoneen nimi:",d.room.text||"",v=>{keep();d.room.text=v;save();render()});
+      else askText("Huoneen nimi (esimerkiksi Keittiö):","",v=>{keep();p.items.push(tag({id:uid(),t:"r",a:[Math.round(d.q0[0]),Math.round(d.q0[1])],text:v}));save();render()});
       return;
     }
     if(d.m)return;
@@ -1197,25 +1232,25 @@ function floorFit(p,paper,D){
 }
 function openFloorPdf(p,chosen){
   const d=$("idlg"),box=$("ibox");box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
-  if(!floorBox(p)){box.append(el("h2",{},"PDF"),el("p",{"class":"note"},"Draw something first."),btn("Close","btn",()=>d.close()));if(!d.open)d.showModal();return}
+  if(!floorBox(p)){box.append(el("h2",{},"PDF"),el("p",{"class":"note"},"Piirrä ensin jotain."),btn("Sulje","btn",()=>d.close()));if(!d.open)d.showModal();return}
   const o=ui.fpdf=ui.fpdf||{paper:"A4",D:null};
   // when opening, pick the largest scale that fits; after that, keep what you choose and say if it doesn't fit
   if(!chosen&&(!o.D||!floorFit(p,o.paper,o.D)))o.D=SCALES.find(D=>floorFit(p,o.paper,D))||100;
-  box.appendChild(el("h2",{},"PDF of "+p.name));
+  box.appendChild(el("h2",{},"PDF: "+p.name));
   const row=(label,opts,cur,set)=>{
     box.appendChild(el("div",{"class":"slab"},label));
     const g=el("div",{"class":"useg"});g.style.display="inline-flex";g.style.marginBottom="10px";
     opts.forEach(([k,t])=>{const b=btn(t,"",()=>{set(k);openFloorPdf(p,true)});b.setAttribute("aria-pressed",String(cur===k));g.appendChild(b)});
     box.appendChild(g);
   };
-  row("Paper",[["A4","A4"],["A3","A3"]],o.paper,v=>{o.paper=v});
-  row("Scale",SCALES.map(D=>[D,"1:"+D]),o.D,v=>{o.D=v});
+  row("Paperi",[["A4","A4"],["A3","A3"]],o.paper,v=>{o.paper=v});
+  row("Mittakaava",SCALES.map(D=>[D,"1:"+D]),o.D,v=>{o.D=v});
   const f=floorFit(p,o.paper,o.D),cm=100/o.D;
-  box.appendChild(el("p",{"class":"note"},"1:"+o.D+" means 1 m on the plan is "+(cm>=1?cm+" cm":cm*10+" mm")+" on paper, so one square is "+(cm>=1?cm+" cm":cm*10+" mm")+"."));
-  if(f)box.appendChild(el("p",{"class":"note"},"Fits on "+o.paper+" "+(f.land?"landscape":"portrait")+". When printing, choose actual size or 100 %, not “fit to page”, so the scale stays right."));
-  else box.appendChild(el("p",{"class":"note"},"The plan is too big for "+o.paper+" at 1:"+o.D+". Choose "+(o.paper==="A4"?"A3 or ":"")+"a smaller scale."));
-  const go=btn("Make PDF","btn pri",()=>{floorPdf(p,o.paper,o.D);d.close()});go.disabled=!f;
-  box.append(go,btn("Cancel","btn",()=>d.close()));
+  box.appendChild(el("p",{"class":"note"},"1:"+o.D+" tarkoittaa, että 1 m piirroksessa on paperilla "+(cm>=1?cm+" cm":cm*10+" mm")+", joten yksi ruutu on "+(cm>=1?cm+" cm":cm*10+" mm")+"."));
+  if(f)box.appendChild(el("p",{"class":"note"},"Mahtuu "+o.paper+"-arkille "+(f.land?"vaakasuunnassa":"pystysuunnassa")+". Valitse tulostaessa todellinen koko tai 100 %, ei “sovita sivulle”, jotta mittakaava pysyy oikeana."));
+  else box.appendChild(el("p",{"class":"note"},"Piirros on liian suuri "+o.paper+"-arkille mittakaavassa 1:"+o.D+". Valitse "+(o.paper==="A4"?"A3 tai ":"")+"pienempi mittakaava."));
+  const go=btn("Tee PDF","btn pri",()=>{floorPdf(p,o.paper,o.D);d.close()});go.disabled=!f;
+  box.append(go,btn("Peruuta","btn",()=>d.close()));
   if(!d.open)d.showModal();
 }
 function floorPdf(p,paper,D,ret){
@@ -1233,7 +1268,7 @@ function floorPdf(p,paper,D,ret){
   const line=(a,bb,wd,rgb,cap)=>s.push(rgb+" RG "+n(wd)+" w "+(cap||0)+" J "+n(X(a[0]))+" "+n(Y(a[1]))+" m "+n(X(bb[0]))+" "+n(Y(bb[1]))+" l S");
   // heading
   s.push("0.07 0.07 0.07 rg");txt(p.name,M*MM,(H-M-5)*MM,13);
-  s.push("0.45 0.47 0.5 rg");txt("Scale 1:"+D+" on "+paper+"  ·  one square = 1 m = "+(k>=1?k+" cm":k*10+" mm")+"  ·  "+new Date().toLocaleDateString("fi-FI"),M*MM,(H-M-11)*MM,8);
+  s.push("0.45 0.47 0.5 rg");txt("Mittakaava 1:"+D+", "+paper+"  ·  yksi ruutu = 1 m = "+(k>=1?k+" cm":k*10+" mm")+"  ·  "+new Date().toLocaleDateString("fi-FI"),M*MM,(H-M-11)*MM,8);
   // 1 m grid
   for(let gx=Math.ceil(b[0]/10)*10;gx<=b[2];gx+=10)line([gx,b[1]],[gx,b[3]],0.3,"0.86 0.87 0.88");
   for(let gy=Math.ceil(b[1]/10)*10;gy<=b[3];gy+=10)line([b[0],gy],[b[2],gy],0.3,"0.86 0.87 0.88");
@@ -1279,7 +1314,7 @@ function floorPdf(p,paper,D,ret){
   obj(5,["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]);
   const xo=len;let x="xref\n0 6\n0000000000 65535 f \n";for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
   put(x+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF\n");
-  const safe=(p.name||"floor plan").replace(/[^\w\- ]+/g,"").trim()||"floor plan";
+  const safe=(p.name||"pohjapiirros").replace(/[^\w\- ]+/g,"").trim()||"pohjapiirros";
   if(ret)return new Blob(chunks,{type:"application/pdf"});
   download(safe+"-1-"+D+"-"+paper+"-"+stamp()+".pdf",new Blob(chunks,{type:"application/pdf"}),"application/pdf");
 }
@@ -1314,7 +1349,7 @@ function schedPdf(p,ret){
   const perPage=Math.max(1,Math.floor((W-2*M-NW)/CW)),rowsPer=Math.max(1,Math.floor((H-2*M-16-HH-6)/RH));
   const n=v=>(Math.round(v*100)/100).toString(),X=v=>n(v*MM),Y=v=>n((H-v)*MM);
   const clean=t=>String(t).replace(/\u2013/g,"\x96").replace(/\u2014/g,"\x97").replace(/\u2026/g,"\x85").replace(/[^\x20-\x7E\x85\x96\x97\xA0-\xFF]/g,"?").replace(/[\\()]/g,"\\$&"); // WinAnsi codes for – — …
-  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const MON=["Tam","Hel","Maa","Huh","Tou","Kes","Hei","Elo","Syy","Lok","Mar","Jou"];
   const today=dnum(new Date()),pages=[];
   const colChunks=[];for(let i=0;i<cols.length;i+=perPage)colChunks.push(i);
   const rowChunks=[];for(let i=0;i<Math.max(1,p.items.length);i+=rowsPer)rowChunks.push(i);
@@ -1324,13 +1359,13 @@ function schedPdf(p,ret){
     const rect=(x0,y0,w,h,rgb)=>s.push(rgb+" rg "+X(x0)+" "+Y(y0+h)+" "+n(w*MM)+" "+n(h*MM)+" re f");
     const line=(x0,y0,x1,y1,rgb,wd)=>s.push(rgb+" RG "+n(wd)+" w "+X(x0)+" "+Y(y0)+" m "+X(x1)+" "+Y(y1)+" l S");
     txt(p.name,M,M+5,14,"0.07 0.07 0.07");
-    txt(schedSummary(p)+"   ·   "+{d:"days",w:"weeks",m:"months",y:"years"}[u]+"   ·   printed "+new Date().toLocaleDateString("fi-FI")+(pages.length||rowChunks.length*colChunks.length>1?"   ·   page "+(pages.length+1)+" / "+rowChunks.length*colChunks.length:""),M,M+10.5,8,"0.4 0.43 0.45");
+    txt(schedSummary(p)+"   ·   "+{d:"päivät",w:"viikot",m:"kuukaudet",y:"vuodet"}[u]+"   ·   tulostettu "+new Date().toLocaleDateString("fi-FI")+(pages.length||rowChunks.length*colChunks.length>1?"   ·   sivu "+(pages.length+1)+" / "+rowChunks.length*colChunks.length:""),M,M+10.5,8,"0.4 0.43 0.45");
     const top=M+16,gx=M+NW,gw=cs.length*CW,bottom=top+HH+rows.length*RH;
     // column headings, weekend shading
     cs.forEach(([a],i)=>{
       const d=ddate(a),cx=gx+i*CW+CW/2;
       if(u==="d"&&d.getDay()%6===0)rect(gx+i*CW,top,CW,bottom-top,"0.95 0.96 0.96");
-      const big=u==="d"?["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]:u==="w"?String(isoWeek(d)):u==="m"?MON[d.getMonth()]:String(d.getFullYear());
+      const big=u==="d"?["Su","Ma","Ti","Ke","To","Pe","La"][d.getDay()]:u==="w"?String(isoWeek(d)):u==="m"?MON[d.getMonth()]:String(d.getFullYear());
       const small=u==="d"||u==="w"?fmtD(d):u==="m"?(d.getMonth()+1)+"/"+d.getFullYear():"";
       txt(big,cx,top+4.5,u==="d"?6.5:7.5,"0.15 0.17 0.17",true);if(small)txt(small,cx,top+8.5,u==="d"?5.5:6.5,"0.45 0.47 0.5",true);
     });
@@ -1340,8 +1375,8 @@ function schedPdf(p,ret){
     line(M,top+HH,gx+gw,top+HH,"0.6 0.62 0.64",0.7);
     // corner: a diagonal between the column heading (top right) and "Phase" (bottom left)
     line(M,top,gx,top+HH,"0.8 0.82 0.84",0.5);
-    txt({d:"Day",w:"Week",m:"Month",y:"Year"}[u],gx-2-({d:3,w:4,m:5,y:4}[u])*7.5*0.55/MM,top+4.2,7.5,"0.4 0.43 0.45");
-    txt("Phase",M+1,top+HH-1.8,7.5,"0.15 0.17 0.17");
+    txt({d:"Päivä",w:"Viikko",m:"Kuukausi",y:"Vuosi"}[u],gx-2-({d:3,w:4,m:5,y:4}[u])*7.5*0.55/MM,top+4.2,7.5,"0.4 0.43 0.45");
+    txt("Vaihe",M+1,top+HH-1.8,7.5,"0.15 0.17 0.17");
     // day number -> x position, to the day
     const first=cs[0][0],last=cs[cs.length-1][1];
     const xOf=dn=>{if(dn<=first)return gx;if(dn>last)return gx+gw;const i=cs.findIndex(([a,b])=>dn>=a&&dn<=b);const [a,b]=cs[i];return gx+i*CW+(dn-a)/(b-a+1)*CW};
@@ -1367,13 +1402,13 @@ function renderFormTabs(){
     b.onclick=()=>{state.dactive=f.id;ui.dataEdit=false;ui.moreFor=null;save();render()};
     tabs.appendChild(b);
   });
-  tabs.appendChild(btn("+ New form","tab new",()=>askText("Name of the new form:","",name=>{
+  tabs.appendChild(btn("+ Uusi lomake","tab new",()=>askText("Uuden lomakkeen nimi:","",name=>{
     const f={id:uid(),name:name,items:[]};for(let i=0;i<10;i++)f.items.push(newRow(2));
     state.dlists.push(f);state.dactive=f.id;ui.dataEdit=true;save();render();
   })));
   const file=el("input",{type:"file",accept:".csv,.tsv,.txt,text/csv,text/plain"});file.hidden=true;
   file.onchange=()=>{const fl=file.files[0];file.value="";if(fl)fl.text().then(t=>importCsvForm(fl.name,t))};
-  tabs.append(btn("Import CSV","tab new",()=>file.click()),file);
+  tabs.append(btn("Tuo CSV","tab new",()=>file.click()),file);
   if(cur)tabArrows(tabs,state.dlists,cur.id,sl);
 }
 // A CSV file (comma, semicolon or tab separated) becomes a new form. Only this device and your cloud see it.
@@ -1395,13 +1430,13 @@ function parseCsv(t){
 }
 function importCsvForm(fname,t){
   const rows=parseCsv(t);
-  if(!rows.length)return askYes("That file has no rows to import.",()=>{});
+  if(!rows.length)return askYes("Tiedostossa ei ole tuotavia rivejä.",()=>{});
   const wide=rows.some(r=>r.length>DMAXC),n=Math.max(DMINC,Math.min(DMAXC,Math.max(...rows.map(r=>r.length))));
-  const go=()=>askText("Name of the new form:",fname.replace(/\.[^.]+$/,"").replace(/[_]+/g," "),name=>{
+  const go=()=>askText("Uuden lomakkeen nimi:",fname.replace(/\.[^.]+$/,"").replace(/[_]+/g," "),name=>{
     const f={id:uid(),name:name,items:rows.map((r,i)=>{const c=r.slice(0,n);while(c.length<n)c.push("");const o={id:uid(),c:c};if(i===0)o.b=c.map(()=>true);return o})};
     state.dlists.push(f);state.dactive=f.id;ui.dataEdit=false;save();render();
   });
-  if(wide)askYes("Forms have at most "+DMAXC+" columns. Columns after the "+DMAXC+"th are left out. Import anyway?",go);else go();
+  if(wide)askYes("Lomakkeessa voi olla enintään "+DMAXC+" saraketta. Sarakkeet "+DMAXC+". sarakkeen jälkeen jätetään pois. Tuodaanko silti?",go);else go();
 }
 // The ▸ arrow that shows a hidden button for 5 seconds
 function moreToggle(acts,key,extra){
@@ -1411,18 +1446,18 @@ function moreToggle(acts,key,extra){
     if(!more)ui.moreTimer=setTimeout(()=>{if(ui.moreFor===key){ui.moreFor=null;render()}},5000);
     render();
   });
-  mb.setAttribute("aria-label",more?"Fewer options":"More options");mb.setAttribute("aria-expanded",String(more));
+  mb.setAttribute("aria-label",more?"Vähemmän valintoja":"Lisää valintoja");mb.setAttribute("aria-expanded",String(more));
   acts.appendChild(mb);
   if(more)acts.appendChild(extra);
 }
 function renderData(main){
   const f=dcurrent();
-  if(!f){main.appendChild(el("div",{"class":"empty"},"No forms yet. Tap + New form to make a simple spreadsheet."));return}
+  if(!f){main.appendChild(el("div",{"class":"empty"},"Ei vielä lomakkeita. Tee yksinkertainen taulukko painikkeella + Uusi lomake."));return}
   state.dactive=f.id;
   const n=fnorm(f),edit=!!ui.dataEdit;
   const bar=el("div",{"class":"bar"});
   // Edit and Done sit in the same spot, on the left, so tapping one shows the other under your finger
-  bar.appendChild(edit?btn("Done","eb on",()=>{ui.dataEdit=false;render()}):btn("Edit","eb",()=>{ui.dataEdit=true;ui.moreFor=null;render()}));
+  bar.appendChild(edit?btn("Valmis","eb on",()=>{ui.dataEdit=false;render()}):btn("Muokkaa","eb",()=>{ui.dataEdit=true;ui.moreFor=null;render()}));
   const acts=el("div");
   ui.dcell=null;let bb=null;
   if(edit){
@@ -1434,13 +1469,13 @@ function renderData(main){
       bb.setAttribute("aria-pressed",String(r.b[c.j]));
     });
     bb.onpointerdown=e=>e.preventDefault();bb.onmousedown=e=>e.preventDefault();
-    bb.setAttribute("aria-label","Bold");bb.setAttribute("aria-pressed","false");bb.title="Bold: tap a cell first";
+    bb.setAttribute("aria-label","Lihavointi");bb.setAttribute("aria-pressed","false");bb.title="Lihavointi: napauta ensin solua";
     acts.appendChild(bb);
-    acts.appendChild(btn("Rename","",()=>askText("New name:",f.name,v=>{f.name=v;save();render()})));
+    acts.appendChild(btn("Nimeä","",()=>askText("Uusi nimi:",f.name,v=>{f.name=v;save();render()})));
   }else{
     acts.appendChild(btn("Excel","",()=>exportXlsx(f)));
     acts.appendChild(btn("PDF","",()=>exportPdf(f)));
-    moreToggle(acts,"form-"+f.id,btn("Delete form","del",()=>askYes("Delete the form \""+f.name+"\" and everything in it?",()=>{
+    moreToggle(acts,"form-"+f.id,btn("Poista lomake","del",()=>askYes("Poistetaanko lomake \""+f.name+"\" ja kaikki sen sisältö?",()=>{
       state.dlists=state.dlists.filter(x=>x.id!==f.id);state.dactive=state.dlists.length?state.dlists[0].id:null;ui.moreFor=null;save();render();
     })));
   }
@@ -1454,8 +1489,8 @@ function renderData(main){
       const td=el("td");
       if(n>DMINC){const x=btn("×","x",()=>{
         const go=()=>{f.items.forEach(r=>{r.c.splice(j,1);if(r.b)r.b.splice(j,1)});save();render()};
-        if(f.items.some(r=>r.c[j]))askYes("Delete column "+(j+1)+" and what is in it?",go);else go();
-      });x.setAttribute("aria-label","Delete column "+(j+1));td.appendChild(x)}
+        if(f.items.some(r=>r.c[j]))askYes("Poistetaanko sarake "+(j+1)+" sisältöineen?",go);else go();
+      });x.setAttribute("aria-label","Poista sarake "+(j+1));td.appendChild(x)}
       tr.appendChild(td);
     }
     tr.appendChild(el("td",{"class":"rx"}));tb.appendChild(tr);
@@ -1467,7 +1502,7 @@ function renderData(main){
     for(let j=0;j<n;j++){
       const td=el("td"),bold=!!(r.b&&r.b[j]);
       if(edit){
-        const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"sentences","aria-label":"Row "+(i+1)+", column "+(j+1),"data-r":String(i),"data-c":String(j)});
+        const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"sentences","aria-label":"Rivi "+(i+1)+", sarake "+(j+1),"data-r":String(i),"data-c":String(j)});
         inp.value=r.c[j]||"";if(bold)inp.className="b";
         inp.oninput=()=>{r.c[j]=inp.value;save()};
         inp.onfocus=()=>{ui.dcell={id:r.id,j:j};bb.setAttribute("aria-pressed",String(!!(r.b&&r.b[j])))};
@@ -1485,8 +1520,8 @@ function renderData(main){
       const td=el("td",{"class":"rx"});
       if(f.items.length>1){const x=btn("×","x",()=>{
         const go=()=>{f.items.splice(f.items.indexOf(r),1);save();render()};
-        if(r.c.some(Boolean))askYes("Delete row "+(i+1)+"?",go);else go();
-      });x.setAttribute("aria-label","Delete row "+(i+1));td.appendChild(x)}
+        if(r.c.some(Boolean))askYes("Poistetaanko rivi "+(i+1)+"?",go);else go();
+      });x.setAttribute("aria-label","Poista rivi "+(i+1));td.appendChild(x)}
       tr.appendChild(td);
     }
     tb.appendChild(tr);
@@ -1494,11 +1529,11 @@ function renderData(main){
   wrap.appendChild(tb);main.appendChild(wrap);
   if(edit){
     const row=el("div",{"class":"srow dact"});
-    row.appendChild(btn("+ Row","sm",()=>{f.items.push(newRow(n));save();render();const c=tb.ownerDocument.querySelector('.dt input[data-r="'+(f.items.length-1)+'"][data-c="0"]');if(c)c.focus()}));
-    const ac=btn("+ Column","sm",()=>{f.items.forEach(r=>r.c.push(""));save();render()});ac.disabled=n>=DMAXC;row.appendChild(ac);
-    row.appendChild(btn("Done","sm pri",()=>{ui.dataEdit=false;render()}));
+    row.appendChild(btn("+ Rivi","sm",()=>{f.items.push(newRow(n));save();render();const c=tb.ownerDocument.querySelector('.dt input[data-r="'+(f.items.length-1)+'"][data-c="0"]');if(c)c.focus()}));
+    const ac=btn("+ Sarake","sm",()=>{f.items.forEach(r=>r.c.push(""));save();render()});ac.disabled=n>=DMAXC;row.appendChild(ac);
+    row.appendChild(btn("Valmis","sm pri",()=>{ui.dataEdit=false;render()}));
     main.appendChild(row);
-    main.appendChild(el("div",{"class":"note"},"To make text bold, tap a cell and then B. "+f.items.length+" row"+(f.items.length===1?"":"s")+", "+n+" columns ("+DMINC+"–"+DMAXC+")."));
+    main.appendChild(el("div",{"class":"note"},"Lihavoi teksti napauttamalla solua ja sitten B. "+f.items.length+" rivi"+(f.items.length===1?"":"ä")+", "+n+" saraketta ("+DMINC+"–"+DMAXC+")."));
   }
 }
 // ---- Excel export: a real .xlsx file, built here without any extra library ----
@@ -1580,7 +1615,7 @@ function exportPdf(f){
     ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);y=M;
     if(first){
       ctx.fillStyle="#111";ctx.font="700 17px "+FONT;ctx.fillText(f.name||"Form",M,y+16);
-      ctx.fillStyle="#8A939C";ctx.font="400 9px "+FONT;ctx.fillText(new Date().toLocaleDateString(),M,y+31);y+=46;
+      ctx.fillStyle="#8A939C";ctx.font="400 9px "+FONT;ctx.fillText(new Date().toLocaleDateString("fi-FI"),M,y+31);y+=46;
     }
   };
   const drawRow=L=>{
@@ -1624,11 +1659,11 @@ function buildPdf(jpegs,pw,ph,W,H){
   return new Blob(chunks,{type:"application/pdf"});
 }
 function renderSettings(main){
-  main.appendChild(el("div",{"class":"grp"},"Colors"));
-  main.appendChild(el("div",{"class":"note"},"Saved on this device only."));
-  main.appendChild(el("div",{"class":"slab"},"Background"));
+  main.appendChild(el("div",{"class":"grp"},"Värit"));
+  main.appendChild(el("div",{"class":"note"},"Tallennetaan vain tälle laitteelle."));
+  main.appendChild(el("div",{"class":"slab"},"Tausta"));
   main.appendChild(swatches(theme.bg,c=>setTheme("bg",c),true));
-  main.appendChild(el("div",{"class":"slab"},"Buttons and highlights"));
+  main.appendChild(el("div",{"class":"slab"},"Painikkeet ja korostukset"));
   main.appendChild(swatches(theme.accent,c=>setTheme("accent",c),true));
   renderSync(main);
 }
@@ -1646,20 +1681,20 @@ const SECKEY={food:"lists",todo:"tlists",logistics:"llists",ideas:"ilists",data:
 function restoreRemoved(r){
   const arr=state[SECKEY[r.sec]]||state.lists;
   let l=arr.find(x=>x.id===r.lid)||arr.find(x=>x.name===r.list);
-  if(!l){l={id:uid(),name:r.list||"Restored",items:[]};arr.push(l)}
+  if(!l){l={id:uid(),name:r.list||"Palautetut",items:[]};arr.push(l)}
   const have=new Set(l.items.map(i=>i.id));
   r.items.forEach(i=>{if(!have.has(i.id))l.items.push(Object.assign({},i,{indent:0}))});
   setRemoved(getRemoved().filter(x=>x.id!==r.id));save();render();
 }
 function renderRemoved(main){
   const a=getRemoved();if(!a.length)return;
-  main.appendChild(el("div",{"class":"grp"},"Removed by sync"));
-  main.appendChild(el("div",{"class":"note"},"Items that another device's changes removed from this device in the last "+RDAYS+" days. Put them back if they shouldn't have gone."));
+  main.appendChild(el("div",{"class":"grp"},"Synkronoinnin poistamat"));
+  main.appendChild(el("div",{"class":"note"},"Kohdat, jotka toisen laitteen muutokset poistivat tältä laitteelta viimeisen "+RDAYS+" päivän aikana. Palauta ne, jos niiden ei olisi pitänyt kadota."));
   const ul=el("ul");ul.style.marginBottom="12px";
   a.slice().reverse().forEach(r=>{
     const li=el("li"),d=new Date(r.at);
-    li.appendChild(el("span",{},(r.list||"List")+", "+d.toLocaleDateString([],{day:"numeric",month:"numeric"})+" "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+": "+r.items.map(i=>i.text).join(", ")));
-    li.appendChild(btn("Put back","sm",()=>restoreRemoved(r)));
+    li.appendChild(el("span",{},(r.list||"Lista")+", "+d.toLocaleDateString("fi-FI",{day:"numeric",month:"numeric"})+" "+d.toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"})+": "+r.items.map(i=>i.text).join(", ")));
+    li.appendChild(btn("Palauta","sm",()=>restoreRemoved(r)));
     li.appendChild(btn("\u00D7","x",()=>{setRemoved(getRemoved().filter(x=>x.id!==r.id));render()}));
     ul.appendChild(li);
   });
@@ -1667,47 +1702,47 @@ function renderRemoved(main){
 }
 function renderSync(main){
   const S=window.FLSync,st=S?S.status():{state:"off"},t=st.state,signedIn=!!st.email;
-  main.appendChild(el("div",{"class":"grp"},"Sync between devices"));
+  main.appendChild(el("div",{"class":"grp"},"Synkronointi laitteiden välillä"));
   let msg;
-  if(!S)msg="The sync file is not loaded yet.";
-  else if(t==="off")msg="Sync is not set up yet. Add your Firebase settings to sync.js.";
-  else if(t==="signedout")msg="Not signed in. Sign in to sync your lists between devices.";
-  else if(t==="error")msg="Problem: "+(st.msg||"unknown error");
-  else msg=(t==="syncing"?"Syncing\u2026":"Synced")+" \u00B7 "+st.email+(t==="ok"&&st.last?" \u00B7 "+new Date(st.last).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"");
+  if(!S)msg="Synkronointitiedostoa ei ole vielä ladattu.";
+  else if(t==="off")msg="Synkronointia ei ole vielä otettu käyttöön. Lisää Firebase-asetukset tiedostoon sync.js.";
+  else if(t==="signedout")msg="Et ole kirjautunut. Kirjaudu sisään synkronoidaksesi listat laitteiden välillä.";
+  else if(t==="error")msg="Ongelma: "+(st.msg||"tuntematon virhe");
+  else msg=(t==="syncing"?"Synkronoidaan\u2026":"Synkronoitu")+" \u00B7 "+st.email+(t==="ok"&&st.last?" \u00B7 "+new Date(st.last).toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"}):"");
   main.appendChild(el("div",{"class":"note"},msg));
   if(S&&S.configured()){
-    if(signedIn){main.appendChild(btn("Sync now","btn",()=>S.syncNow()));main.appendChild(btn("Sign out","btn",()=>S.signOut()))}
-    else main.appendChild(btn("Sign in with Google","btn",()=>S.signIn()));
+    if(signedIn){main.appendChild(btn("Synkronoi nyt","btn",()=>S.syncNow()));main.appendChild(btn("Kirjaudu ulos","btn",()=>S.signOut()))}
+    else main.appendChild(btn("Kirjaudu Googlella","btn",()=>S.signIn()));
   }
   if(S&&S.configured()&&signedIn){
-    main.appendChild(el("div",{"class":"grp"},"Sharing"));
+    main.appendChild(el("div",{"class":"grp"},"Jakaminen"));
     if(st.role==="member"){
-      main.appendChild(el("div",{"class":"note"},"You are using the shared lists of "+(st.ownerEmail||"another person")+"."));
-      main.appendChild(btn("Stop using shared lists","btn",()=>askYes("Stop using the shared lists and go back to your own?",()=>S.leaveShared())));
+      main.appendChild(el("div",{"class":"note"},"Käytät henkilön "+(st.ownerEmail||"toinen henkilö")+" jaettuja listoja."));
+      main.appendChild(btn("Lopeta jaettujen listojen käyttö","btn",()=>askYes("Lopetetaanko jaettujen listojen käyttö ja palataanko omiin?",()=>S.leaveShared())));
     }else{
       (st.invites||[]).forEach(o=>{
-        const who=o.email||"Another person";
-        main.appendChild(el("div",{"class":"note"},who+" has invited you to their shared lists."));
-        main.appendChild(btn("Join "+who+"'s lists","btn",()=>askYes("Join the shared lists of "+who+"? Lists already on this device will be added to the shared lists.",()=>S.joinShared(o.id))));
+        const who=o.email||"Toinen henkilö";
+        main.appendChild(el("div",{"class":"note"},who+" on kutsunut sinut jaetuille listoilleen."));
+        main.appendChild(btn("Liity: "+who,"btn",()=>askYes("Liitytäänkö henkilön "+who+" jaettuihin listoihin? Tällä laitteella jo olevat listat lisätään jaettuihin listoihin.",()=>S.joinShared(o.id))));
       });
-      main.appendChild(el("div",{"class":"note"},"Everything in the app is shared with the people below. They sign in with their own Google account and see and edit the same lists."));
+      main.appendChild(el("div",{"class":"note"},"Kaikki sovelluksen tiedot jaetaan alla oleville henkilöille. He kirjautuvat omalla Google-tilillään ja näkevät ja muokkaavat samoja listoja."));
       if((st.members||[]).length){
         const ul=el("ul");ul.style.marginBottom="12px";
-        st.members.forEach(m=>{const li=el("li");li.appendChild(el("span",{},m));li.appendChild(btn("Remove","sm",()=>askYes("Remove "+m+" from the shared lists?",()=>S.removeMember(m))));ul.appendChild(li)});
+        st.members.forEach(m=>{const li=el("li");li.appendChild(el("span",{},m));li.appendChild(btn("Poista","sm",()=>askYes("Poistetaanko "+m+" jaetuilta listoilta?",()=>S.removeMember(m))));ul.appendChild(li)});
         main.appendChild(ul);
       }
-      main.appendChild(btn("+ Add a person","btn",()=>askText("Their Google email address:","",e=>S.addMember(e))));
+      main.appendChild(btn("+ Lisää henkilö","btn",()=>askText("Henkilön Google-sähköpostiosoite:","",e=>S.addMember(e))));
     }
   }
   renderRemoved(main);
-  main.appendChild(el("div",{"class":"grp"},"Backup"));
-  main.appendChild(el("div",{"class":"note"},"Keep a copy of everything in a file. The JSON file restores everything, including picture thumbnails. The CSV file is for reading in a spreadsheet (semicolon separated)."));
-  main.appendChild(btn("Export all (zip)","btn",()=>exportAll()));
-  main.appendChild(el("p",{"class":"note"},"Everything in one zip: lists as CSV and Markdown, forms as Excel, schedules as calendar files, floor plans as SVG, DXF and PDF, plus a full backup."));
-  main.appendChild(btn("Export backup (JSON)","btn",exportJson));
-  main.appendChild(btn("Export as CSV","btn",exportCsv));
+  main.appendChild(el("div",{"class":"grp"},"Varmuuskopio"));
+  main.appendChild(el("div",{"class":"note"},"Ota kaikesta kopio tiedostoon. JSON-tiedostosta voi palauttaa kaiken, myös kuvien esikatselukuvat. CSV-tiedosto on luettavaksi taulukko-ohjelmassa (puolipiste-eroteltu)."));
+  main.appendChild(btn("Vie kaikki (zip)","btn",()=>exportAll()));
+  main.appendChild(el("p",{"class":"note"},"Kaikki yhdessä zip-tiedostossa: listat CSV:nä ja Markdownina, lomakkeet Excelinä, aikataulut kalenteritiedostoina, pohjapiirrokset SVG:nä, DXF:nä ja PDF:nä sekä täysi varmuuskopio."));
+  main.appendChild(btn("Vie varmuuskopio (JSON)","btn",exportJson));
+  main.appendChild(btn("Vie CSV:nä","btn",exportCsv));
   const f=el("input",{type:"file",accept:".json,application/json"});f.hidden=true;f.onchange=()=>importJson(f);
-  main.appendChild(btn("Import backup\u2026","btn",()=>f.click()));main.appendChild(f);
+  main.appendChild(btn("Tuo varmuuskopio\u2026","btn",()=>f.click()));main.appendChild(f);
 }
 function executeMove(m){
   const to=state.llists.find(l=>l.id===m.to),from=state.llists.find(l=>l.id===m.from);
@@ -1742,8 +1777,8 @@ function placeNextTo(items,sel,peers,base){
 }
 function renderDest(main,cur){
   const sel=cur.items.filter(i=>i.done),others=state.llists.filter(l=>l.id!==cur.id);
-  main.appendChild(el("div",{"class":"note"},"Planning to take "+sel.length+" item"+(sel.length===1?"":"s")+" from \""+cur.name+"\". Where are they going?"));
-  if(!others.length||!sel.length){main.appendChild(el("div",{"class":"empty"},!sel.length?"Nothing is selected.":"You need a second list (place) first. Go back and tap + New list."));return}
+  main.appendChild(el("div",{"class":"note"},"Suunnitteilla viedä "+sel.length+" tavara"+(sel.length===1?"":"a")+" paikasta \""+cur.name+"\". Minne ne menevät?"));
+  if(!others.length||!sel.length){main.appendChild(el("div",{"class":"empty"},!sel.length?"Mitään ei ole valittu.":"Tarvitset ensin toisen listan (paikan). Palaa takaisin ja napauta + Uusi lista."));return}
   others.forEach(o=>main.appendChild(btn(cur.name+" \u2192 "+o.name,"btn",()=>{
     const base=Math.min.apply(null,sel.map(i=>i.indent));
     sel.forEach(i=>{
@@ -1760,8 +1795,8 @@ function renderDest(main,cur){
 // Food: move the ticked items to another food list. They arrive unticked, keeping their sub-items.
 function renderFoodDest(main,cur){
   const sel=cur.items.filter(i=>i.done),others=state.lists.filter(l=>l.id!==cur.id),pl=sel.length===1?"":"s";
-  if(!sel.length){main.appendChild(el("div",{"class":"empty"},"Nothing is ticked."));return}
-  main.appendChild(el("div",{"class":"note"},"Moving "+sel.length+" item"+pl+" from \""+cur.name+"\". Which list should they go to?"));
+  if(!sel.length){main.appendChild(el("div",{"class":"empty"},"Mitään ei ole rastitettu."));return}
+  main.appendChild(el("div",{"class":"note"},"Siirretään "+sel.length+" kohta"+(sel.length===1?"":"a")+" listalta \""+cur.name+"\". Mille listalle ne siirretään?"));
   const move=dest=>{
     const base=Math.min.apply(null,sel.map(i=>i.indent));let prev=-1;
     sel.forEach(i=>{const ind=Math.max(0,Math.min(i.indent-base,prev+1));prev=ind;dest.items.push(Object.assign({},i,{done:false,indent:ind}))});
@@ -1769,17 +1804,17 @@ function renderFoodDest(main,cur){
     save();ui.view="list";render();
   };
   const ul=el("ul");
-  others.forEach(l=>{const li=el("li");li.append(el("span",{},l.name+" ("+l.items.length+")"),btn("Move here","sm pri",()=>move(l)));ul.appendChild(li)});
-  const li=el("li");li.append(el("span",{},others.length?"Or a new list":"There is no other list yet"),btn("+ New list","sm",()=>askText("Name of the new list:","",name=>{const l={id:uid(),name:name,items:[]};state.lists.push(l);move(l)})));ul.appendChild(li);
+  others.forEach(l=>{const li=el("li");li.append(el("span",{},l.name+" ("+l.items.length+")"),btn("Siirrä tänne","sm pri",()=>move(l)));ul.appendChild(li)});
+  const li=el("li");li.append(el("span",{},others.length?"Tai uusi lista":"Muita listoja ei vielä ole"),btn("+ Uusi lista","sm",()=>askText("Uuden listan nimi:","",name=>{const l={id:uid(),name:name,items:[]};state.lists.push(l);move(l)})));ul.appendChild(li);
   main.appendChild(ul);
 }
 function renderMoves(main){
-  const name=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:"(deleted list)"};
+  const name=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:"(poistettu lista)"};
   const bar=el("div",{"class":"bar"});
-  bar.appendChild(el("span",{},state.moves.filter(m=>!m.done).length+" planned"));
-  bar.appendChild(btn("Clear moved","",()=>{state.moves=state.moves.filter(m=>!m.done);save();render()}));
+  bar.appendChild(el("span",{},state.moves.filter(m=>!m.done).length+" suunniteltu"));
+  bar.appendChild(btn("Poista siirretyt","",()=>{state.moves=state.moves.filter(m=>!m.done);save();render()}));
   main.appendChild(bar);
-  if(!state.moves.length){main.appendChild(el("div",{"class":"empty"},"Nothing planned yet. In a place's list, tick items and tap Transfer."));return}
+  if(!state.moves.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä suunniteltuja siirtoja. Rastita tavaroita paikan listalla ja napauta Siirto."));return}
   const groups=[];
   state.moves.forEach(m=>{
     const k=m.from+">"+m.to;let g=groups.find(x=>x.k===k);
@@ -1792,41 +1827,41 @@ function renderMoves(main){
     const end=k=>{let j=k+1;while(j<arr.length&&arr[j].indent>arr[k].indent)j++;return j};
     arr.forEach((m,gi)=>{
       const li=el("li",{"class":m.done?"done":""});li.style.paddingLeft=(14+m.indent*STEP)+"px";
-      const cb=el("input",{type:"checkbox","aria-label":"Mark as moved: "+m.text});cb.checked=m.done;
+      const cb=el("input",{type:"checkbox","aria-label":"Merkitse siirretyksi: "+m.text});cb.checked=m.done;
       cb.onchange=()=>{for(let j=gi;j<end(gi);j++){if(cb.checked&&!arr[j].done)executeMove(arr[j]);else if(!cb.checked&&arr[j].done)undoMove(arr[j])}save();render()};
       const x=btn("\u00D7","x",()=>{const del=arr.slice(gi,end(gi));state.moves=state.moves.filter(o=>del.indexOf(o)<0);save();render()});
-      x.setAttribute("aria-label","Remove "+m.text);
+      x.setAttribute("aria-label","Poista "+m.text);
       li.append(cb,el("span",{},m.text),x);ul.appendChild(li);
     });
     main.appendChild(ul);
   });
 }
 function renderPlaces(main){
-  main.appendChild(btn("+ New place","btn",()=>{
-    const n=prompt("Name of the place (a house, cottage or address):");
+  main.appendChild(btn("+ Uusi paikka","btn",()=>{
+    const n=prompt("Paikan nimi (talo, mökki tai osoite):");
     if(n&&n.trim()){const p={id:uid(),name:n.trim(),items:[]};state.places.push(p);ui.placeId=p.id;ui.placeSel.clear();ui.view="place";save();render()}
   }));
-  if(!state.places.length){main.appendChild(el("div",{"class":"empty"},"No places yet. Create one for each house or cottage where you keep things."));return}
+  if(!state.places.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä paikkoja. Tee oma paikka jokaiselle talolle tai mökille, jossa säilytät tavaroita."));return}
   const ul=el("ul");
   state.places.forEach(p=>{
     const li=el("li");
     li.appendChild(el("span",{},p.name+" ("+p.items.length+")"));
-    li.appendChild(btn("Open","sm pri",()=>{ui.placeId=p.id;ui.placeSel.clear();ui.view="place";render()}));
+    li.appendChild(btn("Avaa","sm pri",()=>{ui.placeId=p.id;ui.placeSel.clear();ui.view="place";render()}));
     ul.appendChild(li);
   });
   main.appendChild(ul);
 }
 function renderPlace(main,p,cur){
   const bar=el("div",{"class":"bar"});
-  bar.appendChild(el("span",{},p.items.length+" items here"));
+  bar.appendChild(el("span",{},p.items.length+" tavaraa täällä"));
   const acts=el("div");
-  acts.appendChild(btn("Rename","",()=>{const n=prompt("New name:",p.name);if(n&&n.trim()){p.name=n.trim();save();render()}}));
-  acts.appendChild(btn("Delete place","del",()=>{
-    if(!confirm("Delete the place \""+p.name+"\" and its items?"))return;
+  acts.appendChild(btn("Nimeä","",()=>{const n=prompt("Uusi nimi:",p.name);if(n&&n.trim()){p.name=n.trim();save();render()}}));
+  acts.appendChild(btn("Poista paikka","del",()=>{
+    if(!confirm("Poistetaanko paikka \""+p.name+"\" ja sen tavarat?"))return;
     state.places=state.places.filter(o=>o.id!==p.id);save();ui.view="places";render();
   }));
   bar.appendChild(acts);main.appendChild(bar);
-  main.appendChild(el("div",{"class":"note"},"Tick what you are taking with you."));
+  main.appendChild(el("div",{"class":"note"},"Rastita, mitä otat mukaan."));
   const add=btn("","btn",()=>{
     cur.items.push({id:uid(),text:p.name,done:false,indent:0});
     p.items.forEach(t=>{if(ui.placeSel.has(t))cur.items.push({id:uid(),text:t,done:false,indent:1})});
@@ -1835,29 +1870,29 @@ function renderPlace(main,p,cur){
   const mv=btn("","btn",()=>{ui.view="move";render()});
   const upd=()=>{
     const n=p.items.filter(t=>ui.placeSel.has(t)).length,pl=n===1?"":"s";
-    add.textContent="Add "+n+" item"+pl+" to \""+cur.name+"\"";
-    mv.textContent="Move "+n+" item"+pl+" to another place\u2026";
+    add.textContent="Lisää "+n+" tavara"+(n===1?"":"a")+" listalle \""+cur.name+"\"";
+    mv.textContent="Siirrä "+n+" tavara"+(n===1?"":"a")+" toiseen paikkaan\u2026";
     add.disabled=mv.disabled=!n;
   };
   main.appendChild(add);main.appendChild(mv);upd();
-  if(!p.items.length){main.appendChild(el("div",{"class":"empty"},"Nothing here yet. Type an item below and tap Add."));return}
+  if(!p.items.length){main.appendChild(el("div",{"class":"empty"},"Täällä ei ole vielä mitään. Kirjoita tavara alle ja napauta Lisää."));return}
   const ul=el("ul");
   p.items.forEach((t,i)=>{
-    const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Select "+t});cb.checked=ui.placeSel.has(t);
+    const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Valitse "+t});cb.checked=ui.placeSel.has(t);
     cb.onchange=()=>{if(cb.checked)ui.placeSel.add(t);else ui.placeSel.delete(t);upd()};
     const sp=el("span",{},t);
-    sp.onclick=()=>{const n=prompt("Edit item:",t);if(n&&n.trim()){ui.placeSel.delete(t);p.items[i]=n.trim();save();render()}};
+    sp.onclick=()=>{const n=prompt("Muokkaa kohtaa:",t);if(n&&n.trim()){ui.placeSel.delete(t);p.items[i]=n.trim();save();render()}};
     const x=btn("\u00D7","x",()=>{ui.placeSel.delete(t);p.items.splice(i,1);save();render()});
-    x.setAttribute("aria-label","Remove "+t);
+    x.setAttribute("aria-label","Poista "+t);
     li.append(cb,sp,x);ul.appendChild(li);
   });
   main.appendChild(ul);
 }
 function renderMove(main,p){
   const items=p.items.filter(t=>ui.placeSel.has(t)),others=state.places.filter(o=>o.id!==p.id);
-  main.appendChild(el("div",{"class":"note"},"Moving "+items.length+" item"+(items.length===1?"":"s")+" from \""+p.name+"\". Where are they going?"));
-  if(!others.length){main.appendChild(el("div",{"class":"empty"},"You need a second place first. Go back to Places and tap + New place."));return}
-  others.forEach(o=>main.appendChild(btn("Move to "+o.name,"btn",()=>{
+  main.appendChild(el("div",{"class":"note"},"Siirretään "+items.length+" tavara"+(items.length===1?"":"a")+" paikasta \""+p.name+"\". Minne ne menevät?"));
+  if(!others.length){main.appendChild(el("div",{"class":"empty"},"Tarvitset ensin toisen paikan. Palaa Paikat-näkymään ja napauta + Uusi paikka."));return}
+  others.forEach(o=>main.appendChild(btn("Siirrä paikkaan "+o.name,"btn",()=>{
     p.items=p.items.filter(t=>!ui.placeSel.has(t));
     items.forEach(t=>{if(o.items.indexOf(t)<0)o.items.push(t)});
     ui.placeSel.clear();save();ui.view="place";render();
@@ -1942,15 +1977,15 @@ function saveBadge(){
   const b=$("sstat"),S=window.FLSync;if(!b)return;
   const st=S?S.status():{state:"off"},set=(t,c,title)=>{b.textContent=t;b.className=c;b.title=title||""};
   if(st.state==="off"||st.state==="signedout"&&!st.pending){set("","");return}
-  if(st.state==="error")set("Not saved · tap to retry","err",st.msg);
-  else if(st.state==="signedout")set("Not saved: signed out","err");
-  else if(st.pending||st.state==="syncing")set(navigator.onLine===false?"Not saved: offline":"Saving…",navigator.onLine===false?"err":"wait");
-  else set("Saved","ok");
+  if(st.state==="error")set("Ei tallennettu · napauta","err",st.msg);
+  else if(st.state==="signedout")set("Ei tallennettu: et ole kirjautunut","err");
+  else if(st.pending||st.state==="syncing")set(navigator.onLine===false?"Ei tallennettu: ei verkkoyhteyttä":"Tallennetaan…",navigator.onLine===false?"err":"wait");
+  else set("Tallennettu","ok");
 }
-$("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();askYes("Not saved to the cloud"+(st.msg?": "+st.msg:".")+" Try again now?",()=>S.syncNow&&S.syncNow())};
+$("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();askYes("Ei tallennettu pilveen"+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
 window.addEventListener("offline",saveBadge);window.addEventListener("online",saveBadge);
 // Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
-const newRecipe=sec=>askText("Name of the recipe:","",n=>{
+const newRecipe=sec=>askText("Reseptin nimi:","",n=>{
   const r={id:uid(),name:n,ingredients:"",method:""};if(sec)r.sec=sec;state.recipes.push(r);save();openRecipe(r,true);
 });
 function recipeUl(list){
@@ -1958,80 +1993,80 @@ function recipeUl(list){
   list.forEach(r=>{
     const li=el("li"),t=el("span",{},r.name);
     t.onclick=()=>openRecipe(r,false);
-    li.append(t,btn("Open","sm pri",()=>openRecipe(r,false)));
+    li.append(t,btn("Avaa","sm pri",()=>openRecipe(r,false)));
     ul.appendChild(li);
   });
   return ul;
 }
 function renderRecipes(main){
   const top=el("div",{"class":"rtop"});
-  top.appendChild(btn("+ New recipe","pri",()=>newRecipe(null)));
-  top.appendChild(btn("+ New section","",()=>askText("Name of the new section (for example Cookies):","",n=>{state.rsecs.push({id:uid(),name:n});save();render()})));
+  top.appendChild(btn("+ Uusi resepti","pri",()=>newRecipe(null)));
+  top.appendChild(btn("+ Uusi osio","",()=>askText("Uuden osion nimi (esimerkiksi Keksit):","",n=>{state.rsecs.push({id:uid(),name:n});save();render()})));
   main.appendChild(top);
-  if(!state.recipes.length&&!state.rsecs.length){main.appendChild(el("div",{"class":"empty"},"No recipes yet. Create one and type it in yourself."));return}
+  if(!state.recipes.length&&!state.rsecs.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä reseptejä. Tee uusi ja kirjoita se itse."));return}
   state.rsecs.forEach(s=>{
     const list=state.recipes.filter(r=>r.sec===s.id);
     const h=el("div",{"class":"rsec"});h.appendChild(el("span",{},s.name));
-    h.appendChild(btn("+ Recipe","sm",()=>newRecipe(s.id)));
-    h.appendChild(btn("Rename","sm",()=>askText("New name for the section:",s.name,n=>{s.name=n;save();render()})));
-    const x=btn("×","x",()=>askYes("Delete the section \""+s.name+"\"?"+(list.length?" Its "+list.length+" recipe"+(list.length===1?"":"s")+" will be kept under Other recipes.":""),()=>{
+    h.appendChild(btn("+ Resepti","sm",()=>newRecipe(s.id)));
+    h.appendChild(btn("Nimeä","sm",()=>askText("Osion uusi nimi:",s.name,n=>{s.name=n;save();render()})));
+    const x=btn("×","x",()=>askYes("Poistetaanko osio \""+s.name+"\"?"+(list.length?" Sen "+list.length+" resepti"+(list.length===1?"":"ä")+" säilyy kohdassa Muut reseptit.":""),()=>{
       list.forEach(r=>{delete r.sec});state.rsecs=state.rsecs.filter(o=>o.id!==s.id);save();render();
-    }));x.setAttribute("aria-label","Delete section "+s.name);h.appendChild(x);
+    }));x.setAttribute("aria-label","Poista osio "+s.name);h.appendChild(x);
     main.appendChild(h);
-    main.appendChild(list.length?recipeUl(list):el("div",{"class":"note"},"No recipes in this section yet."));
+    main.appendChild(list.length?recipeUl(list):el("div",{"class":"note"},"Tässä osiossa ei ole vielä reseptejä."));
   });
   const rest=state.recipes.filter(r=>!r.sec||!state.rsecs.some(s=>s.id===r.sec));
   if(!rest.length)return;
-  if(state.rsecs.length)main.appendChild(el("div",{"class":"rsec"},"Other recipes"));
+  if(state.rsecs.length)main.appendChild(el("div",{"class":"rsec"},"Muut reseptit"));
   const ul=recipeUl(rest);
   main.appendChild(ul);
 }
 function renderRecipe(main,r){
   if(!ui.recipeEdit){
     const top=el("div",{"class":"rtop"});
-    top.appendChild(btn("Edit","pri",()=>{ui.recipeEdit=true;render()}));
-    top.appendChild(btn("Delete recipe","del",()=>askYes("Delete the recipe \""+r.name+"\"?",()=>{
+    top.appendChild(btn("Muokkaa","pri",()=>{ui.recipeEdit=true;render()}));
+    top.appendChild(btn("Poista resepti","del",()=>askYes("Poistetaanko resepti \""+r.name+"\"?",()=>{
       state.recipes=state.recipes.filter(o=>o.id!==r.id);save();ui.view="recipes";render();
     })));
     main.appendChild(top);
-    if(r.source)main.appendChild(el("a",{"class":"rsrc",href:r.source,target:"_blank",rel:"noopener noreferrer"},"Source: "+r.source.replace(/^https?:\/\/(www\.)?/i,"").replace(/\/$/,"")));
+    if(r.source)main.appendChild(el("a",{"class":"rsrc",href:r.source,target:"_blank",rel:"noopener noreferrer"},"Lähde: "+r.source.replace(/^https?:\/\/(www\.)?/i,"").replace(/\/$/,"")));
     const lines=r.ingredients.split("\n").map(x=>x.trim()).filter(Boolean);
     if(lines.length){
-      main.appendChild(el("div",{"class":"grp"},"Ingredients"));
+      main.appendChild(el("div",{"class":"grp"},"Ainekset"));
       const ul=el("ul");lines.forEach(t=>{const li=el("li");li.appendChild(el("span",{},t));ul.appendChild(li)});
       main.appendChild(ul);
     }
     if(r.method.trim()){
-      main.appendChild(el("div",{"class":"grp"},"Method"));
+      main.appendChild(el("div",{"class":"grp"},"Valmistus"));
       main.appendChild(el("p",{"class":"inote"},r.method));
     }
-    if(!lines.length&&!r.method.trim())main.appendChild(el("div",{"class":"empty"},"Nothing here yet. Tap Edit to write the recipe."));
+    if(!lines.length&&!r.method.trim())main.appendChild(el("div",{"class":"empty"},"Täällä ei ole vielä mitään. Kirjoita resepti Muokkaa-painikkeella."));
     return;
   }
   const f=el("div",{"class":"fld"});
-  const name=el("input",{type:"text","aria-label":"Recipe name",autocapitalize:"sentences"});name.value=r.name;
-  const ing=el("textarea",{rows:"8","aria-label":"Ingredients",placeholder:"One ingredient per line",autocapitalize:"sentences"});ing.value=r.ingredients;
-  const met=el("textarea",{rows:"10","aria-label":"Method",placeholder:"Write the steps here",autocapitalize:"sentences"});met.value=r.method;
-  const src=el("input",{type:"text","aria-label":"Source link",autocapitalize:"none",placeholder:"https://… (optional)"});src.value=r.source||"";
-  f.append(el("label",{},"Name"),name);
+  const name=el("input",{type:"text","aria-label":"Reseptin nimi",autocapitalize:"sentences"});name.value=r.name;
+  const ing=el("textarea",{rows:"8","aria-label":"Ainekset",placeholder:"Yksi aines riville",autocapitalize:"sentences"});ing.value=r.ingredients;
+  const met=el("textarea",{rows:"10","aria-label":"Valmistus",placeholder:"Kirjoita työvaiheet tähän",autocapitalize:"sentences"});met.value=r.method;
+  const src=el("input",{type:"text","aria-label":"Lähdelinkki",autocapitalize:"none",placeholder:"https://… (valinnainen)"});src.value=r.source||"";
+  f.append(el("label",{},"Nimi"),name);
   let sel=null;
   if(state.rsecs.length){
-    sel=el("select",{"aria-label":"Section"});
-    sel.appendChild(el("option",{value:""},"No section"));
+    sel=el("select",{"aria-label":"Osio"});
+    sel.appendChild(el("option",{value:""},"Ei osiota"));
     state.rsecs.forEach(s=>{const o=el("option",{value:s.id},s.name);if(r.sec===s.id)o.selected=true;sel.appendChild(o)});
     f.append(el("label",{},"Section"),sel);
   }
-  f.append(el("label",{},"Ingredients"),ing,el("label",{},"Method"),met,el("label",{},"Source link"),src);
+  f.append(el("label",{},"Ainekset"),ing,el("label",{},"Valmistus"),met,el("label",{},"Lähdelinkki"),src);
   main.appendChild(f);
   const bt=el("div",{"class":"rtop"});
   bt.style.marginTop="14px";
-  bt.appendChild(btn("Save","pri",()=>{
+  bt.appendChild(btn("Tallenna","pri",()=>{
     r.name=cap(name.value.trim())||r.name;r.ingredients=ing.value.trim();r.method=met.value.trim();
     if(sel){if(sel.value)r.sec=sel.value;else delete r.sec}
     const u=src.value.trim();if(u)r.source=/^https?:\/\//i.test(u)?u:"https://"+u;else delete r.source;
     save();ui.recipeEdit=false;render();
   }));
-  bt.appendChild(btn("Cancel","",()=>{ui.recipeEdit=false;render()}));
+  bt.appendChild(btn("Peruuta","",()=>{ui.recipeEdit=false;render()}));
   main.appendChild(bt);
 }
 // A row of food-list buttons: which list ingredients or a meal go to (starts as the list you came from)
@@ -2059,7 +2094,7 @@ function offNutrition(p){
 }
 const slink=name=>state.stockLinks.find(l=>l.name===name);
 const offClean=v=>[].concat(v||[]).join(",").split(",").map(x=>x.trim().replace(/^[a-z]{2}:/,"")).filter(Boolean);
-const offProduct=p=>({code:String(p.code||""),product:(p.product_name_fi||p.product_name||p.product_name_en||"").trim()||"Unnamed product",
+const offProduct=p=>({code:String(p.code||""),product:(p.product_name_fi||p.product_name||p.product_name_en||"").trim()||"Nimetön tuote",
   brand:offClean(p.brands).join(", "),qty:(p.quantity||"").trim(),
   ingredients:(p.ingredients_text_fi||p.ingredients_text||p.ingredients_text_en||"").replace(/_/g,"").trim(),
   allergens:offClean(p.allergens_tags),nutrition:offNutrition(p)});
@@ -2071,37 +2106,37 @@ function openLink(name,searching){
   box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
   if(lk&&!searching){
     box.appendChild(el("h2",{},name));
-    box.appendChild(el("p",{"class":"note"},"Linked to "+offLabel(lk)+(lk.qty?", "+lk.qty:"")));
-    box.appendChild(el("div",{"class":"grp"},"Ingredients"));
-    box.appendChild(el("p",{"class":"inote"},lk.ingredients||"Open Food Facts has no ingredients listed for this product."));
-    if(lk.allergens&&lk.allergens.length)box.appendChild(el("p",{"class":"note"},"Allergens: "+lk.allergens.join(", ")));
+    box.appendChild(el("p",{"class":"note"},"Linkitetty: "+offLabel(lk)+(lk.qty?", "+lk.qty:"")));
+    box.appendChild(el("div",{"class":"grp"},"Ainekset"));
+    box.appendChild(el("p",{"class":"inote"},lk.ingredients||"Open Food Factsissa ei ole tälle tuotteelle ainesosaluetteloa."));
+    if(lk.allergens&&lk.allergens.length)box.appendChild(el("p",{"class":"note"},"Allergeenit: "+lk.allergens.join(", ")));
     if(lk.nutrition&&lk.nutrition.rows&&lk.nutrition.rows.length){
-      box.appendChild(el("div",{"class":"grp"},"Nutrition"+(lk.nutrition.per?" per "+lk.nutrition.per:"")));
+      box.appendChild(el("div",{"class":"grp"},"Ravintoarvot"+(lk.nutrition.per?" / "+lk.nutrition.per:"")));
       const tb=el("table",{"class":"ntab"});
       lk.nutrition.rows.forEach(r=>{const tr=el("tr",{"class":r.sub?"sub":""});tr.append(el("td",{},r.n),el("td",{},r.v));tb.appendChild(tr)});
       box.appendChild(tb);
     }
-    if(lk.code){const a=el("a",{"class":"rsrc",href:"https://world.openfoodfacts.org/product/"+encodeURIComponent(lk.code),target:"_blank",rel:"noopener noreferrer"},"Barcode "+lk.code+" on Open Food Facts");box.appendChild(a)}
+    if(lk.code){const a=el("a",{"class":"rsrc",href:"https://world.openfoodfacts.org/product/"+encodeURIComponent(lk.code),target:"_blank",rel:"noopener noreferrer"},"Viivakoodi "+lk.code+" Open Food Factsissa");box.appendChild(a)}
     if(lk.source){box.appendChild(el("a",{"class":"rsrc",href:lk.source,target:"_blank",rel:"noopener noreferrer"},"Source: "+lk.source.replace(/^https?:\/\/(www\.)?/i,"").slice(0,70)))}
-    box.appendChild(el("p",{"class":"note"},"Saved in the app"+(lk.at?" on "+new Date(lk.at).toLocaleDateString():"")+", so it opens without the internet."));
+    box.appendChild(el("p",{"class":"note"},"Tallennettu sovellukseen"+(lk.at?" "+new Date(lk.at).toLocaleDateString("fi-FI"):"")+", joten se aukeaa ilman verkkoyhteyttä."));
     const bt=el("div",{"class":"dbtns"});
-    bt.appendChild(btn("Close","dok",()=>d.close()));
-    bt.appendChild(btn("Change link","",()=>openLink(name,true)));
-    bt.appendChild(btn("Remove link","",()=>{state.stockLinks=state.stockLinks.filter(l=>l.name!==name);save();render();d.close()}));
+    bt.appendChild(btn("Sulje","dok",()=>d.close()));
+    bt.appendChild(btn("Vaihda linkki","",()=>openLink(name,true)));
+    bt.appendChild(btn("Poista linkki","",()=>{state.stockLinks=state.stockLinks.filter(l=>l.name!==name);save();render();d.close()}));
     box.appendChild(bt);
     if(!d.open)d.showModal();
     return;
   }
-  box.appendChild(el("h2",{},"Link \""+name+"\""));
-  box.appendChild(el("p",{"class":"note"},"Type a product name, part of one, a brand or a barcode number, then tap the right product."));
-  const row=el("div",{"class":"osearch"}),q=el("input",{type:"search","aria-label":"Product name or barcode",autocapitalize:"none",enterkeyhint:"search"});q.value=name;
-  const go=btn("Search","sm pri",()=>run());row.append(q,go);box.appendChild(row);
+  box.appendChild(el("h2",{},"Linkitä \""+name+"\""));
+  box.appendChild(el("p",{"class":"note"},"Kirjoita tuotteen nimi tai sen osa, merkki tai viivakoodin numero ja napauta oikeaa tuotetta."));
+  const row=el("div",{"class":"osearch"}),q=el("input",{type:"search","aria-label":"Tuotteen nimi tai viivakoodi",autocapitalize:"none",enterkeyhint:"search"});q.value=name;
+  const go=btn("Hae","sm pri",()=>run());row.append(q,go);box.appendChild(row);
   const cam=el("div"),msg=el("p",{"class":"note"}),res=el("div");
   if("BarcodeDetector" in window&&navigator.mediaDevices){
-    const sc=btn("Scan barcode","sm",()=>scan());const r2=el("div",{"class":"srow"});r2.appendChild(sc);box.appendChild(r2);
+    const sc=btn("Lue viivakoodi","sm",()=>scan());const r2=el("div",{"class":"srow"});r2.appendChild(sc);box.appendChild(r2);
   }
   box.append(cam,msg,res);
-  const bt=el("div",{"class":"dbtns"});bt.appendChild(btn(lk?"Back":"Cancel","",()=>lk?openLink(name):d.close()));box.appendChild(bt);
+  const bt=el("div",{"class":"dbtns"});bt.appendChild(btn(lk?"Takaisin":"Peruuta","",()=>lk?openLink(name):d.close()));box.appendChild(bt);
   q.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();run()}};
   const save1=p=>{
     const l=Object.assign({name:name,at:Date.now()},offProduct(p));
@@ -2116,23 +2151,23 @@ function openLink(name,searching){
   };
   const show=list=>{
     res.textContent="";
-    if(!list.length){msg.textContent="No products found. Try fewer or different words, or the barcode number.";return}
-    msg.textContent=list.length+" product"+(list.length===1?"":"s")+". Tap the right one.";
+    if(!list.length){msg.textContent="Tuotteita ei löytynyt. Kokeile vähempiä tai eri sanoja tai viivakoodin numeroa.";return}
+    msg.textContent=list.length+" tuote"+(list.length===1?"":"tta")+". Napauta oikeaa.";
     const ul=el("ul",{"class":"ores"});
     list.forEach(p=>{
       const o=offProduct(p),li=el("li");
       li.appendChild(el("b",{},o.product));
       if(o.brand||o.qty)li.appendChild(el("small",{"class":"olink"},[o.brand,o.qty].filter(Boolean).join(" · ")));
-      li.appendChild(el("span",{"class":"oing"},o.ingredients||"No ingredients listed"));
+      li.appendChild(el("span",{"class":"oing"},o.ingredients||"Ei ainesosaluetteloa"));
       li.onclick=()=>pick(p);ul.appendChild(li);
     });
     res.appendChild(ul);
   };
   const lookup=code=>{
-    msg.textContent="Looking up barcode "+code+"…";res.textContent="";
+    msg.textContent="Haetaan viivakoodia "+code+"…";res.textContent="";
     fetch("https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(code)+".json?fields="+OFF_FIELDS)
       .then(r=>r.json()).then(j=>show(j&&j.product?[Object.assign({code:code},j.product)]:[]))
-      .catch(()=>{msg.textContent="Could not reach Open Food Facts. Check the internet connection and try again."});
+      .catch(()=>{msg.textContent="Open Food Factsiin ei saatu yhteyttä. Tarkista verkkoyhteys ja yritä uudelleen."});
   };
   // Search: each word may be just part of a word ("juoma" finds "Kaurajuoma"), brands are matched too,
   // and small typos are forgiven when nothing else is found. Results update while you type.
@@ -2146,7 +2181,7 @@ function openLink(name,searching){
     // a pasted Open Food Facts link (or any link with a barcode in it): look that product up directly
     const um=/^https?:\/\//i.test(t)&&t.match(/(?:\/|=|-)(\d{8,14})(?:[\/?&#.]|$)/);if(um)return lookup(um[1]);
     const words=t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);if(!words.length)return;
-    const my=++seq;msg.textContent="Searching…";
+    const my=++seq;msg.textContent="Haetaan…";
     const hay=p=>((p.product_name_fi||"")+" "+(p.product_name||"")+" "+offClean(p.brands).join(" ")).toLowerCase();
     const hasAll=p=>{const h=hay(p);return words.every(w=>h.indexOf(w)>=0)};
     try{
@@ -2166,20 +2201,20 @@ function openLink(name,searching){
         return (hasAll(p)?100:0)+(n.startsWith(words[0])?20:0)+(n.indexOf(t.toLowerCase())>=0?15:0)
           +((p.ingredients_text_fi||p.ingredients_text||p.ingredients_text_en)?25:0)-Math.min(15,n.length/6)-i/50};
       show(uniq.map((p,i)=>[p,score(p,i)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,40));
-    }catch(e){if(my===seq){res.textContent="";msg.textContent="Could not reach Open Food Facts. Check the internet connection and try again."}}
+    }catch(e){if(my===seq){res.textContent="";msg.textContent="Open Food Factsiin ei saatu yhteyttä. Tarkista verkkoyhteys ja yritä uudelleen."}}
   };
   q.oninput=()=>{clearTimeout(tmr);if(q.value.trim().length>=3)tmr=setTimeout(run,700)};
   const scan=()=>{
-    cam.textContent="";res.textContent="";msg.textContent="Point the camera at the barcode.";
+    cam.textContent="";res.textContent="";msg.textContent="Osoita kameralla viivakoodia.";
     const v=el("video",{"class":"ocam",playsinline:"",muted:""});v.muted=true;cam.appendChild(v);
-    let det;try{det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]})}catch(e){msg.textContent="This phone can't read barcodes here. Type the number instead.";return}
+    let det;try{det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]})}catch(e){msg.textContent="Tämä puhelin ei osaa lukea viivakoodeja täällä. Kirjoita numero.";return}
     navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}).then(s=>{
       offStream=s;v.srcObject=s;v.play();
       const tick=()=>{
         if(!offStream)return;
         det.detect(v).then(c=>{if(c.length&&offStream){offStopCam();cam.textContent="";q.value=c[0].rawValue;lookup(c[0].rawValue)}else setTimeout(tick,300)}).catch(()=>setTimeout(tick,500));
       };tick();
-    }).catch(()=>{msg.textContent="The camera could not be opened. Type the barcode number instead."});
+    }).catch(()=>{msg.textContent="Kameraa ei voitu avata. Kirjoita viivakoodin numero."});
   };
   if(!d.open)d.showModal();
   if(!lk)run();
@@ -2229,15 +2264,15 @@ function ingText(links){
 }
 function openPasteIng(){
   const d=$("idlg"),box=$("ibox");offStopCam();box.textContent="";d.onclick=null;
-  box.appendChild(el("h2",{},"Paste ingredients"));
-  box.appendChild(el("p",{"class":"note"},"Paste the ingredient text here. Each item starts with ## and its name. Items that match one of yours get the ingredients; new names are added to your menu."));
-  const ta=el("textarea",{rows:"10","aria-label":"Ingredient text",autocapitalize:"none",spellcheck:"false",placeholder:"## Kaurajuoma\nProduct: Kaurajuoma 1 l\nBrand: Pirkka\nIngredients: Vesi, kaura, …"});
+  box.appendChild(el("h2",{},"Liitä ainesosat"));
+  box.appendChild(el("p",{"class":"note"},"Liitä ainesosateksti tähän. Jokainen kohta alkaa merkeillä ## ja nimellä. Omia kohtiasi vastaavat saavat ainesosat; uudet nimet lisätään valikkoosi."));
+  const ta=el("textarea",{rows:"10","aria-label":"Ainesosateksti",autocapitalize:"none",spellcheck:"false",placeholder:"## Kaurajuoma\nProduct: Kaurajuoma 1 l\nBrand: Pirkka\nIngredients: Vesi, kaura, …"});
   const msg=el("p",{"class":"note"});
   box.append(ta,msg);
   const bt=el("div",{"class":"dbtns"});
-  bt.appendChild(btn("Import","dok",()=>{
+  bt.appendChild(btn("Tuo","dok",()=>{
     const items=parseIng(ta.value);
-    if(!items.length){msg.textContent="Nothing to import. Each item needs a line starting with ## and an Ingredients: or Product: line.";return}
+    if(!items.length){msg.textContent="Ei tuotavaa. Jokainen kohta tarvitsee ##-alkuisen rivin sekä Ingredients:- tai Product:-rivin.";return}
     let added=0;
     items.forEach(l=>{
       const own=state.stock.find(s=>s.toLowerCase()===l.name.toLowerCase());
@@ -2245,53 +2280,53 @@ function openPasteIng(){
       state.stockLinks=state.stockLinks.filter(x=>x.name!==l.name);state.stockLinks.push(l);
     });
     save();render();
-    box.textContent="";box.appendChild(el("h2",{},"Imported"));
-    box.appendChild(el("p",{},items.length+" item"+(items.length===1?"":"s")+" now ha"+(items.length===1?"s":"ve")+" ingredients"+(added?", "+added+" of them new in your menu":"")+"."));
-    const b2=el("div",{"class":"dbtns"});b2.appendChild(btn("Close","dok",()=>d.close()));box.appendChild(b2);
+    box.textContent="";box.appendChild(el("h2",{},"Tuotu"));
+    box.appendChild(el("p",{},items.length+" kohda"+(items.length===1?"lla":"lla")+" on nyt ainesosat"+(added?", niistä "+added+" uutta valikossasi":"")+"."));
+    const b2=el("div",{"class":"dbtns"});b2.appendChild(btn("Sulje","dok",()=>d.close()));box.appendChild(b2);
   }));
-  bt.appendChild(btn("Cancel","",()=>d.close()));
-  if(state.stockLinks.length)bt.appendChild(btn("Copy all","",()=>{
+  bt.appendChild(btn("Peruuta","",()=>d.close()));
+  if(state.stockLinks.length)bt.appendChild(btn("Kopioi kaikki","",()=>{
     const t=ingText(state.stockLinks);
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{msg.textContent="All "+state.stockLinks.length+" saved ingredient lists are copied."},()=>{ta.value=t;ta.select();msg.textContent="Copy the text from the box above."});
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{msg.textContent="Kaikki "+state.stockLinks.length+" tallennettua ainesosaluetteloa kopioitu."},()=>{ta.value=t;ta.select();msg.textContent="Kopioi teksti yllä olevasta ruudusta."});
   }));
   box.appendChild(bt);
   if(!d.open)d.showModal();
 }
 function renderStock(main,cur){
-  main.appendChild(el("div",{"class":"note"},"Your own ingredient menu. Tick what you need, choose the list, and tap Add."));
+  main.appendChild(el("div",{"class":"note"},"Oma ainesosavalikkosi. Rastita tarvitsemasi, valitse lista ja napauta Lisää."));
   const to=pickFoodList(main,cur);
   const go=btn("","btn",()=>{
     state.stock.forEach(t=>{if(ui.stockSel.has(t))to.items.push({id:uid(),text:t,done:false,indent:0})});
     ui.stockSel.clear();state.active=to.id;ui.stockTo=null;save();ui.view="list";render();
   });
-  const upd=()=>{const n=state.stock.filter(t=>ui.stockSel.has(t)).length;go.textContent="Add "+n+" item"+(n===1?"":"s")+" to \""+to.name+"\"";go.disabled=!n};
+  const upd=()=>{const n=state.stock.filter(t=>ui.stockSel.has(t)).length;go.textContent="Lisää "+n+" ainesosa"+(n===1?"":"a")+" listalle \""+to.name+"\"";go.disabled=!n};
   main.appendChild(go);upd();
-  const pr=el("div",{"class":"srow"});pr.appendChild(btn("Paste ingredients…","sm",openPasteIng));main.appendChild(pr);
-  if(!state.stock.length){main.appendChild(el("div",{"class":"empty"},"Nothing here yet. Type an ingredient below and tap Add to build your own menu."));return}
+  const pr=el("div",{"class":"srow"});pr.appendChild(btn("Liitä ainesosat…","sm",openPasteIng));main.appendChild(pr);
+  if(!state.stock.length){main.appendChild(el("div",{"class":"empty"},"Täällä ei ole vielä mitään. Kirjoita ainesosa alle ja napauta Lisää rakentaaksesi oman valikkosi."));return}
   const ul=el("ul");
   state.stock.forEach((t,i)=>{
-    const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Select "+t});cb.checked=ui.stockSel.has(t);
+    const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Valitse "+t});cb.checked=ui.stockSel.has(t);
     cb.onchange=()=>{if(cb.checked)ui.stockSel.add(t);else ui.stockSel.delete(t);upd()};
     const s=el("span",{},t),lk=slink(t);
-    s.onclick=()=>askText("Edit ingredient:",t,n=>{ui.stockSel.delete(t);state.stock[i]=n;if(lk&&!slink(n))lk.name=n;save();render()});
+    s.onclick=()=>askText("Muokkaa ainesosaa:",t,n=>{ui.stockSel.delete(t);state.stock[i]=n;if(lk&&!slink(n))lk.name=n;save();render()});
     // the linked Open Food Facts product, in small grey text after your own name
     if(lk){const g=el("small",{"class":"olink"},offLabel(lk));g.onclick=e=>{e.stopPropagation();openLink(t)};s.appendChild(g)}
-    const lb=btn(lk?"Info":"Link","sm",()=>openLink(t));lb.setAttribute("aria-label",(lk?"Ingredients of ":"Link to Open Food Facts: ")+t);
+    const lb=btn(lk?"Tiedot":"Linkitä","sm",()=>openLink(t));lb.setAttribute("aria-label",(lk?"Ainesosat: ":"Linkitä Open Food Factsiin: ")+t);
     const x=btn("\u00D7","x",()=>{ui.stockSel.delete(t);state.stock.splice(i,1);if(state.stock.indexOf(t)<0)state.stockLinks=state.stockLinks.filter(l=>l.name!==t);save();render()});
-    x.setAttribute("aria-label","Remove "+t);
+    x.setAttribute("aria-label","Poista "+t);
     li.append(cb,s,lb,x);ul.appendChild(li);
   });
   main.appendChild(ul);
 }
 function renderMeals(main){
-  main.appendChild(btn("+ New meal","btn",()=>askText("Name of the meal (for example Lasagna):","",n=>{const m={id:uid(),name:n,ingredients:[]};state.meals.push(m);ui.mealId=m.id;ui.view="meal";save();render()})));
-  if(!state.meals.length){main.appendChild(el("div",{"class":"empty"},"No meals yet. Create one and type in its ingredients yourself."));return}
+  main.appendChild(btn("+ Uusi ateria","btn",()=>askText("Aterian nimi (esimerkiksi Lasagne):","",n=>{const m={id:uid(),name:n,ingredients:[]};state.meals.push(m);ui.mealId=m.id;ui.view="meal";save();render()})));
+  if(!state.meals.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä aterioita. Tee uusi ja kirjoita sen ainesosat itse."));return}
   const ul=el("ul");
   state.meals.forEach(m=>{
     const li=el("li");
     li.appendChild(el("span",{},m.name+" ("+m.ingredients.length+")"));
-    li.appendChild(btn("Edit","sm",()=>{ui.mealId=m.id;ui.view="meal";render()}));
-    li.appendChild(btn("Add to list","sm pri",()=>{ui.mealId=m.id;ui.sel=null;ui.stockTo=null;ui.view="pick";render()}));
+    li.appendChild(btn("Muokkaa","sm",()=>{ui.mealId=m.id;ui.view="meal";render()}));
+    li.appendChild(btn("Lisää listalle","sm pri",()=>{ui.mealId=m.id;ui.sel=null;ui.stockTo=null;ui.view="pick";render()}));
     ul.appendChild(li);
   });
   main.appendChild(ul);
@@ -2300,34 +2335,34 @@ function renderMeal(main,m){
   const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},m.ingredients.length+" ingredients"));
   const acts=el("div");
-  acts.appendChild(btn("Rename","",()=>askText("New name:",m.name,n=>{m.name=n;save();render()})));
-  acts.appendChild(btn("Delete meal","del",()=>askYes("Delete the meal \""+m.name+"\"?",()=>{
+  acts.appendChild(btn("Nimeä","",()=>askText("Uusi nimi:",m.name,n=>{m.name=n;save();render()})));
+  acts.appendChild(btn("Poista ateria","del",()=>askYes("Poistetaanko ateria \""+m.name+"\"?",()=>{
     state.meals=state.meals.filter(o=>o.id!==m.id);save();ui.view="meals";render();
   })));
   bar.appendChild(acts);main.appendChild(bar);
-  const go=btn("Add to a list\u2026","btn",()=>{ui.sel=null;ui.stockTo=null;ui.view="pick";render()});
+  const go=btn("Lisää listalle\u2026","btn",()=>{ui.sel=null;ui.stockTo=null;ui.view="pick";render()});
   go.disabled=!m.ingredients.length;main.appendChild(go);
-  if(!m.ingredients.length){main.appendChild(el("div",{"class":"empty"},"Type an ingredient below and tap Add."));return}
+  if(!m.ingredients.length){main.appendChild(el("div",{"class":"empty"},"Kirjoita ainesosa alle ja napauta Lisää."));return}
   const ul=el("ul");
   m.ingredients.forEach((t,i)=>{
     const li=el("li"),s=el("span",{},t);
-    s.onclick=()=>askText("Edit ingredient:",t,n=>{m.ingredients[i]=n;save();render()});
+    s.onclick=()=>askText("Muokkaa ainesosaa:",t,n=>{m.ingredients[i]=n;save();render()});
     const x=btn("\u00D7","x",()=>{m.ingredients.splice(i,1);save();render()});
-    x.setAttribute("aria-label","Remove "+t);
+    x.setAttribute("aria-label","Poista "+t);
     li.append(s,x);ul.appendChild(li);
   });
   main.appendChild(ul);
 }
 function renderPick(main,m,cur){
   if(!ui.sel||ui.sel.length!==m.ingredients.length)ui.sel=m.ingredients.map(()=>true);
-  main.appendChild(el("div",{"class":"note"},"Untick what you already have at home, choose the list, and tap Add."));
+  main.appendChild(el("div",{"class":"note"},"Poista rasti siitä, mitä kotona jo on, valitse lista ja napauta Lisää."));
   const to=pickFoodList(main,cur);
   const go=btn("","btn",()=>{
     to.items.push({id:uid(),text:m.name,done:false,indent:0});
     m.ingredients.forEach((t,i)=>{if(ui.sel[i])to.items.push({id:uid(),text:t,done:false,indent:1})});
     state.active=to.id;ui.stockTo=null;save();ui.view="list";render();
   });
-  const upd=()=>{const n=ui.sel.filter(Boolean).length;go.textContent="Add "+m.name+" with "+n+" ingredient"+(n===1?"":"s")+" to \""+to.name+"\"";go.disabled=!n};
+  const upd=()=>{const n=ui.sel.filter(Boolean).length;go.textContent="Lisää "+m.name+": "+n+" ainesosa"+(n===1?"":"a")+" listalle \""+to.name+"\"";go.disabled=!n};
   const ul=el("ul");
   m.ingredients.forEach((t,i)=>{
     const li=el("li"),cb=el("input",{type:"checkbox","aria-label":t});cb.checked=ui.sel[i];
@@ -2361,7 +2396,8 @@ $("add").onsubmit=e=>{
   e.preventDefault();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
   if(!t)return;
-  if(ui.view==="meal")meal().ingredients.push(t);
+  if(ui.view==="quick")state.tquick.push({id:uid(),text:t});
+  else if(ui.view==="meal")meal().ingredients.push(t);
   else if(ui.view==="stock")state.stock.push(t);
   else if(ui.view==="place"){const p=place();if(p.items.indexOf(t)<0)p.items.push(t)}
   else if(ideas()&&isUrl){let host=raw;try{host=new URL(raw).hostname.replace(/^www\./,"")}catch(e){}current().items.push({id:uid(),text:host,done:false,indent:0,links:[raw],images:[],note:""})}
@@ -2369,10 +2405,10 @@ $("add").onsubmit=e=>{
   inp.value="";save();render();inp.focus();
 };
 function afterRemote(){
-  if(!state.lists.length)state.lists.push({id:uid(),name:"Groceries",items:[]});
-  if(!state.llists.length)state.llists.push({id:uid(),name:"To take",items:[]});
-  if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideas",items:[]});
-  if(!state.tlists.length)state.tlists.push({id:uid(),name:"To do",items:[]});
+  if(!state.lists.length)state.lists.push({id:uid(),name:"Ostokset",items:[]});
+  if(!state.llists.length)state.llists.push({id:uid(),name:"Mukaan",items:[]});
+  if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideat",items:[]});
+  if(!state.tlists.length)state.tlists.push({id:uid(),name:"Tehtävät",items:[]});
   if((ui.view==="meal"||ui.view==="pick")&&!meal())ui.view="list";
   if((ui.view==="place"||ui.view==="move")&&!place())ui.view="list";
   persist();

@@ -16,7 +16,8 @@ const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
 // "data" holds the spreadsheets (forms); each one syncs as its own document, like a list.
 // "planner" holds plans: a schedule or a floor plan; their settings travel in "x"
 const SECTIONS = { food: "lists", todo: "tlists", logistics: "llists", ideas: "ilists", data: "dlists", planner: "plists" };
-const DEFAULT_NAME = { food: "Groceries", todo: "To do", logistics: "To take", ideas: "Ideas", data: null, planner: null };
+// the names an empty starter list gets (Finnish now, English in older versions)
+const DEFAULT_NAME = { food: ["Ostokset", "Groceries"], todo: ["Tehtävät", "To do"], logistics: ["Mukaan", "To take"], ideas: ["Ideat", "Ideas"], data: [], planner: [] };
 
 const A = () => window.FLApp; // hooks provided by the app (index.html)
 let fb = null, db = null, auth = null, uid = null, user = null;
@@ -41,11 +42,11 @@ function setStatus(state, msg) {
 
 function nice(e) {
   const c = (e && (e.code || "")) + "";
-  if (c.indexOf("permission-denied") >= 0) return role === "member" ? "You no longer have access to these shared lists. Use \"Stop using shared lists\" below." : "Permission denied. Check the Firestore rules.";
-  if (c.indexOf("unauthorized-domain") >= 0) return "This web address is not in Firebase's authorized domains.";
-  if (c.indexOf("popup-closed") >= 0 || c.indexOf("cancelled-popup") >= 0) return "The sign-in window was closed.";
-  if (c.indexOf("popup-blocked") >= 0) return "The browser blocked the sign-in window.";
-  return (e && e.message) ? e.message : "Unknown error";
+  if (c.indexOf("permission-denied") >= 0) return role === "member" ? "Sinulla ei ole enää pääsyä näihin jaettuihin listoihin. Käytä alla olevaa painiketta \"Lopeta jaettujen listojen käyttö\"." : "Ei käyttöoikeutta. Tarkista Firestoren säännöt.";
+  if (c.indexOf("unauthorized-domain") >= 0) return "Tämä verkko-osoite ei ole Firebasen sallituissa verkkotunnuksissa.";
+  if (c.indexOf("popup-closed") >= 0 || c.indexOf("cancelled-popup") >= 0) return "Kirjautumisikkuna suljettiin.";
+  if (c.indexOf("popup-blocked") >= 0) return "Selain esti kirjautumisikkunan.";
+  return (e && e.message) ? e.message : "Tuntematon virhe";
 }
 
 // ---- what we remember about each document between visits ----
@@ -61,7 +62,7 @@ function localDocs() {
   const st = A().state, docs = {};
   // o = the list's place in its row of tabs, so the order you choose reaches your other devices
   for (const sec in SECTIONS) (st[SECTIONS[sec]] || []).forEach((l, i) => { l.o = i; const d = { sec, name: l.name, items: l.items, o: i }; if (l.x) d.x = l.x; docs["lists/" + l.id] = d; });
-  docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [], rsecs: st.rsecs || [], seeded: st.seeded || [], stockLinks: st.stockLinks || [] };
+  docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [], rsecs: st.rsecs || [], seeded: st.seeded || [], stockLinks: st.stockLinks || [], tquick: st.tquick || [] };
   return docs;
 }
 
@@ -178,7 +179,7 @@ function merge3(b, l, r, key, preferLocal, dropped) {
   });
   return out;
 }
-const MISC_FIELDS = [["meals", "id"], ["stock", null], ["places", "id"], ["moves", "id"], ["recipes", "id"], ["rsecs", "id"], ["seeded", null], ["stockLinks", "name"]];
+const MISC_FIELDS = [["meals", "id"], ["stock", null], ["places", "id"], ["moves", "id"], ["recipes", "id"], ["rsecs", "id"], ["seeded", null], ["stockLinks", "name"], ["tquick", "id"]];
 function remoteJson(parts, data) {
   if (parts[0] === "lists") { const d = { sec: data.sec, name: data.name, items: data.items || [], o: data.o }; if (data.x) d.x = data.x; return JSON.stringify(d); }
   const o = {}; MISC_FIELDS.forEach(([f]) => { o[f] = data[f] || []; }); return JSON.stringify(o);
@@ -285,6 +286,7 @@ function applyRemote(id, data) {
     if (Array.isArray(data.rsecs)) st.rsecs = data.rsecs;
     if (Array.isArray(data.seeded)) st.seeded = data.seeded;
     if (Array.isArray(data.stockLinks)) st.stockLinks = data.stockLinks;
+    if (Array.isArray(data.tquick)) st.tquick = data.tquick;
     m.del = false;
   }
   m.u = data.u; m.dirty = null;
@@ -303,12 +305,12 @@ async function initialSync() {
     const st = A().state;
     st.recipes = st.recipes || [];
     for (const sec in SECTIONS) {
-      st[SECTIONS[sec]] = st[SECTIONS[sec]].filter(l => !(l.items.length === 0 && l.name === DEFAULT_NAME[sec] && !cloud["lists/" + l.id]));
+      st[SECTIONS[sec]] = st[SECTIONS[sec]].filter(l => !(l.items.length === 0 && DEFAULT_NAME[sec].indexOf(l.name) >= 0 && !cloud["lists/" + l.id]));
     }
     st.rsecs = st.rsecs || []; st.seeded = st.seeded || [];
     // the app's own starters (an empty "Kaskimaa" place, the sample recipes) are not your data: never add them to the cloud's
     const starter = x => (x.name === "Kaskimaa" && !(x.items || []).length) || /^(rcp-vc[ck]-|rcp-vk-|rcp-vps-|sec-vegan-)/.test(x.id || "");
-    const mine = { meals: st.meals, stock: st.stock, places: st.places.filter(p => !starter(p)), moves: st.moves, recipes: st.recipes.filter(r => !starter(r)), rsecs: st.rsecs.filter(s => !starter(s)), seeded: st.seeded, stockLinks: st.stockLinks || [] };
+    const mine = { meals: st.meals, stock: st.stock, places: st.places.filter(p => !starter(p)), moves: st.moves, recipes: st.recipes.filter(r => !starter(r)), rsecs: st.rsecs.filter(s => !starter(s)), seeded: st.seeded, stockLinks: st.stockLinks || [], tquick: st.tquick || [] };
     const pristine = !mine.meals.length && !mine.stock.length && !mine.moves.length && !mine.recipes.length && !mine.stockLinks.length &&
       !mine.places.length && !mine.rsecs.length;
     for (const id in cloud) applyRemote(id, cloud[id]);
@@ -318,6 +320,7 @@ async function initialSync() {
       st.rsecs = st.rsecs || []; addNew(st.rsecs, mine.rsecs);
       st.seeded = st.seeded || []; mine.seeded.forEach(k => { if (st.seeded.indexOf(k) < 0) st.seeded.push(k); });
       mine.stock.forEach(t => { if (st.stock.indexOf(t) < 0) st.stock.push(t); });
+      st.tquick = st.tquick || []; addNew(st.tquick, mine.tquick);
       st.stockLinks = st.stockLinks || []; mine.stockLinks.forEach(l => { if (!st.stockLinks.some(x => x.name === l.name)) st.stockLinks.push(l); });
     }
   }
@@ -456,7 +459,7 @@ async function boot() {
       if (u) { uid = u.uid; changedSignedOut = false; start(); }
       else { uid = null; space = null; unsubs.forEach(f => f()); unsubs = []; setStatus("signedout"); if (A().ready) A().ready(); }
     });
-  } catch (e) { setStatus("error", "Could not load the sync service. " + nice(e)); }
+  } catch (e) { setStatus("error", "Synkronointipalvelua ei voitu ladata. " + nice(e)); }
 }
 
 window.FLSync = {
