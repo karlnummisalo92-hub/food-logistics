@@ -19,11 +19,11 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system
 button,input{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px 8px}
 h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywhere}
-#undob{display:inline-flex;align-items:center;gap:3px;color:var(--ink);padding:7px 9px;line-height:0}
+.hund{display:inline-flex;align-items:center;gap:3px;color:var(--ink);padding:7px 9px;line-height:0}
 .hgrp{display:inline-flex;gap:8px;margin-left:auto}
-#undob svg{width:18px;height:18px}
-#undob:disabled{opacity:.35;cursor:default}
-#undon{font-size:.75rem;font-weight:700;min-width:0}
+.hund svg{width:18px;height:18px}
+.hund:disabled{opacity:.35;cursor:default}
+#undon,#redon{font-size:.75rem;font-weight:700;min-width:0}
 .hbtn{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer}
 #back{padding:10px 16px;line-height:0}
 #back svg{width:26px;height:26px}
@@ -33,7 +33,7 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;cursor:pointer}
+.tab{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:0 12px;height:35px;box-sizing:border-box;cursor:pointer;font-size:.86rem;font-weight:600;line-height:normal;color:var(--ink)}
 .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .tab.new{border-style:dashed;color:var(--muted)}
 .tabs.pick{padding:0 0 12px;flex-wrap:wrap}
@@ -261,7 +261,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 </head>
 <body>
 <div id="sstat" role="status" aria-live="polite"></div>
-<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Ruoka</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
+<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Ruoka</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn hund" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn hund" id="redob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span id="redon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Listasi"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -304,7 +304,7 @@ function stored(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}ca
 // ---- Undo: the Kumoa button at the top steps back through the last changes (up to UNDO_MAX).
 // Each change keeps a copy of the data as it was before it; moving between sections and lists isn't a change.
 const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive"];
-const undo={stack:[],base:null,nav:null,at:0};
+const undo={stack:[],redo:[],base:null,nav:null,at:0};
 function snapData(){const o={};for(const k in state)if(NAV.indexOf(k)<0)o[k]=state[k];return JSON.stringify(o)}
 function snapNav(){const o={};NAV.forEach(k=>{if(k in state)o[k]=state[k]});return o}
 function undoTrack(){
@@ -314,12 +314,15 @@ function undoTrack(){
     // typing in a spreadsheet cell saves on every key: those count as one change
     const ae=document.activeElement,cell=ae&&ae.matches&&ae.matches(".dt input,textarea")?ae:null;
     if(!(cell&&cell===undo.cell&&Date.now()-undo.at<1500&&undo.stack.length)){undo.stack.push({d:undo.base,nav:undo.nav});if(undo.stack.length>UNDO_MAX)undo.stack.shift()}
+    undo.redo=[]; // a new change ends what could be redone
     undo.cell=cell;undo.at=Date.now();undo.base=now;undoBtn();imgGc();
   }
   undo.nav=snapNav();
 }
-function undoNow(){
-  const u=undo.stack.pop();if(!u)return;
+// Kumoa steps back, Tee uudelleen steps forward again until something new is changed
+function undoNow(){const u=undo.stack.pop();if(!u)return;undo.redo.push({d:undo.base,nav:snapNav()});restoreSnap(u)}
+function redoNow(){const u=undo.redo.pop();if(!u)return;undo.stack.push({d:undo.base,nav:snapNav()});restoreSnap(u)}
+function restoreSnap(u){
   const d=JSON.parse(u.d);
   for(const k in state)if(NAV.indexOf(k)<0&&!(k in d))delete state[k];
   Object.assign(state,d,u.nav||{});
@@ -330,9 +333,11 @@ function undoNow(){
   stored();undoBtn();render();
 }
 function undoBtn(){
-  const b=$("undob");if(!b)return;const n=undo.stack.length;
+  const b=$("undob");if(!b)return;const n=undo.stack.length,r=undo.redo.length,rb=$("redob");
   b.disabled=!n;$("undon").textContent=n?String(n):"";
   b.setAttribute("aria-label",n?"Kumoa viimeisin muutos ("+n+" kumottavissa)":"Ei kumottavaa");b.title=b.getAttribute("aria-label");
+  rb.disabled=!r;$("redon").textContent=r?String(r):"";
+  rb.setAttribute("aria-label",r?"Tee uudelleen ("+r+")":"Ei uudelleen tehtävää");rb.title=rb.getAttribute("aria-label");
 }
 // pictures of deleted ideas stay stored while an undo could still bring the idea back
 const IGC="fl-imggc-v1";
@@ -2594,7 +2599,7 @@ function afterRemote(){
   if(ui.view==="place"&&!place())ui.view="list";
   persist();
   // other devices' changes: undo can't step over them, so the history starts again
-  const now=snapData();if(now!==undo.base){undo.stack=[];undo.base=now;undoBtn();imgGc()}
+  const now=snapData();if(now!==undo.base){undo.stack=[];undo.redo=[];undo.base=now;undoBtn();imgGc()}
   // Don't pull the keyboard away while someone is typing in a spreadsheet cell; redraw when they leave it.
   const ae=document.activeElement;
   if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
@@ -2620,7 +2625,7 @@ if(vv){
 }
 
 undo.base=snapData();undo.nav=snapNav();
-$("undob").onclick=undoNow;undoBtn();imgGc();
+$("undob").onclick=undoNow;$("redob").onclick=redoNow;undoBtn();imgGc();
 render();
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
