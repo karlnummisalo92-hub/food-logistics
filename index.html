@@ -19,6 +19,11 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system
 button,input{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px 8px}
 h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywhere}
+#undob{display:inline-flex;align-items:center;gap:3px;color:var(--ink);padding:7px 9px;line-height:0}
+.hgrp{display:inline-flex;gap:8px;margin-left:auto}
+#undob svg{width:18px;height:18px}
+#undob:disabled{opacity:.35;cursor:default}
+#undon{font-size:.75rem;font-weight:700;min-width:0}
 .hbtn{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer}
 #back{padding:10px 16px;line-height:0}
 #back svg{width:26px;height:26px}
@@ -102,7 +107,14 @@ dialog{max-height:78vh;overflow-y:auto}
 .qmenu .qx:disabled{opacity:.3;cursor:default}
 .qmenu .qx.qdel{color:var(--danger)}
 .qmenu .qx.qplus{color:var(--accent)}
-.qmenu.qeditm{width:min(32ch,calc(100vw - 40px));max-height:none;overflow:visible}
+.qmenu.qwide{width:min(30ch,calc(100vw - 24px))}
+.qhead{padding:6px 12px 4px;font-size:.78rem;color:var(--muted);font-weight:600}
+.qhead.qsep{border-top:1px solid var(--line);margin-top:2px;padding-top:8px}
+.qcheck{display:flex;align-items:center;gap:8px;padding:0 12px;height:2.3rem;font-size:.92rem;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden}
+.qcheck span{overflow:hidden;text-overflow:ellipsis}
+.qcheck input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.ied{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--accent);border-radius:6px;padding:4px 6px;box-sizing:border-box}
+.qmenu.qeditm{width:min(32ch,calc(100vw - 24px));max-height:none;overflow:visible}
 .qrows{max-height:calc(10 * 2.6rem);overflow-y:auto}
 .qrow{display:flex;align-items:center;gap:2px;padding:2px 6px;height:2.6rem;box-sizing:border-box}
 .qtext{flex:1;min-width:0;font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
@@ -240,7 +252,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 </head>
 <body>
 <div id="sstat" role="status" aria-live="polite"></div>
-<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Ruoka</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Ruoka</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Listasi"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -277,7 +289,52 @@ function load(){
   return s;
 }
 // remember when something was last changed by hand, so sync knows how new this device's changes really are
-function save(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify()}
+function save(){undoTrack();stored()}
+function stored(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify()}
+// ---- Undo: the Kumoa button at the top steps back through the last changes (up to UNDO_MAX).
+// Each change keeps a copy of the data as it was before it; moving between sections and lists isn't a change.
+const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive"];
+const undo={stack:[],base:null,nav:null,at:0};
+function snapData(){const o={};for(const k in state)if(NAV.indexOf(k)<0)o[k]=state[k];return JSON.stringify(o)}
+function snapNav(){const o={};NAV.forEach(k=>{if(k in state)o[k]=state[k]});return o}
+function undoTrack(){
+  const now=snapData();
+  if(undo.base===null)undo.base=now;
+  if(now!==undo.base){
+    // typing in a spreadsheet cell saves on every key: those count as one change
+    const ae=document.activeElement,cell=ae&&ae.matches&&ae.matches(".dt input,textarea")?ae:null;
+    if(!(cell&&cell===undo.cell&&Date.now()-undo.at<1500&&undo.stack.length)){undo.stack.push({d:undo.base,nav:undo.nav});if(undo.stack.length>UNDO_MAX)undo.stack.shift()}
+    undo.cell=cell;undo.at=Date.now();undo.base=now;undoBtn();imgGc();
+  }
+  undo.nav=snapNav();
+}
+function undoNow(){
+  const u=undo.stack.pop();if(!u)return;
+  const d=JSON.parse(u.d);
+  for(const k in state)if(NAV.indexOf(k)<0&&!(k in d))delete state[k];
+  Object.assign(state,d,u.nav||{});
+  ["lists","llists","ilists","tlists"].forEach(k=>{if(!state[k].length)state[k].push({id:uid(),name:{lists:"Ostokset",llists:"Mukaan",ilists:"Ideat",tlists:"Tehtävät"}[k],items:[]})});
+  closeMenu();
+  if(ui.view==="meal"&&!meal()||ui.view==="place"&&!place()||ui.view==="recipe"&&!recipe())ui.view="list";
+  undo.base=snapData();undo.nav=snapNav();undo.at=0;
+  stored();undoBtn();render();
+}
+function undoBtn(){
+  const b=$("undob");if(!b)return;const n=undo.stack.length;
+  b.disabled=!n;$("undon").textContent=n?String(n):"";
+  b.setAttribute("aria-label",n?"Kumoa viimeisin muutos ("+n+" kumottavissa)":"Ei kumottavaa");b.title=b.getAttribute("aria-label");
+}
+// pictures of deleted ideas stay stored while an undo could still bring the idea back
+const IGC="fl-imggc-v1";
+function dropIds(ids){if(!ids.length)return;let a=[];try{a=JSON.parse(localStorage.getItem(IGC))||[]}catch(e){}
+  ids.forEach(id=>{if(a.indexOf(id)<0)a.push(id)});try{localStorage.setItem(IGC,JSON.stringify(a))}catch(e){}}
+function imgGc(){
+  let a=[];try{a=JSON.parse(localStorage.getItem(IGC))||[]}catch(e){}if(!a.length)return;
+  const all=[undo.base||snapData()].concat(undo.stack.map(u=>u.d||""));
+  const keep=a.filter(id=>all.some(t=>t.indexOf('"'+id+'"')>=0));
+  a.filter(id=>keep.indexOf(id)<0).forEach(id=>idbDel(id).catch(()=>{}));
+  try{localStorage.setItem(IGC,JSON.stringify(keep))}catch(e){}
+}
 function persist(){
   state.lists.concat(state.llists,state.ilists,state.tlists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
@@ -361,14 +418,11 @@ function render(){
   else if(v==="recipe"){$("title").textContent=recipe().name;renderRecipe(main,recipe())}
   else if(v==="settings"){$("title").textContent="Asetukset";renderSettings(main)}
   else if(v==="moves"){$("title").textContent="Siirrot";renderMoves(main)}
-  else if(v==="tdest"){$("title").textContent="Siirrä paikkaan";renderDest(main,cur)}
-  else if(v==="fdest"){$("title").textContent="Siirrä listalle";renderFoodDest(main,cur)}
   else if(v==="places"){$("title").textContent="Paikat";renderPlaces(main)}
   else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
-  else if(v==="move"){$("title").textContent="Siirrä tavaroita";renderMove(main,place())}
   else if(v==="stock"){$("title").textContent="Ainesosat";renderStock(main,cur)}
   else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
-  else{$("title").textContent="Lisää ateria";renderPick(main,meal(),cur)}
+  else{ui.view="list";render()}
 }
 // ---- Quick menus: small dropdowns, about 20 characters wide and 10 rows high.
 // "task": beside a Todo list's count, a tap adds a frequent task to the open list.
@@ -380,7 +434,7 @@ function quickMenu(bar,cur){
   b.setAttribute("aria-haspopup","menu");b.setAttribute("aria-expanded",String(open));w.appendChild(b);
   if(open){
     const src={get:()=>state.tquick,set:a=>{state.tquick=a},add:t=>state.tquick.push({id:uid(),text:t}),none:"Ei vielä pikavalintoja",ph:"Uusi pikavalinta"};
-    const m=quickBox(src,q=>{
+    const m=quickBox(el("div",{"class":"qmenu"}),src,q=>{
       cur.items.push({id:uid(),text:q.text,done:false,indent:0});save();render();
       const n=$("main").querySelector("ul li:last-child");if(n)n.scrollIntoView({block:"nearest"});
     });
@@ -388,30 +442,73 @@ function quickMenu(bar,cur){
   }
   bar.appendChild(w);
 }
-// the list menu hangs from the + Uusi lista tab; the tab row scrolls sideways, so the menu is placed on the page instead
-function listMenu(tabs,nb){
-  document.querySelectorAll(".qfloat").forEach(n=>n.remove());
-  if(ui.qopen!=="list")return;
-  const sec=state.mode,place=logi();
-  const src={get:()=>state.lquick.filter(q=>q.s===sec),set:a=>{state.lquick=state.lquick.filter(q=>q.s!==sec).concat(a)},
-    add:t=>state.lquick.push({id:uid(),text:t,s:sec}),none:place?"Ei vielä tallennettuja paikkoja":"Ei vielä tallennettuja listoja",ph:place?"Uusi paikan nimi":"Uusi listan nimi"};
-  const mk=name=>{const id=uid();L().push({id:id,name:name,items:[]});state[AK()]=id;ui.qopen=false;ui.qedit=false;save();render()};
-  const m=quickBox(src,q=>mk(q.text),!ui.qedit&&(()=>{
-    // a field at the top for a list with any other name
-    const f=el("form",{"class":"qrow qadd qtop"}),inp=el("input",{type:"text","class":"qtext",placeholder:place?"Uuden paikan nimi":"Uuden listan nimi","aria-label":place?"Uuden paikan nimi":"Uuden listan nimi"});
-    const go=btn("Luo","qx qplus",null);go.type="submit";f.append(inp,go);
-    f.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(t)mk(cap(t))};
-    return f;
-  })());
-  const w=el("span",{"class":"qwrap qfloat"});w.appendChild(m);document.body.appendChild(w);
-  const r=nb.getBoundingClientRect();w.style.left=Math.max(8,r.left)+"px";w.style.top=(r.bottom+4)+"px";
-  fitMenu(m);
+// ---- Menus that open beside their button (instead of a full screen or a dialog in the middle).
+// The menu sits on top of the page, so it works in rows that scroll sideways too; it follows its button when the page scrolls.
+function menuBtn(label,cls,key,build,opts){
+  const open=ui.qopen===key;
+  const b=btn(label,(cls?cls+" ":"")+"qanchor",()=>{ui.qopen=open?false:key;ui.qedit=false;if(!open&&opts&&opts.onOpen)opts.onOpen();render()});
+  b.setAttribute("aria-haspopup","menu");b.setAttribute("aria-expanded",String(open));
+  if(open)queueMicrotask(()=>{if(b.isConnected)openFloat(b,build)}); // a later redraw makes its own button
+  return b;
 }
-// keep a menu on screen: shift it left if it would run past the right edge
+function openFloat(anchor,build){
+  document.querySelectorAll(".qfloat").forEach(n=>n.remove());
+  const m=el("div",{"class":"qmenu"}),w=el("span",{"class":"qwrap qfloat"});
+  build(m);w.appendChild(m);document.body.appendChild(w);w._anchor=anchor;placeFloat(w);
+  const f=m.querySelector("[data-focus]");if(f){f.focus();if(f.select)f.select()}
+}
+// below the button, or above it when there's no room below; never past the screen's right edge
+function placeFloat(w){
+  const a=w._anchor;if(!a||!a.isConnected){w.remove();return}
+  const r=a.getBoundingClientRect(),m=w.firstChild,vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
+  m.style.left="0";w.style.left=Math.max(8,r.left)+"px";
+  const h=m.offsetHeight,up=r.bottom+4+h>vh-8&&r.top-4-h>8;
+  w.style.top=(up?r.top-4-h:r.bottom+4)+"px";
+  const mr=m.getBoundingClientRect(),over=mr.right-(document.documentElement.clientWidth-8);
+  if(over>0)m.style.left=-Math.min(over,mr.left-8)+"px";
+}
+const refloat=()=>document.querySelectorAll(".qfloat").forEach(placeFloat);
+$("main").addEventListener("scroll",refloat,{passive:true});window.addEventListener("resize",refloat);
+// keep an inline menu on screen: shift it left if it would run past the right edge
 function fitMenu(m){setTimeout(()=>{const r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-8);if(over>0)m.style.left=-Math.min(over,r.left-8)+"px"},0)}
+// a one-line name field with its button; top = at the top of the menu, else at the bottom
+function nameForm(m,o){
+  const f=el("form",{"class":"qrow qadd"+(o.top?" qtop":"")}),inp=el("input",{type:"text","class":"qtext",placeholder:o.ph,"aria-label":o.ph,autocapitalize:"sentences",autocomplete:"off",enterkeyhint:"done"});
+  inp.value=o.value||"";if(o.focus)inp.setAttribute("data-focus","1");
+  const b=btn(o.ok,"qx qplus",null);b.type="submit";f.append(inp,b);
+  f.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(t)o.go(cap(t))};
+  m.appendChild(f);return inp;
+}
+const closeMenu=()=>{ui.qopen=false;ui.qedit=false};
+// Nimeä: the current name in a field right under the button
+function renameBtn(label,cls,key,name,set){
+  return menuBtn(label,cls,key,m=>{m.classList.add("qwide");nameForm(m,{value:name,ph:"Uusi nimi",ok:"OK",focus:true,top:true,go:n=>{closeMenu();set(n);save();render()}})});
+}
+// a "+ new" button with just a name field
+function newBtn(label,cls,key,ph,def,make){
+  return menuBtn(label,cls,key,m=>{m.classList.add("qwide");nameForm(m,{value:def||"",ph:ph,ok:"Luo",focus:true,top:true,go:n=>{closeMenu();make(n)}})});
+}
+// a "+ new list" style menu: saved names for this section (editable), and a field for any other name
+function savedNamesMenu(m,sec,o){
+  const src={get:()=>state.lquick.filter(q=>q.s===sec),set:a=>{state.lquick=state.lquick.filter(q=>q.s!==sec).concat(a)},
+    add:t=>state.lquick.push({id:uid(),text:t,s:sec}),none:o.none,ph:o.ph};
+  const mk=n=>{closeMenu();o.make(n)};
+  quickBox(m,src,q=>mk(q.text),!ui.qedit&&(()=>{
+    const t=el("div");nameForm(t,{ph:o.field,ok:"Luo",top:true,focus:!src.get().length,go:mk});return t.firstChild;
+  })());
+}
+// destination menu for moving things: a row per target, and a field to make a new one and move there
+function destMenu(m,o){
+  if(o.head)m.appendChild(el("div",{"class":"qhead"},o.head));
+  const rows=el("div",{"class":"qpick"});
+  if(!o.targets.length)rows.appendChild(el("div",{"class":"qnone"},o.none));
+  o.targets.forEach(t=>{const it=btn(o.label(t),"qitem",()=>{closeMenu();o.pick(t)});it.setAttribute("role","menuitem");rows.appendChild(it)});
+  m.appendChild(rows);
+  if(o.make)nameForm(m,{ph:o.ph,ok:"Siirrä",go:n=>{closeMenu();o.pick(o.make(n))}});
+}
 // the menu body, shared: pick mode lists the saved names, edit mode edits them
-function quickBox(src,pick,top){
-  const edit=!!ui.qedit,m=el("div",{"class":"qmenu"+(edit?" qeditm":""),role:edit?"group":"menu"});
+function quickBox(m,src,pick,top){
+  const edit=!!ui.qedit;m.classList.toggle("qeditm",edit);m.setAttribute("role",edit?"group":"menu");
   if(edit){quickEditor(m,src);return m}
   if(top)m.appendChild(top);
   const rows=el("div",{"class":"qpick"});
@@ -442,7 +539,7 @@ function quickEditor(m,src){
   m.appendChild(f);
   m.appendChild(btn("Valmis","qitem qedit",()=>{ui.qedit=false;render()}));
   // after adding, keep typing in the field and show the new row
-  if(ui.qfocus){ui.qfocus=false;setTimeout(()=>{const n=document.querySelector(".qadd:not(.qtop) .qtext");if(n){n.focus();rows.scrollTop=rows.scrollHeight}},0)}
+  if(ui.qfocus){ui.qfocus=false;setTimeout(()=>{const n=m.querySelector(".qadd:not(.qtop) .qtext");if(n){n.focus();rows.scrollTop=rows.scrollHeight}},0)}
 }
 // drag a row by its ⠿ grip; the list scrolls when the finger nears its top or bottom edge
 function qDrag(e,row,rows,src){
@@ -469,9 +566,23 @@ function qDrag(e,row,rows,src){
   h.addEventListener("pointermove",move);h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);
 }
 // a tap anywhere outside an open menu closes it
-document.addEventListener("pointerdown",e=>{if(ui.qopen&&!(e.target.closest&&e.target.closest(".qwrap,.qnewtab"))){
+document.addEventListener("pointerdown",e=>{if(ui.qopen&&!(e.target.closest&&e.target.closest(".qwrap,.qanchor"))){
   const a=document.activeElement;if(a&&a.closest&&a.closest(".qmenu"))a.blur(); // saves a rename still being typed
   ui.qopen=false;ui.qedit=false;render()}});
+// Tap a row's text to edit it right there: Enter or tapping elsewhere keeps the change, Esc cancels
+function inlineEdit(span,text,commit){
+  span.classList.add("iedit");
+  span.onclick=e=>{
+    if(span.querySelector("input"))return;
+    if(e.target.closest&&e.target.closest("small"))return; // the grey product link has its own tap
+    const inp=el("input",{type:"text","class":"ied","aria-label":"Muokkaa: "+text,autocapitalize:"sentences",autocomplete:"off",enterkeyhint:"done"});
+    inp.value=text;span.textContent="";span.appendChild(inp);inp.focus();
+    let done=false;
+    const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v&&v!==text){commit(cap(v));save()}render()};
+    inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();fin(true)}else if(ev.key==="Escape"){ev.preventDefault();fin(false)}};
+    inp.onblur=()=>fin(true);inp.onclick=ev=>ev.stopPropagation();
+  };
+}
 // ‹ › at the end of the tab row move the selected list one step left or right
 function tabArrows(tabs,arr,curId,sl){
   const i=arr.findIndex(x=>x.id===curId);
@@ -499,10 +610,11 @@ function renderTabs(cur){
     b.onclick=()=>{state[AK()]=l.id;save();render()};
     tabs.appendChild(b);
   });
-  const lo=ui.qopen==="list",nb=btn("+ Uusi lista \u25BE","tab new qnewtab",()=>{ui.qopen=lo?false:"list";ui.qedit=false;render()});
-  nb.setAttribute("aria-haspopup","menu");nb.setAttribute("aria-expanded",String(lo));tabs.appendChild(nb);
+  const pl=logi();
+  tabs.appendChild(menuBtn("+ Uusi lista \u25BE","tab new","list",m=>savedNamesMenu(m,state.mode,{
+    none:pl?"Ei vielä tallennettuja paikkoja":"Ei vielä tallennettuja listoja",ph:pl?"Uusi paikan nimi":"Uusi listan nimi",field:pl?"Uuden paikan nimi":"Uuden listan nimi",
+    make:n=>{const id=uid();L().push({id:id,name:n,items:[]});state[AK()]=id;save();render()}})));
   tabArrows(tabs,L(),cur.id,sl);
-  listMenu(tabs,nb);
 }
 function renderList(main,cur){
   const left=cur.items.filter(i=>!i.done).length;
@@ -512,13 +624,18 @@ function renderList(main,cur){
   const acts=el("div");
   // Food: when something is ticked, a small Move button sits in this row, so the list doesn't jump down
   if(state.mode==="food"&&cur.items.some(i=>i.done)){
-    const mv=btn("Siirrä","mv",()=>{ui.view="fdest";render()});mv.setAttribute("aria-label","Siirrä rastitetut toiselle listalle");acts.appendChild(mv);
+    const mv=menuBtn("Siirrä \u25BE","mv","fmove",m=>destMenu(m,{head:"Siirrä rastitetut listalle",targets:state.lists.filter(l=>l.id!==cur.id),
+      label:l=>l.name+" ("+l.items.length+")",none:"Muita listoja ei vielä ole",pick:l=>foodMove(cur,l),ph:"Uusi lista",
+      make:n=>{const l={id:uid(),name:n,items:[]};state.lists.push(l);return l}}));
+    mv.setAttribute("aria-label","Siirrä rastitetut toiselle listalle");acts.appendChild(mv);
   }
   // Logistics: the same small pill for transferring selected items to another place
   if(logi()&&cur.items.some(i=>i.done)){
-    const tr=btn("Siirto","mv",()=>{ui.view="tdest";render()});tr.setAttribute("aria-label","Siirrä valitut toiseen paikkaan");acts.appendChild(tr);
+    const tr=menuBtn("Siirto \u25BE","mv","tmove",m=>destMenu(m,{head:"Minne valitut menevät?",targets:state.llists.filter(l=>l.id!==cur.id),
+      label:o=>"\u2192 "+o.name,none:"Muita paikkoja ei vielä ole",pick:o=>planMove(cur,o),ph:"Uusi paikka",
+      make:n=>{const l={id:uid(),name:n,items:[]};state.llists.push(l);return l}}));tr.setAttribute("aria-label","Siirrä valitut toiseen paikkaan");acts.appendChild(tr);
   }
-  acts.appendChild(btn("Nimeä","",()=>askText("Uusi nimi:",cur.name,n=>{cur.name=n;save();render()})));
+  acts.appendChild(renameBtn("Nimeä","","ren-"+cur.id,cur.name,n=>{cur.name=n}));
   acts.appendChild(logi()?btn("Poista valinnat","",()=>{cur.items.forEach(i=>i.done=false);save();render()}):btn("Poista rastitetut","",()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}));
   const more=ui.moreFor===cur.id;
   const mb=btn(more?"◂":"▸","more",()=>{
@@ -572,7 +689,7 @@ function renderList(main,cur){
       save();render();
     };
     const t=el("span",{},it.text);
-    t.onclick=()=>ideas()?openIdea(it,false):askText("Muokkaa kohtaa:",it.text,n=>{it.text=n;save();render()});
+    if(ideas())t.onclick=()=>openIdea(it,false);else inlineEdit(t,it.text,n=>{it.text=n});
     li.append(grip,t);
     if(ideas()){
       const sl=sks(it);
@@ -655,7 +772,7 @@ function idb(){return _db||(_db=new Promise((res,rej)=>{const r=indexedDB.open("
 function idbPut(k,v){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction("img","readwrite");t.objectStore("img").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)}))}
 function idbGet(k){return idb().then(db=>new Promise((res,rej)=>{const q=db.transaction("img").objectStore("img").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))}
 function idbDel(k){return idb().then(db=>{db.transaction("img","readwrite").objectStore("img").delete(k)})}
-function dropImgs(items){items.forEach(i=>(i.images||[]).forEach(id=>idbDel(id).catch(()=>{})))}
+function dropImgs(items){const ids=[];items.forEach(i=>(i.images||[]).forEach(id=>ids.push(id)));dropIds(ids)}
 function makeThumb(file){
   return new Promise((res,rej)=>{
     const img=new Image(),u=URL.createObjectURL(file);
@@ -799,7 +916,7 @@ function openIdea(it,editing){
     bt.appendChild(btn("Tallenna","dok",()=>{
       it.text=cap(title.value.trim())||it.text;it.note=note.value.trim();
       it.links=links.value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/^https?:\/\//i.test(l)?l:"https://"+l);
-      it.images=imgs;delete it.sketch;if(skl.length)it.sketches=skl;else delete it.sketches;removed.forEach(id=>idbDel(id).catch(()=>{}));
+      it.images=imgs;delete it.sketch;if(skl.length)it.sketches=skl;else delete it.sketches;dropIds(removed);
       save();render();openIdea(it,false);
     }));
     bt.appendChild(btn("Peruuta","",()=>{added.forEach(id=>idbDel(id).catch(()=>{}));openIdea(it,false)}));
@@ -981,9 +1098,8 @@ function renderPlanTabs(){
     b.onclick=()=>{state.pactive=p.id;ui.moreFor=null;ui.planEdit=null;save();render()};
     tabs.appendChild(b);
   });
-  tabs.appendChild(btn("+ Uusi suunnitelma","tab new",()=>askText("Uuden suunnitelman nimi:","",name=>{
-    const p={id:uid(),name:name,items:[]};state.plists.push(p);state.pactive=p.id;save();render();
-  })));
+  tabs.appendChild(menuBtn("+ Uusi suunnitelma \u25BE","tab new","list",m=>savedNamesMenu(m,"planner",{none:"Ei vielä tallennettuja nimiä",ph:"Uusi suunnitelman nimi",field:"Uuden suunnitelman nimi",
+    make:name=>{const p={id:uid(),name:name,items:[]};state.plists.push(p);state.pactive=p.id;save();render()}})));
   if(cur)tabArrows(tabs,state.plists,cur.id,sl);
 }
 function renderPlan(main){
@@ -1001,23 +1117,23 @@ function renderPlan(main){
       fl.forEach(f=>{const o=el("option",{value:f.id},f.name);if(f.id===cf)o.selected=true;sel.appendChild(o)});
       sel.onchange=()=>{ui.floor[p.id]=sel.value;render()};bar.appendChild(sel);
     }
-    if(edit)bar.appendChild(btn("+ Kerros","fadd",()=>askText("Uuden kerroksen nimi:","Kerros "+(fl.length+1),n=>{
+    if(edit)bar.appendChild(newBtn("+ Kerros","fadd","floor-"+p.id,"Uuden kerroksen nimi","Kerros "+(fl.length+1),n=>{
       if(!Array.isArray(p.x.floors)||!p.x.floors.length)p.x.floors=[{id:uid(),name:"Kerros 1"}];
       const f={id:uid(),name:n};p.x.floors.push(f);ui.floor[p.id]=f.id;save();render();
-    })));
+    }));
   }
   const sum=el("span",{},!p.x?"Uusi suunnitelma":p.x.kind==="schedule"?schedSummary(p):pfloors(p).length>1?"":"Pohjapiirros");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
   const acts=el("div");
   if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(floorView(p,curFloor(p))):schedPdf(p)));
   if(edit){
-  acts.appendChild(btn("Nimeä","",()=>askText("Uusi nimi:",p.name,n=>{p.name=n;save();render()})));
+  acts.appendChild(renameBtn("Nimeä","","ren-"+p.id,p.name,n=>{p.name=n}));
   const delPlan=btn("Poista suunnitelma","del",()=>askYes("Poistetaanko suunnitelma \""+p.name+"\"?",()=>{
     state.plists=state.plists.filter(x=>x.id!==p.id);state.pactive=state.plists.length?state.plists[0].id:null;ui.moreFor=null;ui.planEdit=null;save();render();
   }));
   let extra=delPlan;
   if(p.x&&p.x.kind==="floor"&&pfloors(p).length>1){
     const fid=curFloor(p),f=pfloors(p).find(x=>x.id===fid);extra=el("span");
-    extra.append(btn("Nimeä kerros","",()=>askText("Kerroksen uusi nimi:",f.name,n=>{f.name=n;save();render()})),
+    extra.append(renameBtn("Nimeä kerros","","ren-"+f.id,f.name,n=>{f.name=n}),
       btn("Poista kerros","del",()=>askYes("Poistetaanko kerros \""+f.name+"\" ja kaikki siihen piirretty?",()=>{
         p.items=p.items.filter(it=>!onFloor(p,it,fid));p.x.floors=p.x.floors.filter(x=>x.id!==fid);
         if(p.x.floors.length===1){p.items.forEach(it=>{delete it.f});delete p.x.floors}
@@ -1141,7 +1257,7 @@ function renderSchedule(main,p,edit){
   wrap.appendChild(tb);main.appendChild(wrap);
   const k="gs-"+p.id+u;wrap.scrollLeft=ui[k]||0;wrap.onscroll=()=>{ui[k]=wrap.scrollLeft};
   if(!edit){main.appendChild(el("div",{"class":"note"},"Vaihda päivien, viikkojen, kuukausien ja vuosien välillä zoomataksesi; vaaleampi ruutu on vain osittain merkitty. Muuta aikataulua Muokkaa-painikkeella."));return}
-  main.appendChild(btn("+ Lisää vaihe","btn",()=>askText("Uuden vaiheen nimi:","Vaihe "+(p.items.length+1),v=>{p.items.push({id:uid(),text:v,d:[]});save();render()})));
+  main.appendChild(newBtn("+ Lisää vaihe","btn","phase-"+p.id,"Uuden vaiheen nimi","Vaihe "+(p.items.length+1),v=>{p.items.push({id:uid(),text:v,d:[]});save();render()}));
   main.appendChild(el("div",{"class":"note"},"Merkitse "+{d:"päivä",w:"viikko",m:"kuukausi",y:"vuosi"}[u]+" vaiheelle napauttamalla ruutua, ja poista merkintä napauttamalla uudelleen. Merkinnät säilyvät, kun vaihdat päivien, viikkojen, kuukausien ja vuosien välillä; vaaleampi ruutu on vain osittain merkitty. Nimeä vaihe uudelleen napauttamalla sen nimeä."));
 }
 
@@ -1496,10 +1612,9 @@ function renderFormTabs(){
     b.onclick=()=>{state.dactive=f.id;ui.dataEdit=false;ui.moreFor=null;save();render()};
     tabs.appendChild(b);
   });
-  tabs.appendChild(btn("+ Uusi lomake","tab new",()=>askText("Uuden lomakkeen nimi:","",name=>{
-    const f={id:uid(),name:name,items:[]};for(let i=0;i<10;i++)f.items.push(newRow(2));
-    state.dlists.push(f);state.dactive=f.id;ui.dataEdit=true;save();render();
-  })));
+  tabs.appendChild(menuBtn("+ Uusi lomake \u25BE","tab new","list",m=>savedNamesMenu(m,"data",{none:"Ei vielä tallennettuja nimiä",ph:"Uusi lomakkeen nimi",field:"Uuden lomakkeen nimi",
+    make:name=>{const f={id:uid(),name:name,items:[]};for(let i=0;i<10;i++)f.items.push(newRow(2));
+      state.dlists.push(f);state.dactive=f.id;ui.dataEdit=true;save();render()}})));
   const file=el("input",{type:"file",accept:".csv,.tsv,.txt,text/csv,text/plain"});file.hidden=true;
   file.onchange=()=>{const fl=file.files[0];file.value="";if(fl)fl.text().then(t=>importCsvForm(fl.name,t))};
   tabs.append(btn("Tuo CSV","tab new",()=>file.click()),file);
@@ -1565,7 +1680,7 @@ function renderData(main){
     bb.onpointerdown=e=>e.preventDefault();bb.onmousedown=e=>e.preventDefault();
     bb.setAttribute("aria-label","Lihavointi");bb.setAttribute("aria-pressed","false");bb.title="Lihavointi: napauta ensin solua";
     acts.appendChild(bb);
-    acts.appendChild(btn("Nimeä","",()=>askText("Uusi nimi:",f.name,v=>{f.name=v;save();render()})));
+    acts.appendChild(renameBtn("Nimeä","","ren-"+f.id,f.name,v=>{f.name=v}));
   }else{
     acts.appendChild(btn("Excel","",()=>exportXlsx(f)));
     acts.appendChild(btn("PDF","",()=>exportPdf(f)));
@@ -1869,38 +1984,27 @@ function placeNextTo(items,sel,peers,base){
   rest.splice.apply(rest,[at,0].concat(sel));
   return rest;
 }
-function renderDest(main,cur){
-  const sel=cur.items.filter(i=>i.done),others=state.llists.filter(l=>l.id!==cur.id);
-  main.appendChild(el("div",{"class":"note"},"Suunnitteilla viedä "+sel.length+" tavara"+(sel.length===1?"":"a")+" paikasta \""+cur.name+"\". Minne ne menevät?"));
-  if(!others.length||!sel.length){main.appendChild(el("div",{"class":"empty"},!sel.length?"Mitään ei ole valittu.":"Tarvitset ensin toisen listan (paikan). Palaa takaisin ja napauta + Uusi lista."));return}
-  others.forEach(o=>main.appendChild(btn(cur.name+" \u2192 "+o.name,"btn",()=>{
-    const base=Math.min.apply(null,sel.map(i=>i.indent));
-    sel.forEach(i=>{
-      if(!state.moves.some(m=>!m.done&&m.ref===i.id&&m.to===o.id))
-        state.moves.push({id:uid(),from:cur.id,to:o.id,text:i.text,indent:i.indent-base,ref:i.id,done:false});
-      i.done=false;
-    });
-    const ids=sel.map(i=>i.id);
-    const peers=state.moves.filter(m=>!m.done&&m.from===cur.id&&m.to===o.id&&ids.indexOf(m.ref)<0).map(m=>m.ref);
-    cur.items=placeNextTo(cur.items,sel,peers,base);
-    save();ui.view="list";render();
-  })));
+// Logistics: plan moving the selected things from this place to another one
+function planMove(cur,o){
+  const sel=cur.items.filter(i=>i.done);if(!sel.length)return;
+  const base=Math.min.apply(null,sel.map(i=>i.indent));
+  sel.forEach(i=>{
+    if(!state.moves.some(m=>!m.done&&m.ref===i.id&&m.to===o.id))
+      state.moves.push({id:uid(),from:cur.id,to:o.id,text:i.text,indent:i.indent-base,ref:i.id,done:false});
+    i.done=false;
+  });
+  const ids=sel.map(i=>i.id);
+  const peers=state.moves.filter(m=>!m.done&&m.from===cur.id&&m.to===o.id&&ids.indexOf(m.ref)<0).map(m=>m.ref);
+  cur.items=placeNextTo(cur.items,sel,peers,base);
+  save();render();
 }
 // Food: move the ticked items to another food list. They arrive unticked, keeping their sub-items.
-function renderFoodDest(main,cur){
-  const sel=cur.items.filter(i=>i.done),others=state.lists.filter(l=>l.id!==cur.id),pl=sel.length===1?"":"s";
-  if(!sel.length){main.appendChild(el("div",{"class":"empty"},"Mitään ei ole rastitettu."));return}
-  main.appendChild(el("div",{"class":"note"},"Siirretään "+sel.length+" kohta"+(sel.length===1?"":"a")+" listalta \""+cur.name+"\". Mille listalle ne siirretään?"));
-  const move=dest=>{
-    const base=Math.min.apply(null,sel.map(i=>i.indent));let prev=-1;
-    sel.forEach(i=>{const ind=Math.max(0,Math.min(i.indent-base,prev+1));prev=ind;dest.items.push(Object.assign({},i,{done:false,indent:ind}))});
-    const ids=new Set(sel.map(i=>i.id));cur.items=cur.items.filter(i=>!ids.has(i.id));
-    save();ui.view="list";render();
-  };
-  const ul=el("ul");
-  others.forEach(l=>{const li=el("li");li.append(el("span",{},l.name+" ("+l.items.length+")"),btn("Siirrä tänne","sm pri",()=>move(l)));ul.appendChild(li)});
-  const li=el("li");li.append(el("span",{},others.length?"Tai uusi lista":"Muita listoja ei vielä ole"),btn("+ Uusi lista","sm",()=>askText("Uuden listan nimi:","",name=>{const l={id:uid(),name:name,items:[]};state.lists.push(l);move(l)})));ul.appendChild(li);
-  main.appendChild(ul);
+function foodMove(cur,dest){
+  const sel=cur.items.filter(i=>i.done);if(!sel.length)return;
+  const base=Math.min.apply(null,sel.map(i=>i.indent));let prev=-1;
+  sel.forEach(i=>{const ind=Math.max(0,Math.min(i.indent-base,prev+1));prev=ind;dest.items.push(Object.assign({},i,{done:false,indent:ind}))});
+  const ids=new Set(sel.map(i=>i.id));cur.items=cur.items.filter(i=>!ids.has(i.id));
+  save();render();
 }
 function renderMoves(main){
   const name=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:"(poistettu lista)"};
@@ -1949,7 +2053,7 @@ function renderPlace(main,p,cur){
   const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},p.items.length+" tavaraa täällä"));
   const acts=el("div");
-  acts.appendChild(btn("Nimeä","",()=>{const n=prompt("Uusi nimi:",p.name);if(n&&n.trim()){p.name=n.trim();save();render()}}));
+  acts.appendChild(renameBtn("Nimeä","","ren-"+p.id,p.name,n=>{p.name=n}));
   acts.appendChild(btn("Poista paikka","del",()=>{
     if(!confirm("Poistetaanko paikka \""+p.name+"\" ja sen tavarat?"))return;
     state.places=state.places.filter(o=>o.id!==p.id);save();ui.view="places";render();
@@ -1961,11 +2065,14 @@ function renderPlace(main,p,cur){
     p.items.forEach(t=>{if(ui.placeSel.has(t))cur.items.push({id:uid(),text:t,done:false,indent:1})});
     ui.placeSel.clear();save();ui.view="list";render();
   });
-  const mv=btn("","btn",()=>{ui.view="move";render()});
+  const mv=menuBtn("","btn","pmove",m=>destMenu(m,{head:"Minne valitut menevät?",targets:state.places.filter(o=>o.id!==p.id),label:o=>"\u2192 "+o.name,
+    none:"Muita paikkoja ei vielä ole",pick:o=>{const items=p.items.filter(t=>ui.placeSel.has(t));p.items=p.items.filter(t=>!ui.placeSel.has(t));
+      items.forEach(t=>{if(o.items.indexOf(t)<0)o.items.push(t)});ui.placeSel.clear();save();render()},
+    ph:"Uusi paikka",make:n=>{const o={id:uid(),name:n,items:[]};state.places.push(o);return o}}));
   const upd=()=>{
     const n=p.items.filter(t=>ui.placeSel.has(t)).length,pl=n===1?"":"s";
     add.textContent="Lisää "+n+" tavara"+(n===1?"":"a")+" listalle \""+cur.name+"\"";
-    mv.textContent="Siirrä "+n+" tavara"+(n===1?"":"a")+" toiseen paikkaan\u2026";
+    mv.textContent="Siirrä "+n+" tavara"+(n===1?"":"a")+" toiseen paikkaan \u25BE";
     add.disabled=mv.disabled=!n;
   };
   main.appendChild(add);main.appendChild(mv);upd();
@@ -1975,22 +2082,12 @@ function renderPlace(main,p,cur){
     const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Valitse "+t});cb.checked=ui.placeSel.has(t);
     cb.onchange=()=>{if(cb.checked)ui.placeSel.add(t);else ui.placeSel.delete(t);upd()};
     const sp=el("span",{},t);
-    sp.onclick=()=>{const n=prompt("Muokkaa kohtaa:",t);if(n&&n.trim()){ui.placeSel.delete(t);p.items[i]=n.trim();save();render()}};
+    inlineEdit(sp,t,n=>{ui.placeSel.delete(t);p.items[i]=n});
     const x=btn("\u00D7","x",()=>{ui.placeSel.delete(t);p.items.splice(i,1);save();render()});
     x.setAttribute("aria-label","Poista "+t);
     li.append(cb,sp,x);ul.appendChild(li);
   });
   main.appendChild(ul);
-}
-function renderMove(main,p){
-  const items=p.items.filter(t=>ui.placeSel.has(t)),others=state.places.filter(o=>o.id!==p.id);
-  main.appendChild(el("div",{"class":"note"},"Siirretään "+items.length+" tavara"+(items.length===1?"":"a")+" paikasta \""+p.name+"\". Minne ne menevät?"));
-  if(!others.length){main.appendChild(el("div",{"class":"empty"},"Tarvitset ensin toisen paikan. Palaa Paikat-näkymään ja napauta + Uusi paikka."));return}
-  others.forEach(o=>main.appendChild(btn("Siirrä paikkaan "+o.name,"btn",()=>{
-    p.items=p.items.filter(t=>!ui.placeSel.has(t));
-    items.forEach(t=>{if(o.items.indexOf(t)<0)o.items.push(t)});
-    ui.placeSel.clear();save();ui.view="place";render();
-  })));
 }
 function openRecipe(r,edit){ui.recipeId=r.id;ui.recipeEdit=edit;ui.view="recipe";render()}
 // Small text at the top: has what you changed reached the cloud?
@@ -2006,9 +2103,8 @@ function saveBadge(){
 $("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();askYes("Ei tallennettu pilveen"+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
 window.addEventListener("offline",saveBadge);window.addEventListener("online",saveBadge);
 // Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
-const newRecipe=sec=>askText("Reseptin nimi:","",n=>{
-  const r={id:uid(),name:n,ingredients:"",method:""};if(sec)r.sec=sec;state.recipes.push(r);save();openRecipe(r,true);
-});
+const newRecipeNamed=(n,sec)=>{const r={id:uid(),name:n,ingredients:"",method:""};if(sec)r.sec=sec;state.recipes.push(r);save();openRecipe(r,true)};
+const newRecipe=sec=>askText("Reseptin nimi:","",n=>newRecipeNamed(n,sec));
 function recipeUl(list){
   const ul=el("ul");
   list.forEach(r=>{
@@ -2021,15 +2117,15 @@ function recipeUl(list){
 }
 function renderRecipes(main){
   const top=el("div",{"class":"rtop"});
-  top.appendChild(btn("+ Uusi resepti","pri",()=>newRecipe(null)));
-  top.appendChild(btn("+ Uusi osio","",()=>askText("Uuden osion nimi (esimerkiksi Keksit):","",n=>{state.rsecs.push({id:uid(),name:n});save();render()})));
+  top.appendChild(newBtn("+ Uusi resepti","pri","recipe-new","Reseptin nimi","",n=>newRecipeNamed(n,null)));
+  top.appendChild(newBtn("+ Uusi osio","","rsec","Uuden osion nimi, esim. Keksit","",n=>{state.rsecs.push({id:uid(),name:n});save();render()}));
   main.appendChild(top);
   if(!state.recipes.length&&!state.rsecs.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä reseptejä. Tee uusi ja kirjoita se itse."));return}
   state.rsecs.forEach(s=>{
     const list=state.recipes.filter(r=>r.sec===s.id);
     const h=el("div",{"class":"rsec"});h.appendChild(el("span",{},s.name));
-    h.appendChild(btn("+ Resepti","sm",()=>newRecipe(s.id)));
-    h.appendChild(btn("Nimeä","sm",()=>askText("Osion uusi nimi:",s.name,n=>{s.name=n;save();render()})));
+    h.appendChild(newBtn("+ Resepti","sm","recipe-"+s.id,"Reseptin nimi","",n=>newRecipeNamed(n,s.id)));
+    h.appendChild(renameBtn("Nimeä","sm","ren-"+s.id,s.name,n=>{s.name=n}));
     const x=btn("×","x",()=>askYes("Poistetaanko osio \""+s.name+"\"?"+(list.length?" Sen "+list.length+" resepti"+(list.length===1?"":"ä")+" säilyy kohdassa Muut reseptit.":""),()=>{
       list.forEach(r=>{delete r.sec});state.rsecs=state.rsecs.filter(o=>o.id!==s.id);save();render();
     }));x.setAttribute("aria-label","Poista osio "+s.name);h.appendChild(x);
@@ -2329,7 +2425,7 @@ function renderStock(main,cur){
     const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Valitse "+t});cb.checked=ui.stockSel.has(t);
     cb.onchange=()=>{if(cb.checked)ui.stockSel.add(t);else ui.stockSel.delete(t);upd()};
     const s=el("span",{},t),lk=slink(t);
-    s.onclick=()=>askText("Muokkaa ainesosaa:",t,n=>{ui.stockSel.delete(t);state.stock[i]=n;if(lk&&!slink(n))lk.name=n;save();render()});
+    inlineEdit(s,t,n=>{ui.stockSel.delete(t);state.stock[i]=n;if(lk&&!slink(n))lk.name=n});
     // the linked Open Food Facts product, in small grey text after your own name
     if(lk){const g=el("small",{"class":"olink"},offLabel(lk));g.onclick=e=>{e.stopPropagation();openLink(t)};s.appendChild(g)}
     const lb=btn(lk?"Tiedot":"Linkitä","sm",()=>openLink(t));lb.setAttribute("aria-label",(lk?"Ainesosat: ":"Linkitä Open Food Factsiin: ")+t);
@@ -2340,14 +2436,14 @@ function renderStock(main,cur){
   main.appendChild(ul);
 }
 function renderMeals(main){
-  main.appendChild(btn("+ Uusi ateria","btn",()=>askText("Aterian nimi (esimerkiksi Lasagne):","",n=>{const m={id:uid(),name:n,ingredients:[]};state.meals.push(m);ui.mealId=m.id;ui.view="meal";save();render()})));
+  main.appendChild(newBtn("+ Uusi ateria","btn","meal-new","Aterian nimi, esim. Lasagne","",n=>{const m={id:uid(),name:n,ingredients:[]};state.meals.push(m);ui.mealId=m.id;ui.view="meal";save();render()}));
   if(!state.meals.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä aterioita. Tee uusi ja kirjoita sen ainesosat itse."));return}
   const ul=el("ul");
   state.meals.forEach(m=>{
     const li=el("li");
     li.appendChild(el("span",{},m.name+" ("+m.ingredients.length+")"));
     li.appendChild(btn("Muokkaa","sm",()=>{ui.mealId=m.id;ui.view="meal";render()}));
-    li.appendChild(btn("Lisää listalle","sm pri",()=>{ui.mealId=m.id;ui.sel=null;ui.stockTo=null;ui.view="pick";render()}));
+    li.appendChild(mealBtn(m,"Lisää listalle \u25BE","sm pri"));
     ul.appendChild(li);
   });
   main.appendChild(ul);
@@ -2356,43 +2452,49 @@ function renderMeal(main,m){
   const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},m.ingredients.length+" ingredients"));
   const acts=el("div");
-  acts.appendChild(btn("Nimeä","",()=>askText("Uusi nimi:",m.name,n=>{m.name=n;save();render()})));
+  acts.appendChild(renameBtn("Nimeä","","ren-"+m.id,m.name,n=>{m.name=n}));
   acts.appendChild(btn("Poista ateria","del",()=>askYes("Poistetaanko ateria \""+m.name+"\"?",()=>{
     state.meals=state.meals.filter(o=>o.id!==m.id);save();ui.view="meals";render();
   })));
   bar.appendChild(acts);main.appendChild(bar);
-  const go=btn("Lisää listalle\u2026","btn",()=>{ui.sel=null;ui.stockTo=null;ui.view="pick";render()});
+  const go=mealBtn(m,"Lisää listalle \u25BE","btn");
   go.disabled=!m.ingredients.length;main.appendChild(go);
   if(!m.ingredients.length){main.appendChild(el("div",{"class":"empty"},"Kirjoita ainesosa alle ja napauta Lisää."));return}
   const ul=el("ul");
   m.ingredients.forEach((t,i)=>{
     const li=el("li"),s=el("span",{},t);
-    s.onclick=()=>askText("Muokkaa ainesosaa:",t,n=>{m.ingredients[i]=n;save();render()});
+    inlineEdit(s,t,n=>{m.ingredients[i]=n});
     const x=btn("\u00D7","x",()=>{m.ingredients.splice(i,1);save();render()});
     x.setAttribute("aria-label","Poista "+t);
     li.append(s,x);ul.appendChild(li);
   });
   main.appendChild(ul);
 }
-function renderPick(main,m,cur){
-  if(!ui.sel||ui.sel.length!==m.ingredients.length)ui.sel=m.ingredients.map(()=>true);
-  main.appendChild(el("div",{"class":"note"},"Poista rasti siitä, mitä kotona jo on, valitse lista ja napauta Lisää."));
-  const to=pickFoodList(main,cur);
-  const go=btn("","btn",()=>{
-    to.items.push({id:uid(),text:m.name,done:false,indent:0});
-    m.ingredients.forEach((t,i)=>{if(ui.sel[i])to.items.push({id:uid(),text:t,done:false,indent:1})});
-    state.active=to.id;ui.stockTo=null;save();ui.view="list";render();
-  });
-  const upd=()=>{const n=ui.sel.filter(Boolean).length;go.textContent="Lisää "+m.name+": "+n+" ainesosa"+(n===1?"":"a")+" listalle \""+to.name+"\"";go.disabled=!n};
-  const ul=el("ul");
-  m.ingredients.forEach((t,i)=>{
-    const li=el("li"),cb=el("input",{type:"checkbox","aria-label":t});cb.checked=ui.sel[i];
-    cb.onchange=()=>{ui.sel[i]=cb.checked;upd()};
-    li.append(cb,el("span",{},t));ul.appendChild(li);
-  });
-  upd();main.appendChild(go);main.appendChild(ul);
+// Meal → shopping list, in a menu beside the button: untick what's already at home, then tap the list
+function mealBtn(m,label,cls){
+  const b=menuBtn(label,cls,"meal-"+m.id,box=>{
+    box.classList.add("qeditm");
+    if(!ui.sel||ui.sel.length!==m.ingredients.length)ui.sel=m.ingredients.map(()=>true);
+    box.appendChild(el("div",{"class":"qhead"},"Poista rasti siitä, mitä kotona jo on"));
+    const ch=el("div",{"class":"qpick"});
+    m.ingredients.forEach((t,i)=>{
+      const l=el("label",{"class":"qcheck"}),cb=el("input",{type:"checkbox"});cb.checked=ui.sel[i];
+      cb.onchange=()=>{ui.sel[i]=cb.checked};l.append(cb,el("span",{},t));ch.appendChild(l);
+    });
+    box.appendChild(ch);
+    box.appendChild(el("div",{"class":"qhead qsep"},"Lisää listalle"));
+    const rows=el("div",{"class":"qpick"});
+    state.lists.forEach(to=>rows.appendChild(btn("\u2192 "+to.name,"qitem",()=>{
+      if(!ui.sel.some(Boolean))return;
+      to.items.push({id:uid(),text:m.name,done:false,indent:0});
+      m.ingredients.forEach((t,i)=>{if(ui.sel[i])to.items.push({id:uid(),text:t,done:false,indent:1})});
+      state.active=to.id;state.mode="food";closeMenu();save();ui.view="list";render();
+    })));
+    box.appendChild(rows);
+  },{onOpen:()=>{ui.sel=null}});
+  b.disabled=!m.ingredients.length;return b;
 }
-$("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal"||v==="pick")?"meals":v==="place"?"places":v==="move"?"place":v==="recipe"?"recipes":"list";ui.recipeEdit=false;render()};
+$("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal")?"meals":v==="place"?"places":v==="recipe"?"recipes":"list";ui.recipeEdit=false;render()};
 // Phone back button / gesture: do what the app's own back arrow does, and only leave the app from the main screen.
 // One extra history entry is kept; each back press uses it up, we step back inside the app and add it again.
 function goBackInApp(){
@@ -2429,9 +2531,11 @@ function afterRemote(){
   if(!state.llists.length)state.llists.push({id:uid(),name:"Mukaan",items:[]});
   if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideat",items:[]});
   if(!state.tlists.length)state.tlists.push({id:uid(),name:"Tehtävät",items:[]});
-  if((ui.view==="meal"||ui.view==="pick")&&!meal())ui.view="list";
-  if((ui.view==="place"||ui.view==="move")&&!place())ui.view="list";
+  if(ui.view==="meal"&&!meal())ui.view="list";
+  if(ui.view==="place"&&!place())ui.view="list";
   persist();
+  // other devices' changes: undo can't step over them, so the history starts again
+  const now=snapData();if(now!==undo.base){undo.stack=[];undo.base=now;undoBtn();imgGc()}
   // Don't pull the keyboard away while someone is typing in a spreadsheet cell; redraw when they leave it.
   const ae=document.activeElement;
   if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
@@ -2455,6 +2559,8 @@ if(vv){
   vv.addEventListener("resize",kb);vv.addEventListener("scroll",kb);
 }
 
+undo.base=snapData();undo.nav=snapNav();
+$("undob").onclick=undoNow;undoBtn();imgGc();
 render();
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
