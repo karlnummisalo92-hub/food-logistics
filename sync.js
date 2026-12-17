@@ -22,6 +22,13 @@ const A = () => window.FLApp; // hooks provided by the app (index.html)
 let fb = null, db = null, auth = null, uid = null, user = null;
 let space = null, role = "owner", members = [], ownerEmail = ""; // whose lists we use, and who may share them
 let meta = null, unsubs = [], timer = null, pushing = false, again = false;
+// a change made while signed out (it cannot reach the cloud yet)
+let changedSignedOut = false, retryTimer = null;
+// is anything on this device not yet confirmed by the cloud? Worked out from what is actually unsent, not remembered.
+function unsaved() {
+  if (!uid) return changedSignedOut;
+  return !!timer || pushing || waiting || !!(meta && Object.values(meta.docs).some(m => m.dirty));
+}
 let seen = {}, waiting = false; // which collections have arrived from the cloud since sync started
 let status = { state: "off", msg: "", email: "", last: null };
 const configured = () => !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
@@ -119,7 +126,7 @@ async function push() {
     do {
       again = false;
       scan();
-      setStatus("syncing");
+      if (Object.values(meta.docs).some(m => m.dirty)) setStatus("syncing");
       for (const id of Object.keys(meta.docs)) {
         const m = meta.docs[id], d = m.dirty;
         if (!d) continue;
@@ -137,9 +144,14 @@ async function push() {
         saveMeta();
       }
     } while (again);
+    pushing = false;
     setStatus("ok");
-  } catch (e) { setStatus("error", nice(e)); }
-  pushing = false;
+  } catch (e) {
+    pushing = false;
+    setStatus("error", nice(e));
+    // a failed save (often the phone dropping the network while the app goes to the background) is tried again
+    clearTimeout(retryTimer); retryTimer = setTimeout(() => { if (uid) push(); }, 20000);
+  }
 }
 
 // ---- merging: changes made on two devices are combined, not one copy replacing the other ----
@@ -423,7 +435,7 @@ async function boot() {
     db = fb.getFirestore(app);
     fb.onAuthStateChanged(auth, u => {
       user = u;
-      if (u) { uid = u.uid; start(); }
+      if (u) { uid = u.uid; changedSignedOut = false; start(); }
       else { uid = null; space = null; unsubs.forEach(f => f()); unsubs = []; setStatus("signedout"); if (A().ready) A().ready(); }
     });
   } catch (e) { setStatus("error", "Could not load the sync service. " + nice(e)); }
@@ -431,7 +443,7 @@ async function boot() {
 
 window.FLSync = {
   configured,
-  status: () => ({ ...status, role, members, ownerEmail, invites: invites.slice() }),
+  status: () => ({ ...status, pending: unsaved(), role, members, ownerEmail, invites: invites.slice() }),
   signIn: async () => { if (!fb) return; try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (e) { setStatus("error", nice(e)); } },
   signOut: async () => { if (!fb) return; try { await fb.signOut(auth); } catch (e) {} },
   syncNow: () => push(),
@@ -439,8 +451,9 @@ window.FLSync = {
   removeMember: e => removeMember(e).catch(x => setStatus("error", nice(x))),
   leaveShared: () => leaveShared(),
   joinShared: id => joinShared(id),
-  notify: () => { if (!uid) return; clearTimeout(timer); timer = setTimeout(push, 1500); }
+  notify: () => { if (!uid) { changedSignedOut = true; if (A() && A().onStatus) A().onStatus(); return; } clearTimeout(timer); timer = setTimeout(() => { timer = null; push(); }, 1500); if (A() && A().onStatus) A().onStatus(); }
 };
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && uid) push(); });
+// going to the background: send now. Coming back: send anything left over, which also clears an old failure once all is saved.
+document.addEventListener("visibilitychange", () => { if (uid) push(); });
 window.addEventListener("online", () => { if (uid) push(); });
 boot();

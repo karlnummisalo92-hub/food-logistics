@@ -32,7 +32,10 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 .tab.new{border-style:dashed;color:var(--muted)}
 .tabs.pick{padding:0 0 12px;flex-wrap:wrap}
 .tabs.pick .tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bottom,0px))}
+main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bottom,0px) + max(env(keyboard-inset-height,0px),var(--kb,0px)));scroll-padding-bottom:calc(84px + max(env(keyboard-inset-height,0px),var(--kb,0px)))}
+#sstat{position:absolute;top:env(safe-area-inset-top,0px);right:16px;font-size:.68rem;line-height:14px;font-weight:600;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sstat.err{pointer-events:auto;cursor:pointer}
+#sstat.ok{color:#15803D}#sstat.err{color:#DC2626}#sstat.wait{color:var(--muted)}
 .bar{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.9rem;padding:4px 2px 10px}
 .bar button{background:none;border:0;color:var(--accent);cursor:pointer;padding:6px 4px;font-weight:600}
 .bar .del{color:var(--danger)}
@@ -207,10 +210,13 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .ftools button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .ftools .z{width:36px;padding:6px 0}
 .ftools button:disabled{opacity:.4;cursor:default}
+.fsel{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 10px;font-weight:600;margin-left:8px;max-width:40vw}
+.fadd{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;margin-left:8px}
 .fcan{display:block;width:100%;aspect-ratio:1/1.15;max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:12px;touch-action:none;color:var(--ink);user-select:none}
 </style>
 </head>
 <body>
+<div id="sstat" role="status" aria-live="polite"></div>
 <header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button><button type="button" data-m="ideas">Ideas</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Planner</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="recipes">Recipes</button><button class="hbtn" id="moves" hidden>Transfers</button><button class="hbtn" id="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
 <main id="main"></main>
@@ -792,10 +798,13 @@ async function exportAll(){
       add("planner/"+fname(p.name)+".ics",schedIcs(p));
       add("planner/"+fname(p.name)+".pdf",new Uint8Array(await schedPdf(p,true).arrayBuffer()));
     }else{
-      add("planner/"+fname(p.name)+".svg",floorSvg(p));
-      add("planner/"+fname(p.name)+".dxf",floorDxf(p));
-      let pdf=null;for(const [pa,D] of [["A4",50],["A4",100],["A3",100],["A4",200],["A3",200]])if(!pdf&&floorFit(p,pa,D))pdf=floorPdf(p,pa,D,true);
-      if(pdf)add("planner/"+fname(p.name)+".pdf",new Uint8Array(await pdf.arrayBuffer()));
+      for(const fl of pfloors(p)){
+        const q=floorView(p,fl.id);
+        add("planner/"+fname(q.name)+".svg",floorSvg(q));
+        add("planner/"+fname(q.name)+".dxf",floorDxf(q));
+        let pdf=null;for(const [pa,D] of [["A4",50],["A4",100],["A3",100],["A4",200],["A3",200]])if(!pdf&&floorFit(q,pa,D))pdf=floorPdf(q,pa,D,true);
+        if(pdf)add("planner/"+fname(q.name)+".pdf",new Uint8Array(await pdf.arrayBuffer()));
+      }
     }
   }
   const ids=[],images={};state.ilists.forEach(l=>l.items.forEach(i=>(i.images||[]).forEach(id=>ids.push(id))));
@@ -853,14 +862,37 @@ function renderPlan(main){
   // plans open for viewing; Edit (same spot as in forms) turns on changes, so a stray tap changes nothing
   const edit=!p.x||ui.planEdit===p.id;
   if(p.x)bar.appendChild(edit?btn("Done","eb on",()=>{ui.planEdit=null;ui.moreFor=null;render()}):btn("Edit","eb",()=>{ui.planEdit=p.id;ui.moreFor=null;render()}));
-  const sum=el("span",{},!p.x?"New plan":p.x.kind==="schedule"?schedSummary(p):"Floor plan");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
+  if(p.x&&p.x.kind==="floor"){
+    const fl=pfloors(p),cf=curFloor(p);
+    if(fl.length>1){
+      const sel=el("select",{"class":"fsel","aria-label":"Floor"});
+      fl.forEach(f=>{const o=el("option",{value:f.id},f.name);if(f.id===cf)o.selected=true;sel.appendChild(o)});
+      sel.onchange=()=>{ui.floor[p.id]=sel.value;render()};bar.appendChild(sel);
+    }
+    if(edit)bar.appendChild(btn("+ Floor","fadd",()=>askText("Name of the new floor:","Floor "+(fl.length+1),n=>{
+      if(!Array.isArray(p.x.floors)||!p.x.floors.length)p.x.floors=[{id:uid(),name:"Floor 1"}];
+      const f={id:uid(),name:n};p.x.floors.push(f);ui.floor[p.id]=f.id;save();render();
+    })));
+  }
+  const sum=el("span",{},!p.x?"New plan":p.x.kind==="schedule"?schedSummary(p):pfloors(p).length>1?"":"Floor plan");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
   const acts=el("div");
-  if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(p):schedPdf(p)));
+  if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(floorView(p,curFloor(p))):schedPdf(p)));
   if(edit){
   acts.appendChild(btn("Rename","",()=>askText("New name:",p.name,n=>{p.name=n;save();render()})));
-  moreToggle(acts,"plan-"+p.id,btn("Delete plan","del",()=>askYes("Delete the plan \""+p.name+"\"?",()=>{
+  const delPlan=btn("Delete plan","del",()=>askYes("Delete the plan \""+p.name+"\"?",()=>{
     state.plists=state.plists.filter(x=>x.id!==p.id);state.pactive=state.plists.length?state.plists[0].id:null;ui.moreFor=null;ui.planEdit=null;save();render();
-  })));
+  }));
+  let extra=delPlan;
+  if(p.x&&p.x.kind==="floor"&&pfloors(p).length>1){
+    const fid=curFloor(p),f=pfloors(p).find(x=>x.id===fid);extra=el("span");
+    extra.append(btn("Rename floor","",()=>askText("New name of the floor:",f.name,n=>{f.name=n;save();render()})),
+      btn("Delete floor","del",()=>askYes("Delete the floor \""+f.name+"\" and everything drawn on it?",()=>{
+        p.items=p.items.filter(it=>!onFloor(p,it,fid));p.x.floors=p.x.floors.filter(x=>x.id!==fid);
+        if(p.x.floors.length===1){p.items.forEach(it=>{delete it.f});delete p.x.floors}
+        ui.moreFor=null;save();render();
+      })),delPlan);
+  }
+  moreToggle(acts,"plan-"+p.id,extra);
   }
   bar.appendChild(acts);main.appendChild(bar);
   if(!p.x){
@@ -950,7 +982,7 @@ function renderSchedule(main,p,edit){
     const c=colRange(x,i),d=ddate(c[0]),th=el("th");cols.push(c);
     if(u==="d"){th.append(el("b",{},["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]),el("small",{},fmtD(d)));if(d.getDay()%6===0)th.className="we"}
     else if(u==="w")th.append(el("b",{},String(isoWeek(d))),el("small",{},fmtD(d)));
-    else if(u==="m")th.append(el("b",{},MON[d.getMonth()]),el("small",{},String(d.getFullYear())));
+    else if(u==="m")th.append(el("b",{},MON[d.getMonth()]),el("small",{},(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(2)));
     else th.append(el("b",{},String(d.getFullYear())));
     hr.appendChild(th);
   }
@@ -985,7 +1017,14 @@ function renderSchedule(main,p,edit){
 const SVGNS="http://www.w3.org/2000/svg";
 const sv=(t,a)=>{const n=document.createElementNS(SVGNS,t);for(const k in a)n.setAttribute(k,a[k]);return n};
 const fdist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return [Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy),t]};
+// floors: p.x.floors=[{id,name}] (none = one floor). it.f = the floor an item is on; none = the first floor.
+const pfloors=p=>p.x&&Array.isArray(p.x.floors)&&p.x.floors.length?p.x.floors:[{id:"",name:"Floor 1"}];
+const onFloor=(p,it,fid)=>(it.f||pfloors(p)[0].id)===fid;
+function curFloor(p){const fl=pfloors(p),u=(ui.floor=ui.floor||{});if(!fl.some(f=>f.id===u[p.id]))u[p.id]=fl[0].id;return u[p.id]}
+// one floor as a plan of its own, for the PDF and exports
+function floorView(p,fid){const fl=pfloors(p),f=fl.find(x=>x.id===fid)||fl[0];return {id:p.id,x:p.x,name:fl.length>1?p.name+" - "+f.name:p.name,items:p.items.filter(it=>onFloor(p,it,f.id))}}
 function renderFloor(main,p,edit){
+  const FL=curFloor(p),FI=()=>p.items.filter(it=>onFloor(p,it,FL)),tag=o=>(pfloors(p).length>1&&FL!==pfloors(p)[0].id?Object.assign(o,{f:FL}):o);
   const tool=edit?(ui.ftool||"w"):"m"; // viewing: one finger only moves the plan
   if(!ui.fview||ui.fview.id!==p.id)ui.fview={id:p.id,x:-10,y:-10,w:140};
   const v=ui.fview,H=1.15;
@@ -1002,7 +1041,7 @@ function renderFloor(main,p,edit){
   const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Floor plan of "+p.name});
   main.appendChild(svg);
   main.appendChild(el("div",{"class":"note"},{w:"Drag to draw a wall. Ends snap to other walls and to straight lines.",d:"Drag along a wall to place a door.",n:"Drag along a wall to place a window.",e:"Tap a wall, door or window to remove it.",r:"Tap where a room's name should go. Tap a name to rename it, drag it to move it.",m:edit?"Drag to move around the plan.":"Drag to move around, pinch to zoom. Tap Edit to change the plan."}[tool]+" One square is 1 m."));
-  const walls=()=>p.items.filter(i=>i.t==="w");
+  const walls=()=>FI().filter(i=>i.t==="w");
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
     const g=sv("g",{stroke:"currentColor","stroke-width":v.w/600,opacity:".15"});
@@ -1011,7 +1050,7 @@ function renderFloor(main,p,edit){
     svg.appendChild(g);
     const fs=Math.max(2.2,v.w/38);
     const labels=[];draw.labels=labels;
-    ["w","n","d","r"].forEach(t=>p.items.filter(i=>i.t===t).forEach(it=>svg.appendChild(shape(it,fs,labels))));
+    ["w","n","d","r"].forEach(t=>FI().filter(i=>i.t===t).forEach(it=>svg.appendChild(shape(it,fs,labels))));
     labels.forEach(t=>svg.appendChild(t));
   }
   function shape(it,fs,labels){
@@ -1067,12 +1106,12 @@ function renderFloor(main,p,edit){
     if(tool==="m"){drag={m:1,cx:e.clientX,cy:e.clientY,x:v.x,y:v.y,k:v.w/svg.getBoundingClientRect().width};return}
     if(tool==="r"){ // room names: tap an empty spot to add one, tap a name to rename it, drag a name to move it
       let hit=null,hd=tol()*1.6;
-      p.items.filter(i=>i.t==="r").forEach(it=>{const d=Math.hypot(it.a[0]-q[0],it.a[1]-q[1]);if(d<hd){hd=d;hit=it}});
+      FI().filter(i=>i.t==="r").forEach(it=>{const d=Math.hypot(it.a[0]-q[0],it.a[1]-q[1]);if(d<hd){hd=d;hit=it}});
       drag={room:hit,q0:q,moved:false};return;
     }
     if(tool==="e"){
       let hit=null,hd=tol();
-      p.items.forEach(it=>{const d=fdist(q,it.a,it.b||it.a)[0]-(it.t==="w"?0:it.t==="r"?1:0.5);if(d<hd){hd=d;hit=it}});
+      FI().forEach(it=>{const d=fdist(q,it.a,it.b||it.a)[0]-(it.t==="w"?0:it.t==="r"?1:0.5);if(d<hd){hd=d;hit=it}});
       if(hit){keep();p.items=p.items.filter(i=>i!==hit);save();render()}
       return;
     }
@@ -1121,12 +1160,12 @@ function renderFloor(main,p,edit){
       if(d.moved){save();render();return}
       if(e.type==="pointercancel")return;
       if(d.room)askText("Name of the room:",d.room.text||"",v=>{keep();d.room.text=v;save();render()});
-      else askText("Name of the room (for example Kitchen):","",v=>{keep();p.items.push({id:uid(),t:"r",a:[Math.round(d.q0[0]),Math.round(d.q0[1])],text:v});save();render()});
+      else askText("Name of the room (for example Kitchen):","",v=>{keep();p.items.push(tag({id:uid(),t:"r",a:[Math.round(d.q0[0]),Math.round(d.q0[1])],text:v}));save();render()});
       return;
     }
     if(d.m)return;
     const r=n=>Math.round(n*10)/10,L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);
-    if(L>=2){keep();p.items.push({id:uid(),t:tool,a:[r(d.a[0]),r(d.a[1])],b:[r(d.b[0]),r(d.b[1])]});save()}
+    if(L>=2){keep();p.items.push(tag({id:uid(),t:tool,a:[r(d.a[0]),r(d.a[1])],b:[r(d.b[0]),r(d.b[1])]}));save()}
     render();
   };
   svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15)};
@@ -1289,7 +1328,7 @@ function schedPdf(p,ret){
       const d=ddate(a),cx=gx+i*CW+CW/2;
       if(u==="d"&&d.getDay()%6===0)rect(gx+i*CW,top,CW,bottom-top,"0.95 0.96 0.96");
       const big=u==="d"?["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]:u==="w"?String(isoWeek(d)):u==="m"?MON[d.getMonth()]:String(d.getFullYear());
-      const small=u==="d"||u==="w"?fmtD(d):u==="m"?String(d.getFullYear()):"";
+      const small=u==="d"||u==="w"?fmtD(d):u==="m"?(d.getMonth()+1)+"/"+d.getFullYear():"";
       txt(big,cx,top+4.5,u==="d"?6.5:7.5,"0.15 0.17 0.17",true);if(small)txt(small,cx,top+8.5,u==="d"?5.5:6.5,"0.45 0.47 0.5",true);
     });
     // grid
@@ -1329,7 +1368,37 @@ function renderFormTabs(){
     const f={id:uid(),name:name,items:[]};for(let i=0;i<10;i++)f.items.push(newRow(2));
     state.dlists.push(f);state.dactive=f.id;ui.dataEdit=true;save();render();
   })));
+  const file=el("input",{type:"file",accept:".csv,.tsv,.txt,text/csv,text/plain"});file.hidden=true;
+  file.onchange=()=>{const fl=file.files[0];file.value="";if(fl)fl.text().then(t=>importCsvForm(fl.name,t))};
+  tabs.append(btn("Import CSV","tab new",()=>file.click()),file);
   if(cur)tabArrows(tabs,state.dlists,cur.id,sl);
+}
+// A CSV file (comma, semicolon or tab separated) becomes a new form. Only this device and your cloud see it.
+function parseCsv(t){
+  t=t.replace(/^\uFEFF/,"");
+  const first=t.split(/\r?\n/)[0]||"",cnt=ch=>first.split(ch).length;
+  const sep=[";","\t",","].reduce((a,b)=>cnt(b)>cnt(a)?b:a,",");
+  const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<t.length;i++){
+    const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"'&&cell==="")q=true;
+    else if(ch===sep){row.push(cell);cell=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;row.push(cell);rows.push(row);row=[];cell=""}
+    else cell+=ch;
+  }
+  if(cell!==""||row.length){row.push(cell);rows.push(row)}
+  return rows.filter(r=>r.some(c=>c.trim()));
+}
+function importCsvForm(fname,t){
+  const rows=parseCsv(t);
+  if(!rows.length)return askYes("That file has no rows to import.",()=>{});
+  const wide=rows.some(r=>r.length>DMAXC),n=Math.max(DMINC,Math.min(DMAXC,Math.max(...rows.map(r=>r.length))));
+  const go=()=>askText("Name of the new form:",fname.replace(/\.[^.]+$/,"").replace(/[_]+/g," "),name=>{
+    const f={id:uid(),name:name,items:rows.map((r,i)=>{const c=r.slice(0,n);while(c.length<n)c.push("");const o={id:uid(),c:c};if(i===0)o.b=c.map(()=>true);return o})};
+    state.dlists.push(f);state.dactive=f.id;ui.dataEdit=false;save();render();
+  });
+  if(wide)askYes("Forms have at most "+DMAXC+" columns. Columns after the "+DMAXC+"th are left out. Import anyway?",go);else go();
 }
 // The ▸ arrow that shows a hidden button for 5 seconds
 function moreToggle(acts,key,extra){
@@ -1865,6 +1934,18 @@ function seedRecipes(){
   // starters are not your edits: store them without marking this device as just changed
   if(changed){persist();if(window.FLSync)window.FLSync.notify()}
 }
+// Small text at the top: has what you changed reached the cloud?
+function saveBadge(){
+  const b=$("sstat"),S=window.FLSync;if(!b)return;
+  const st=S?S.status():{state:"off"},set=(t,c,title)=>{b.textContent=t;b.className=c;b.title=title||""};
+  if(st.state==="off"||st.state==="signedout"&&!st.pending){set("","");return}
+  if(st.state==="error")set("Not saved · tap to retry","err",st.msg);
+  else if(st.state==="signedout")set("Not saved: signed out","err");
+  else if(st.pending||st.state==="syncing")set(navigator.onLine===false?"Not saved: offline":"Saving…",navigator.onLine===false?"err":"wait");
+  else set("Saved","ok");
+}
+$("sstat").onclick=()=>{const S=window.FLSync;if(S&&S.syncNow)S.syncNow()};
+window.addEventListener("offline",saveBadge);window.addEventListener("online",saveBadge);
 // Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
 const newRecipe=sec=>askText("Name of the recipe:","",n=>{
   const r={id:uid(),name:n,ingredients:"",method:""};if(sec)r.sec=sec;state.recipes.push(r);save();openRecipe(r,true);
@@ -2296,13 +2377,23 @@ function afterRemote(){
   if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
   render();
 }
-window.FLApp={state:state,afterRemote:afterRemote,keepRemoved:keepRemoved,ready:()=>{const n=state.recipes.length;seedRecipes();if(state.recipes.length!==n&&(ui.view==="recipes"||ui.view==="recipe"))render()},onStatus:()=>{if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
+window.FLApp={state:state,afterRemote:afterRemote,keepRemoved:keepRemoved,ready:()=>{const n=state.recipes.length;seedRecipes();if(state.recipes.length!==n&&(ui.view==="recipes"||ui.view==="recipe"))render()},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
 $("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(navigator.virtualKeyboard)navigator.virtualKeyboard.overlaysContent=true;
 const vv=window.visualViewport;
-if(vv){const kb=()=>document.documentElement.style.setProperty("--kb",Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px");vv.addEventListener("resize",kb);vv.addEventListener("scroll",kb)}
+if(vv){
+  // the keyboard's height; main gets that much room at the bottom, so the end of a long list can be scrolled into view
+  let kh=0;
+  const kb=()=>{
+    const h=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty("--kb",h+"px");
+    const ae=document.activeElement;
+    if(h>kh&&ae&&ae.matches&&ae.matches("input,textarea")&&$("main").contains(ae))setTimeout(()=>ae.scrollIntoView({block:"nearest"}),50);
+    kh=h;
+  };
+  vv.addEventListener("resize",kb);vv.addEventListener("scroll",kb);
+}
 
 render();
 if("serviceWorker" in navigator){
