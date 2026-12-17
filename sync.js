@@ -15,8 +15,8 @@ const FIREBASE_CONFIG = {
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
 // "data" holds the spreadsheets (forms); each one syncs as its own document, like a list.
 // "planner" holds plans: a schedule or a floor plan; their settings travel in "x"
-const SECTIONS = { food: "lists", logistics: "llists", ideas: "ilists", data: "dlists", planner: "plists" };
-const DEFAULT_NAME = { food: "Groceries", logistics: "To take", ideas: "Ideas", data: null, planner: null };
+const SECTIONS = { food: "lists", todo: "tlists", logistics: "llists", ideas: "ilists", data: "dlists", planner: "plists" };
+const DEFAULT_NAME = { food: "Groceries", todo: "To do", logistics: "To take", ideas: "Ideas", data: null, planner: null };
 
 const A = () => window.FLApp; // hooks provided by the app (index.html)
 let fb = null, db = null, auth = null, uid = null, user = null;
@@ -137,7 +137,7 @@ async function push() {
         else {
           const c = JSON.parse(d.json);
           if (parts[0] === "lists") await pushImages(c.items || []);
-          payload = { ...c, deleted: false, u: d.u };
+          payload = { ...nest(c, false), deleted: false, u: d.u };
         }
         await fb.setDoc(ref, payload);
         if (m.dirty === d) { m.json = d.json; m.u = d.u; m.del = d.del; m.dirty = null; }
@@ -217,8 +217,26 @@ function mergeDoc(parts, data, base, preferLocal) {
   return changed;
 }
 
+// Firestore cannot store a list directly inside a list (a schedule's days are [[from, to], ...]).
+// On the way up such an inner list is wrapped as {_a: [...]}, and unwrapped on the way down.
+function nest(v, inList) {
+  if (Array.isArray(v)) { const a = v.map(x => nest(x, true)); return inList ? { _a: a } : a; }
+  if (v && typeof v === "object") { const o = {}; for (const k in v) o[k] = nest(v[k], false); return o; }
+  return v;
+}
+function unnest(v) {
+  if (Array.isArray(v)) return v.map(unnest);
+  if (v && typeof v === "object") {
+    const ks = Object.keys(v);
+    if (ks.length === 1 && ks[0] === "_a" && Array.isArray(v._a)) return v._a.map(unnest);
+    const o = {}; for (const k of ks) o[k] = unnest(v[k]); return o;
+  }
+  return v;
+}
+
 // take a cloud document into this device: merged with this device's unsent changes when there are any
 function applyRemote(id, data) {
+  data = unnest(data);
   const m = meta.docs[id] || (meta.docs[id] = { json: null, u: 0, dirty: null, del: false });
   const st = A().state, parts = id.split("/");
   const remoteNewer = data.u > (m.dirty ? m.dirty.u : m.u);

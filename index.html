@@ -22,8 +22,9 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 .hbtn{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer}
 #back{padding:10px 16px;line-height:0}
 #back svg{width:26px;height:26px}
-.seg{display:flex;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);overflow:hidden;margin-right:auto}
-.seg button{border:0;background:none;padding:7px 12px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);overflow-x:auto;scrollbar-width:none;margin-right:auto;max-width:100%}
+.seg::-webkit-scrollbar{display:none}
+.seg button{border:0;background:none;padding:7px 6px;cursor:pointer;font-weight:600;font-size:.86rem;color:var(--muted);white-space:nowrap;flex:1 0 auto}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -217,7 +218,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 </head>
 <body>
 <div id="sstat" role="status" aria-live="polite"></div>
-<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Food</button><button type="button" data-m="logistics">Logistics</button><button type="button" data-m="ideas">Ideas</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Planner</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="recipes">Recipes</button><button class="hbtn" id="moves" hidden>Transfers</button><button class="hbtn" id="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+<header><button class="hbtn" id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Section"><button type="button" data-m="food">Ruoka</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Meals</button><button class="hbtn" id="stock">Ingredients</button><button class="hbtn" id="recipes">Recipes</button><button class="hbtn" id="moves" hidden>Transfers</button><button class="hbtn" id="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Your lists"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -245,25 +246,27 @@ function load(){
   if(!s.moves)s.moves=[];
   if(!s.recipes)s.recipes=[];if(!Array.isArray(s.rsecs))s.rsecs=[];if(!Array.isArray(s.seeded))s.seeded=[];
   if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideas",items:[]}];s.iactive=id}
+  if(!s.tlists||!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"To do",items:[]}];s.tactive=id}
   if(!Array.isArray(s.dlists))s.dlists=[];
   if(!Array.isArray(s.plists))s.plists=[];
-  if(["logistics","ideas","data","planner"].indexOf(s.mode)<0)s.mode="food";
+  if(["todo","logistics","ideas","data","planner"].indexOf(s.mode)<0)s.mode="food";
   return s;
 }
 // remember when something was last changed by hand, so sync knows how new this device's changes really are
 function save(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify()}
 function persist(){
-  state.lists.concat(state.llists,state.ilists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
+  state.lists.concat(state.llists,state.ilists,state.tlists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
 }
 const logi=()=>state.mode==="logistics";
 const ideas=()=>state.mode==="ideas";
+const todo=()=>state.mode==="todo";
 const isData=()=>state.mode==="data";
 const isPlan=()=>state.mode==="planner";
 const pcurrent=()=>state.plists.find(p=>p.id===state.pactive)||state.plists[0]||null;
 const dcurrent=()=>state.dlists.find(f=>f.id===state.dactive)||state.dlists[0]||null;
-const L=()=>logi()?state.llists:ideas()?state.ilists:state.lists;
-const AK=()=>logi()?"lactive":ideas()?"iactive":"active";
+const L=()=>logi()?state.llists:ideas()?state.ilists:todo()?state.tlists:state.lists;
+const AK=()=>logi()?"lactive":ideas()?"iactive":todo()?"tactive":"active";
 function current(){
   const a=L(),k=AK(),l=a.find(x=>x.id===state[k]);
   if(l)return l;
@@ -398,10 +401,10 @@ function renderList(main,cur){
   mb.setAttribute("aria-label",more?"Fewer options":"More options");mb.setAttribute("aria-expanded",String(more));
   acts.appendChild(mb);
   if(more)acts.appendChild(btn("Delete list","del",()=>askYes("Delete the list \""+cur.name+"\" and all its items?",()=>{
-    const k=logi()?"llists":ideas()?"ilists":"lists";if(ideas())dropImgs(cur.items);
+    const k=logi()?"llists":ideas()?"ilists":todo()?"tlists":"lists";if(ideas())dropImgs(cur.items);
     state[k]=state[k].filter(l=>l.id!==cur.id);
     if(logi())state.moves=state.moves.filter(m=>m.from!==cur.id&&m.to!==cur.id);
-    if(!state[k].length)state[k].push({id:uid(),name:logi()?"To take":ideas()?"Ideas":"Groceries",items:[]});
+    if(!state[k].length)state[k].push({id:uid(),name:logi()?"To take":ideas()?"Ideas":todo()?"To do":"Groceries",items:[]});
     state[AK()]=state[k][0].id;save();render();
   })));
   bar.appendChild(acts);main.appendChild(bar);
@@ -416,7 +419,7 @@ function renderList(main,cur){
     })));
     main.appendChild(sb);
   }
-  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"No ideas yet. Type a title below, or paste a link.":logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
+  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"No ideas yet. Type a title below, or paste a link.":logi()?"This list is empty. Type an item below, or tap Places to pick items from a place.":todo()?"Nothing to do yet. Type a task below.":"This list is empty. Type an item below, or tap Meals to add a meal's ingredients."));return}
   const pend={};
   state.moves.forEach(m=>{if(!m.done&&m.from===cur.id){const d=state.llists.find(l=>l.id===m.to);if(d)pend[m.ref]=d.name}});
   const ul=el("ul");
@@ -691,7 +694,7 @@ async function exportJson(){
 }
 function exportCsv(){
   const rows=[["section","list","indent","status","text","note","links"]];
-  [["Food",state.lists],["Logistics",state.llists],["Ideas",state.ilists]].forEach(a=>a[1].forEach(l=>{
+  [["Food",state.lists],["To do",state.tlists],["Logistics",state.llists],["Ideas",state.ilists]].forEach(a=>a[1].forEach(l=>{
     if(!l.items.length)rows.push([a[0],l.name,"","","","",""]);
     l.items.forEach(i=>rows.push([a[0],l.name,i.indent,i.done?"ticked":"",i.text,i.note||"",(i.links||[]).join(" ")]));
   }));
@@ -755,7 +758,7 @@ async function exportAll(){
     "","CSV files use commas and UTF-8. If Excel shows everything in one column, open the file from Data > From Text/CSV."];
   // lists: one CSV per section plus one Markdown checklist per list
   const imgs=[];
-  for(const [dir,key,food] of [["food","lists",true],["logistics","llists",false],["ideas","ilists",false]]){
+  for(const [dir,key,food] of [["food","lists",true],["todo","tlists",false],["logistics","llists",false],["ideas","ilists",false]]){
     const rows=[["list","level","ticked","text"].concat(food?["quantity","amount"]:[]).concat(["note","links"]).concat(dir==="ideas"?["images"]:[])];
     for(const l of state[key]){
       const md=["# "+l.name,""];
@@ -1639,7 +1642,7 @@ function keepRemoved(sec,list,items){
   if(!items.length)return;
   const a=getRemoved();a.push({id:uid(),at:Date.now(),sec:sec,lid:list.id,list:list.name,items:JSON.parse(JSON.stringify(items))});setRemoved(a);
 }
-const SECKEY={food:"lists",logistics:"llists",ideas:"ilists",data:"dlists",planner:"plists"};
+const SECKEY={food:"lists",todo:"tlists",logistics:"llists",ideas:"ilists",data:"dlists",planner:"plists"};
 function restoreRemoved(r){
   const arr=state[SECKEY[r.sec]]||state.lists;
   let l=arr.find(x=>x.id===r.lid)||arr.find(x=>x.name===r.list);
@@ -1944,7 +1947,7 @@ function saveBadge(){
   else if(st.pending||st.state==="syncing")set(navigator.onLine===false?"Not saved: offline":"Saving…",navigator.onLine===false?"err":"wait");
   else set("Saved","ok");
 }
-$("sstat").onclick=()=>{const S=window.FLSync;if(S&&S.syncNow)S.syncNow()};
+$("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();askYes("Not saved to the cloud"+(st.msg?": "+st.msg:".")+" Try again now?",()=>S.syncNow&&S.syncNow())};
 window.addEventListener("offline",saveBadge);window.addEventListener("online",saveBadge);
 // Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
 const newRecipe=sec=>askText("Name of the recipe:","",n=>{
@@ -2369,6 +2372,7 @@ function afterRemote(){
   if(!state.lists.length)state.lists.push({id:uid(),name:"Groceries",items:[]});
   if(!state.llists.length)state.llists.push({id:uid(),name:"To take",items:[]});
   if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideas",items:[]});
+  if(!state.tlists.length)state.tlists.push({id:uid(),name:"To do",items:[]});
   if((ui.view==="meal"||ui.view==="pick")&&!meal())ui.view="list";
   if((ui.view==="place"||ui.view==="move")&&!place())ui.view="list";
   persist();
