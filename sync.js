@@ -308,9 +308,9 @@ async function initialSync() {
       st[SECTIONS[sec]] = st[SECTIONS[sec]].filter(l => !(l.items.length === 0 && DEFAULT_NAME[sec].indexOf(l.name) >= 0 && !cloud["lists/" + l.id]));
     }
     st.rsecs = st.rsecs || []; st.seeded = st.seeded || [];
-    // the app's own starters (an empty "Kaskimaa" place, the sample recipes) are not your data: never add them to the cloud's
-    const starter = x => (x.name === "Kaskimaa" && !(x.items || []).length) || /^(rcp-vc[ck]-|rcp-vk-|rcp-vps-|sec-vegan-)/.test(x.id || "");
-    const mine = { meals: st.meals, stock: st.stock, places: st.places.filter(p => !starter(p)), moves: st.moves, recipes: st.recipes.filter(r => !starter(r)), rsecs: st.rsecs.filter(s => !starter(s)), seeded: st.seeded, stockLinks: st.stockLinks || [], tquick: st.tquick || [] };
+    // the app's own starter (an empty "Kaskimaa" place) is not your data: never add it to the cloud's
+    const starter = x => x.name === "Kaskimaa" && !(x.items || []).length;
+    const mine = { meals: st.meals, stock: st.stock, places: st.places.filter(p => !starter(p)), moves: st.moves, recipes: st.recipes, rsecs: st.rsecs, seeded: st.seeded, stockLinks: st.stockLinks || [], tquick: st.tquick || [] };
     const pristine = !mine.meals.length && !mine.stock.length && !mine.moves.length && !mine.recipes.length && !mine.stockLinks.length &&
       !mine.places.length && !mine.rsecs.length;
     for (const id in cloud) applyRemote(id, cloud[id]);
