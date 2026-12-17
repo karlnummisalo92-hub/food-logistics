@@ -93,6 +93,15 @@ dialog{max-height:78vh;overflow-y:auto}
 .bar .qitem:active,.bar .qitem:hover{background:var(--line)}
 .bar .qitem.qedit{color:var(--accent);font-weight:600;border-top:1px solid var(--line)}
 .qnone{padding:8px 12px;color:var(--muted);font-size:.85rem}
+.qmenu.qeditm{width:min(32ch,calc(100vw - 40px));max-height:none;overflow:visible}
+.qrows{max-height:calc(10 * 2.6rem);overflow-y:auto}
+.qrow{display:flex;align-items:center;gap:2px;padding:2px 6px;height:2.6rem;box-sizing:border-box}
+.qtext{flex:1;min-width:0;font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+.bar .qx{flex:none;min-width:30px;padding:4px 6px;color:var(--ink);font-weight:600}
+.bar .qx:disabled{opacity:.3;cursor:default}
+.bar .qx.qdel{color:var(--danger)}
+.bar .qx.qplus{color:var(--accent)}
+.qadd{border-top:1px solid var(--line);height:auto;padding:6px}
 .swrow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .sw{width:32px;height:32px;flex:none;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;padding:0}
 .sw[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
@@ -333,8 +342,8 @@ function render(){
   $("meals").hidden=!lv||state.mode!=="food";$("stock").hidden=!lv||state.mode!=="food";$("recipes").hidden=!lv||state.mode!=="food";$("moves").hidden=!lv||!logi();
   const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Siirrot"+(np?" ("+np+")":"");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));$("tabs").hidden=v!=="list";
-  $("add").hidden=!((v==="list"&&!isData()&&!isPlan())||v==="meal"||v==="stock"||v==="place"||v==="quick");
-  $("newItem").placeholder=v==="quick"?"Lisää pikavalinta":(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
+  $("add").hidden=!((v==="list"&&!isData()&&!isPlan())||v==="meal"||v==="stock"||v==="place");
+  $("newItem").placeholder=(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
   main.textContent="";
   if(v==="list"&&isData()){renderFormTabs();renderData(main)}
   else if(v==="list"&&isPlan()){renderPlanTabs();renderPlan(main)}
@@ -343,7 +352,6 @@ function render(){
   else if(v==="recipes"){$("title").textContent="Reseptit";renderRecipes(main)}
   else if(v==="recipe"){$("title").textContent=recipe().name;renderRecipe(main,recipe())}
   else if(v==="settings"){$("title").textContent="Asetukset";renderSettings(main)}
-  else if(v==="quick"){$("title").textContent="Pikavalinnat";renderQuick(main)}
   else if(v==="moves"){$("title").textContent="Siirrot";renderMoves(main)}
   else if(v==="tdest"){$("title").textContent="Siirrä paikkaan";renderDest(main,cur)}
   else if(v==="fdest"){$("title").textContent="Siirrä listalle";renderFoodDest(main,cur)}
@@ -354,43 +362,59 @@ function render(){
   else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
   else{$("title").textContent="Lisää ateria";renderPick(main,meal(),cur)}
 }
-// ---- To do: quick tasks. Tap one to put it on the open list; the ✎ chip opens the editor.
-// a small button beside the list's count; its menu (about 20 characters wide, 10 rows high) adds a quick task to the open list
+// ---- To do: quick tasks. A small button beside the list's count opens a menu (about 20 characters wide,
+// 10 rows high); a tap on a task adds it to the open list. "Muokkaa" turns the same menu, made wider, into the editor.
 function quickMenu(bar,cur){
-  const w=el("span",{"class":"qwrap"}),open=!!ui.qopen;
-  const b=btn("Pikavalinnat \u25BE","mv qbtn",()=>{ui.qopen=!ui.qopen;render()});
+  const w=el("span",{"class":"qwrap"}),open=!!ui.qopen,edit=open&&!!ui.qedit;
+  const b=btn("Pikavalinnat \u25BE","mv qbtn",()=>{ui.qopen=!ui.qopen;ui.qedit=false;render()});
   b.setAttribute("aria-haspopup","menu");b.setAttribute("aria-expanded",String(open));w.appendChild(b);
   if(open){
-    const m=el("div",{"class":"qmenu",role:"menu","aria-label":"Pikavalinnat"});
-    if(!state.tquick.length)m.appendChild(el("div",{"class":"qnone"},"Ei vielä pikavalintoja"));
-    state.tquick.forEach(q=>{
-      const it=btn(q.text,"qitem",()=>{
-        cur.items.push({id:uid(),text:q.text,done:false,indent:0});save();render();
-        const n=$("main").querySelector("ul li:last-child");if(n)n.scrollIntoView({block:"nearest"});
+    const m=el("div",{"class":"qmenu"+(edit?" qeditm":""),role:edit?"group":"menu","aria-label":"Pikavalinnat"});
+    if(edit)quickEditor(m);
+    else{
+      if(!state.tquick.length)m.appendChild(el("div",{"class":"qnone"},"Ei vielä pikavalintoja"));
+      state.tquick.forEach(q=>{
+        const it=btn(q.text,"qitem",()=>{
+          cur.items.push({id:uid(),text:q.text,done:false,indent:0});save();render();
+          const n=$("main").querySelector("ul li:last-child");if(n)n.scrollIntoView({block:"nearest"});
+        });
+        it.setAttribute("role","menuitem");it.title=q.text;m.appendChild(it);
       });
-      it.setAttribute("role","menuitem");it.title=q.text;m.appendChild(it);
-    });
-    const ed=btn("\u270E Muokkaa\u2026","qitem qedit",()=>{ui.qopen=false;ui.view="quick";render()});ed.setAttribute("role","menuitem");m.appendChild(ed);
+      const ed=btn("\u270E Muokkaa\u2026","qitem qedit",()=>{ui.qedit=true;render()});ed.setAttribute("role","menuitem");m.appendChild(ed);
+    }
     w.appendChild(m);
+    // keep the menu on screen: shift it left if it would run past the right edge
+    setTimeout(()=>{const r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-8);if(over>0)m.style.left=-Math.min(over,r.left-8)+"px"},0);
   }
   bar.appendChild(w);
 }
-// a tap anywhere outside the menu closes it
-document.addEventListener("pointerdown",e=>{if(ui.qopen&&!(e.target.closest&&e.target.closest(".qwrap"))){ui.qopen=false;render()}});
-function renderQuick(main){
-  main.appendChild(el("div",{"class":"note"},"Usein tehtävät asiat. Ne löytyvät Todo-listan Pikavalinnat-valikosta, ja napauttamalla tehtävä lisätään avoinna olevalle listalle. Kirjoita uusi alle, nimeä napauttamalla, järjestä nuolilla."));
-  if(!state.tquick.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä pikavalintoja. Kirjoita usein tehtävä asia alle ja napauta Lisää."));return}
-  const ul=el("ul");
+// the editor inside the menu: rename in place, ↑ ↓ to reorder, × to remove, a field at the bottom to add
+function quickEditor(m){
+  const rows=el("div",{"class":"qrows"});
   state.tquick.forEach((q,i)=>{
-    const li=el("li"),t=el("span",{"class":"t"},q.text);t.style.flex="1";t.style.cursor="pointer";
-    t.onclick=()=>askText("Muokkaa pikavalintaa:",q.text,n=>{q.text=n;save();render()});
-    const up=btn("\u2191","x",()=>{state.tquick.splice(i-1,0,state.tquick.splice(i,1)[0]);save();render()});up.disabled=i===0;up.setAttribute("aria-label","Siirrä ylös: "+q.text);
-    const dn=btn("\u2193","x",()=>{state.tquick.splice(i+1,0,state.tquick.splice(i,1)[0]);save();render()});dn.disabled=i===state.tquick.length-1;dn.setAttribute("aria-label","Siirrä alas: "+q.text);
-    const x=btn("\u00D7","x",()=>{state.tquick.splice(i,1);save();render()});x.setAttribute("aria-label","Poista "+q.text);
-    li.append(t,up,dn,x);ul.appendChild(li);
+    const r=el("div",{"class":"qrow"}),t=el("input",{type:"text","class":"qtext","aria-label":"Pikavalinta "+(i+1)});t.value=q.text;
+    t.onchange=()=>{const n=t.value.trim();if(n){q.text=n;save()}else t.value=q.text};
+    t.onkeydown=e=>{if(e.key==="Enter")t.blur()};
+    const mv=d=>{state.tquick.splice(i+d,0,state.tquick.splice(i,1)[0]);save();render()};
+    const up=btn("\u2191","qx",()=>mv(-1));up.disabled=i===0;up.setAttribute("aria-label","Siirrä ylös: "+q.text);
+    const dn=btn("\u2193","qx",()=>mv(1));dn.disabled=i===state.tquick.length-1;dn.setAttribute("aria-label","Siirrä alas: "+q.text);
+    const x=btn("\u00D7","qx qdel",()=>{state.tquick.splice(i,1);save();render()});x.setAttribute("aria-label","Poista "+q.text);
+    r.append(t,up,dn,x);rows.appendChild(r);
   });
-  main.appendChild(ul);
+  if(!state.tquick.length)rows.appendChild(el("div",{"class":"qnone"},"Ei vielä pikavalintoja"));
+  m.appendChild(rows);
+  const f=el("form",{"class":"qrow qadd"}),inp=el("input",{type:"text","class":"qtext",placeholder:"Uusi pikavalinta","aria-label":"Uusi pikavalinta"});
+  f.append(inp,btn("Lisää","qx qplus",null));f.lastChild.type="submit";
+  f.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;state.tquick.push({id:uid(),text:t});save();ui.qfocus=true;render()};
+  m.appendChild(f);
+  m.appendChild(btn("Valmis","qitem qedit",()=>{ui.qedit=false;render()}));
+  // after adding, keep typing in the field and show the new row
+  if(ui.qfocus){ui.qfocus=false;setTimeout(()=>{const n=document.querySelector(".qadd .qtext");if(n){n.focus();rows.scrollTop=rows.scrollHeight}},0)}
 }
+// a tap anywhere outside the menu closes it
+document.addEventListener("pointerdown",e=>{if(ui.qopen&&!(e.target.closest&&e.target.closest(".qwrap"))){
+  const a=document.activeElement;if(a&&a.closest&&a.closest(".qmenu"))a.blur(); // saves a rename still being typed
+  ui.qopen=false;ui.qedit=false;render()}});
 // ‹ › at the end of the tab row move the selected list one step left or right
 function tabArrows(tabs,arr,curId,sl){
   const i=arr.findIndex(x=>x.id===curId);
@@ -2336,7 +2360,6 @@ $("add").onsubmit=e=>{
   e.preventDefault();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
   if(!t)return;
-  if(ui.view==="quick")state.tquick.push({id:uid(),text:t});
   else if(ui.view==="meal")meal().ingredients.push(t);
   else if(ui.view==="stock")state.stock.push(t);
   else if(ui.view==="place"){const p=place();if(p.items.indexOf(t)<0)p.items.push(t)}
