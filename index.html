@@ -1892,6 +1892,79 @@ function popAt(x,y,build){
   document.body.appendChild(a);openFloat(a,build);
 }
 // tool icons for the drawing (24×24, drawn with the button's text colour)
+// ---- trimming: the tapped part of a shape is cut away up to the nearest places where other shapes cross it.
+// A shape that nothing crosses goes whole. Rounded corners are left out of the crossings (the straight sides count).
+function dPrims(it){ // a shape as straight pieces {s:[p,q]} and circle arcs {c,r,t0,g}
+  if(it.t==="l")return [{s:[it.a,it.b]}];
+  if(it.t==="r"||it.t==="p"){const {v,z}=dCorners(it),o=[];for(let i=0;i<v.length-(z?0:1);i++)o.push({s:[v[i],v[(i+1)%v.length]]});return o}
+  if(it.t==="c")return [{c:it.a,r:dLen(it),t0:0,g:2*Math.PI}];
+  if(it.t==="a"){const A=dArc(it);return [{c:it.a,r:A.r,t0:A.t0,g:A.g}]}
+  return [];
+}
+const dAng=(c,q)=>Math.atan2(-(q[1]-c[1]),q[0]-c[0]);
+function dOnArc(P,q){if(Math.abs(P.g)>=2*Math.PI-1e-9)return true;let u=(dAng(P.c,q)-P.t0)*Math.sign(P.g);u=((u%(2*Math.PI))+2*Math.PI)%(2*Math.PI);return u<=Math.abs(P.g)+1e-7||u>=2*Math.PI-1e-7}
+function dCross(A,B){ // the points where two pieces cross
+  const E=1e-9,out=[];
+  if(A.s&&B.s){
+    const [p,q]=A.s,[r,t]=B.s,dx=q[0]-p[0],dy=q[1]-p[1],ex=t[0]-r[0],ey=t[1]-r[1],den=dx*ey-dy*ex;if(Math.abs(den)<E)return out;
+    const u=((r[0]-p[0])*ey-(r[1]-p[1])*ex)/den,w=((r[0]-p[0])*dy-(r[1]-p[1])*dx)/den;
+    if(u>=-1e-7&&u<=1+1e-7&&w>=-1e-7&&w<=1+1e-7)out.push([p[0]+u*dx,p[1]+u*dy]);return out;
+  }
+  if(A.c&&B.s)return dCross(B,A);
+  if(A.s&&B.c){
+    const [p,q]=A.s,dx=q[0]-p[0],dy=q[1]-p[1],fx=p[0]-B.c[0],fy=p[1]-B.c[1],a=dx*dx+dy*dy,b=2*(fx*dx+fy*dy),c=fx*fx+fy*fy-B.r*B.r,D=b*b-4*a*c;
+    if(!a||D<0)return out;const sq=Math.sqrt(D);
+    [(-b-sq)/(2*a),(-b+sq)/(2*a)].forEach(u=>{if(u>=-1e-7&&u<=1+1e-7){const x=[p[0]+u*dx,p[1]+u*dy];if(dOnArc(B,x))out.push(x)}});return out;
+  }
+  const d=Math.hypot(B.c[0]-A.c[0],B.c[1]-A.c[1]);if(d<E||d>A.r+B.r+1e-7||d<Math.abs(A.r-B.r)-1e-7)return out;
+  const a=(A.r*A.r-B.r*B.r+d*d)/(2*d),h=Math.sqrt(Math.max(0,A.r*A.r-a*a)),mx=A.c[0]+a*(B.c[0]-A.c[0])/d,my=A.c[1]+a*(B.c[1]-A.c[1])/d;
+  [[mx+h*(B.c[1]-A.c[1])/d,my-h*(B.c[0]-A.c[0])/d],[mx-h*(B.c[1]-A.c[1])/d,my+h*(B.c[0]-A.c[0])/d]].forEach(x=>{if(dOnArc(A,x)&&dOnArc(B,x))out.push(x)});
+  return out;
+}
+// the piece of it to cut at the point q: {cut: a shape to show what goes, keep: the shapes that stay}
+function dTrim(items,it,q){
+  const r3=n=>Math.round(n*1000)/1000,P3=x=>[r3(x[0]),r3(x[1])],cp=o=>{const n=Object.assign({},o,{id:uid()});delete n.v;delete n.z;delete n.b;delete n.g;return n};
+  if(it.t==="d"||it.t==="x")return {cut:it,keep:[]};
+  // a shape's points as one number along it: mm from the start of a line, the angle along a circle or arc, side number + share for a polygon
+  let len,closed,at,pos;
+  if(it.t==="l"){len=dLen(it);closed=false;at=u=>[it.a[0]+(it.b[0]-it.a[0])*u/(len||1),it.a[1]+(it.b[1]-it.a[1])*u/(len||1)];pos=x=>fdist(x,it.a,it.b)[1]*len}
+  else if(it.t==="c"||it.t==="a"){
+    const A=it.t==="a"?dArc(it):{r:dLen(it),t0:0,g:2*Math.PI},sg=Math.sign(A.g)||1;len=Math.abs(A.g);closed=it.t==="c";
+    at=u=>[it.a[0]+A.r*Math.cos(A.t0+sg*u),it.a[1]-A.r*Math.sin(A.t0+sg*u)];
+    pos=x=>{let u=(dAng(it.a,x)-A.t0)*sg;u=((u%(2*Math.PI))+2*Math.PI)%(2*Math.PI);if(!closed&&u>len+1e-6)u=u-len<2*Math.PI-u?len:0;return u};
+  }else{
+    const {v,z}=dCorners(it),N=v.length-(z?0:1);len=N;closed=z;
+    at=u=>{let i=Math.min(Math.floor(u),N-1);if(i<0)i=0;const t=u-i,a=v[i],b=v[(i+1)%v.length];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+    pos=x=>{let best=1e18,u=0;for(let i=0;i<N;i++){const [d,t]=fdist(x,v[i],v[(i+1)%v.length]);if(d<best-1e-9){best=d;u=i+t}}return closed&&u>=N?0:u};
+  }
+  // where the other shapes cross it
+  const mine=dPrims(it);let us=[];
+  items.forEach(o=>{if(o===it)return;dPrims(o).forEach(B=>mine.forEach(A=>dCross(A,B).forEach(x=>us.push(pos(x)))))});
+  us=us.filter(u=>isFinite(u)).sort((a,b)=>a-b).filter((u,i,a)=>!i||u-a[i-1]>1e-6);
+  const u0=pos(q),E=1e-6;
+  let lo,hi;
+  if(closed){
+    if(us.length<2)return {cut:it,keep:[]};
+    lo=us.filter(u=>u<u0-E).pop();hi=us.find(u=>u>u0+E);
+    if(lo==null)lo=us[us.length-1]-len;if(hi==null)hi=us[0]+len;
+  }else{
+    lo=Math.max(0,...us.filter(u=>u<u0-E));hi=Math.min(len,...us.filter(u=>u>u0+E));
+    if(lo<=E&&hi>=len-E)return {cut:it,keep:[]};
+  }
+  // a piece from u1 to u2 as a shape of its own (u may run past the end of a closed shape)
+  const piece=(u1,u2)=>{
+    if(it.t==="l"){const n=cp(it);n.a=P3(at(u1));n.b=P3(at(u2));return n}
+    if(it.t==="c"||it.t==="a"){const n=cp(it);n.t="a";const sg=it.t==="a"?Math.sign(dArc(it).g)||1:1;n.a=it.a;n.b=P3(at(u1));n.g=Math.round(sg*(u2-u1)*1800/Math.PI)/10;return n}
+    const n=cp(it),N=len,w=[P3(at(((u1%N)+N)%N))];n.t="p";
+    for(let k=Math.floor(u1)+1;k<u2-E;k++){const {v}=dCorners(it);w.push(v[((k%v.length)+v.length)%v.length])}
+    w.push(P3(at(u2>=N&&closed?u2-N:u2)));n.v=w;n.a=w[0];return n;
+  };
+  const keep=[];
+  if(closed)keep.push(piece(hi,lo+len));
+  else{if(lo>E)keep.push(piece(0,lo));if(hi<len-E)keep.push(piece(hi,len))}
+  const cut=closed&&lo<0?piece(lo+len,hi+len):piece(lo,hi);
+  return {cut,keep:keep.filter(n=>n.t==="p"?n.v.length>1:n.t==="a"?Math.abs(n.g)>=0.05:dLen(n)>1e-3)};
+}
 const DICONS={
   l:'<path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.7" fill="currentColor"/><circle cx="19" cy="5" r="1.7" fill="currentColor"/>',
   r:'<rect x="3.5" y="6" width="17" height="12" rx="1"/>',
@@ -1900,6 +1973,7 @@ const DICONS={
   a:'<path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><circle cx="12" cy="17" r="1.4" fill="currentColor" stroke="none"/>',
   d:'<path d="M3.5 6.5v11M20.5 6.5v11M3.5 12h17"/><path d="M7 9.3 3.8 12 7 14.7M17 9.3l3.2 2.7-3.2 2.7"/>',
   x:'<path d="M5.5 6V4.5h13V6M12 4.5v15M9 19.5h6"/>',
+  t:'<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.1 20 17M8.3 15.9 20 7"/>',
   v:'<path d="M6 3.5 18.5 13l-5.6 1 3.2 5.7-2.5 1.3-3.2-5.8L6.3 19Z"/>',
   e:'<path d="M9 19.5 3.9 14.4a1.6 1.6 0 0 1 0-2.2l8.3-8.3a1.6 1.6 0 0 1 2.2 0l5.7 5.7a1.6 1.6 0 0 1 0 2.2l-8.4 8.5ZM8.3 8.2l7.6 7.6M9 19.5h11"/>',
   m:'<path d="M12 3v18M3 12h18M9.2 5.8 12 3l2.8 2.8M9.2 18.2 12 21l2.8-2.8M5.8 9.2 3 12l2.8 2.8M18.2 9.2 21 12l-2.8 2.8"/>',
@@ -1934,7 +2008,7 @@ function renderDrawing(main,p,edit){
         document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
       };
     }
-    [["l","Viiva"],["r","Suorakulmio"],["p","Monikulmio"],["c","Ympyrä"],["a","Kaari"],["d","Mitta"],["x","Teksti"],["v","Valitse"],["e","Pyyhi"],["m","Siirrä näkymää"]].forEach(([k,t])=>{
+    [["l","Viiva"],["r","Suorakulmio"],["p","Monikulmio"],["c","Ympyrä"],["a","Kaari"],["d","Mitta"],["x","Teksti"],["v","Valitse"],["e","Pyyhi"],["t","Trimmaa"],["m","Siirrä näkymää"]].forEach(([k,t])=>{
       const b=ib(k,t,()=>{ui.dtool=k;closeMenu();render()});b.setAttribute("aria-pressed",String(tool===k));tt.appendChild(b);
     });
     if(pal)tt.appendChild(el("div",{"class":"dsep"}));
@@ -1960,7 +2034,7 @@ function renderDrawing(main,p,edit){
   const note=el("div",{"class":"note"});main.appendChild(note);
   const tips={l:"Piirrä viiva raahaamalla. Päät tarttuvat ruudukkoon ja muiden muotojen kulmiin, suunta 45°:n välein.",r:"Raahaa kulmasta vastakkaiseen kulmaan. Kulmat pyöristät Valitse-työkalulla.",p:"Napauta kulmat yksi kerrallaan tai raahaa sivut. Napauta lopuksi ensimmäistä kulmaa, niin kuvio sulkeutuu.",c:"Raahaa keskipisteestä reunaan.",a:"Raahaa keskipisteestä kaaren alkuun. Napauta sitten kaaren loppukohtaa tai raahaa sormella kaaren ympäri.",
     d:"Raahaa mitattavan välin päästä päähän. Mittaviiva tulee sivuun, ja luku näyttää pituuden.",x:"Napauta kohtaa, johon teksti tulee.",
-    v:"Napauta muotoa muuttaaksesi sen mittoja tarkasti, raahaa siirtääksesi.",e:"Poista muoto napauttamalla sitä.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirustusta Muokkaa-painikkeella."};
+    v:"Napauta muotoa muuttaaksesi sen mittoja tarkasti, raahaa siirtääksesi.",e:"Poista muoto napauttamalla sitä.",t:"Napauta osaa, joka poistetaan. Se katkeaa lähimpiin kohtiin, joissa muut muodot leikkaavat sen. Jos mikään ei leikkaa, koko muoto poistuu.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirustusta Muokkaa-painikkeella."};
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
     const st=step(),g=sv("g",{stroke:"currentColor","stroke-width":v.w/700,opacity:".13"});
@@ -1969,7 +2043,7 @@ function renderDrawing(main,p,edit){
     svg.appendChild(g);
     const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--muted)",accent:"var(--accent)",labels:[]};
     p.items.forEach(it=>{const s=dShape(it,o);if(ui.dsel===it.id)s.setAttribute("opacity",".55");svg.appendChild(s)});o.labels.forEach(t=>svg.appendChild(t));
-    note.textContent=(edit?{l:"Viiva",r:"Suorakulmio",p:"Monikulmio",c:"Ympyrä",a:"Kaari",d:"Mitta",x:"Teksti",v:"Valitse",e:"Pyyhi",m:"Siirrä näkymää"}[tool]+": ":"")+(arcP?"Napauta tai raahaa kaaren loppukohtaan. Kulma "+dmm(Math.abs(arcP.g))+"°.":polyP&&polyP.v.length>1?"Napauta seuraava kulma tai ensimmäinen kulma sulkeaksesi.":tips[tool])+" Yksi ruutu on "+dmm(st)+" mm.";
+    note.textContent=(edit?{l:"Viiva",r:"Suorakulmio",p:"Monikulmio",c:"Ympyrä",a:"Kaari",d:"Mitta",x:"Teksti",v:"Valitse",e:"Pyyhi",t:"Trimmaa",m:"Siirrä näkymää"}[tool]+": ":"")+(arcP?"Napauta tai raahaa kaaren loppukohtaan. Kulma "+dmm(Math.abs(arcP.g))+"°.":polyP&&polyP.v.length>1?"Napauta seuraava kulma tai ensimmäinen kulma sulkeaksesi.":tips[tool])+" Yksi ruutu on "+dmm(st)+" mm.";
     if(arcP)arcShow();
     if(polyP){
       polyShow();
@@ -2084,7 +2158,7 @@ function renderDrawing(main,p,edit){
   if(ui.qopen==="dsel"&&ui.dpt){const it=p.items.find(x=>x.id===ui.dsel);if(it)queueMicrotask(()=>popAt(ui.dpt[0],ui.dpt[1],m=>editShape(it,m)));else closeMenu()}
   if(ui.qopen==="dtext"&&ui.dpt)queueMicrotask(()=>popAt(ui.dpt[0],ui.dpt[1],m=>textForm(ui.dpt[2],m)));
   if(ui.qopen!=="dsel")ui.dsel=null;
-  let drag=null;const touches=new Map();
+  let drag=null,trimTmp=null;const touches=new Map();
   const fit=()=>{const r=svg.getBoundingClientRect(),s=Math.min(r.width/v.w,r.height/(v.w*H));return {r,s,ox:(r.width-v.w*s)/2,oy:(r.height-v.w*H*s)/2}};
   const toPlan=(cx,cy)=>{const f=fit();return [v.x+(cx-f.r.left-f.ox)/f.s,v.y+(cy-f.r.top-f.oy)/f.s]};
   const pair=()=>{const [a,b]=[...touches.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2}};
@@ -2096,6 +2170,7 @@ function renderDrawing(main,p,edit){
     const q=toPt(e);
     if(tool==="m"){drag={m:1,cx:e.clientX,cy:e.clientY,x:v.x,y:v.y,k:v.w/svg.getBoundingClientRect().width};return}
     if(tool==="e"){const h=hitAt(q);if(h){p.items=p.items.filter(i=>i!==h);save();render()}return}
+    if(tool==="t"){const h=hitAt(q);if(h){const T=dTrim(p.items,h,q),i=p.items.indexOf(h);p.items.splice(i,1,...T.keep);save();render()}return}
     if(tool==="x"){ui.qopen="dtext";ui.dpt=[e.clientX,e.clientY,snapPt(q)];render();return}
     if(tool==="v"){const h=hitAt(q);drag={sel:h,q0:q,c0:[e.clientX,e.clientY],moved:false,orig:h&&JSON.stringify([h.a,h.b,h.v])};return}
     if(arcP){drag={arcEnd:1};arcTo(q);return}
@@ -2104,6 +2179,10 @@ function renderDrawing(main,p,edit){
   };
   svg.onpointermove=e=>{
     if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(!drag&&tool==="t"&&e.pointerType==="mouse"){
+      if(trimTmp)trimTmp.remove();trimTmp=null;const q=toPt(e),h=hitAt(q);if(!h)return;const T=dTrim(p.items,h,q);
+      trimTmp=sv("g",{opacity:".9"});trimTmp.appendChild(dShape(T.cut,{fs:v.w/36,sw:v.w/130,ink:"#e5484d",muted:"#e5484d",accent:"#e5484d",labels:[]}));svg.appendChild(trimTmp);return;
+    }
     if(!drag){if(arcP&&e.pointerType==="mouse")arcTo(toPt(e));if(polyP&&e.pointerType==="mouse")polyShow(snapEnd(polyP.v[polyP.v.length-1],toPt(e)));return}
     if(drag.poly){polyShow(snapEnd(polyP.v[polyP.v.length-1],toPt(e)));return}
     if(drag.arcEnd){arcTo(toPt(e));return}
