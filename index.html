@@ -1237,6 +1237,8 @@ async function exportAll(){
       add("planner/"+fname(p.name)+".pdf",new Uint8Array(await schedPdf(p,true).arrayBuffer()));
     }else if(p.x.kind==="drawing"){
       add("planner/"+fname(p.name)+".svg",drawingSvg(p));add("planner/"+fname(p.name)+".dxf",drawingDxf(p));
+      let pdf=null;for(const pa of ["A4","A3"])for(const k of DSCALES)if(!pdf&&drawFit(p,pa,k))pdf=drawingPdf(p,pa,k,true);
+      if(pdf)add("planner/"+fname(p.name)+".pdf",new Uint8Array(await pdf.arrayBuffer()));
     }else{
       for(const fl of pfloors(p)){
         const q=floorView(p,fl.id);
@@ -1322,6 +1324,7 @@ function renderPlan(main){
     // SVG prints at 1:1 (100 %); DXF opens in CAD programs, in millimetres
     acts.appendChild(btn("SVG","",()=>download(dfile(p.name)+".svg",drawingSvg(p),"image/svg+xml")));
     acts.appendChild(btn("DXF","",()=>download(dfile(p.name)+".dxf",drawingDxf(p),"application/dxf")));
+    acts.appendChild(btn("PDF","",()=>openDrawPdf(p)));
   }else if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(floorView(p,curFloor(p))):schedPdf(p)));
   if(edit){
   const fl2=p.x&&p.x.kind==="floor"&&pfloors(p).length>1,fid=fl2&&curFloor(p),f=fl2&&pfloors(p).find(x=>x.id===fid);
@@ -1621,7 +1624,8 @@ function renderFloor(main,p,edit){
 // ---- 2D drawing (Suunnittelu → Piirustus): general sketches and simple machine-part drawings, in millimetres.
 // items {id, t, a:[x,y], b:[x,y], s, o, text, h}
 //   t: "l" line, "r" rectangle (a and b opposite corners), "c" circle (a centre, b a point on it),
-//      "d" dimension (a to b, drawn o mm to the side), "x" text (at a, h mm high)
+//      "d" dimension (a to b, drawn o mm to the side), "x" text (at a, h mm high),
+//      "a" arc (a centre, b its start, g the sweep in degrees, plus = anticlockwise)
 //   s: line type "h" hidden (dashed) or "c" centre line (dash-dot); none = solid
 const DSTEPS=[0.5,1,2,5,10,20,50,100,200,500,1000,2000,5000];
 const dfile=n=>String(n||"piirustus").replace(/[\\\/:*?"<>|\x00-\x1F]+/g," ").trim().slice(0,60)||"piirustus";
@@ -1631,12 +1635,18 @@ function dBox(items){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const P=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
   items.forEach(it=>{
     if(it.t==="c"){const r=dLen(it);P(it.a[0]-r,it.a[1]-r);P(it.a[0]+r,it.a[1]+r)}
+    else if(it.t==="a"){const A=dArc(it);for(let i=0;i<=32;i++){const q=A.P(A.t0+A.g*i/32);P(q[0],q[1])}}
     else if(it.t==="x"){P(it.a[0],it.a[1]-(it.h||5));P(it.a[0]+(it.text||"").length*(it.h||5)*0.6,it.a[1])}
     else{P(it.a[0],it.a[1]);P(it.b[0],it.b[1]);if(it.t==="d"){const n=dNorm(it);P(it.a[0]+n[0]*it.o,it.a[1]+n[1]*it.o);P(it.b[0]+n[0]*it.o,it.b[1]+n[1]*it.o)}}
   });
   return x1<x0?null:[x0,y0,x1,y1];
 }
 function dNorm(it){const L=dLen(it)||1;return [(it.b[1]-it.a[1])/L,-(it.b[0]-it.a[0])/L]}
+// an arc's geometry: angles in radians, counted anticlockwise as on paper (the screen's y runs down)
+function dArc(it){
+  const r=dLen(it),t0=Math.atan2(-(it.b[1]-it.a[1]),it.b[0]-it.a[0]),g=Math.max(-360,Math.min(360,it.g||90))*Math.PI/180;
+  return {r,t0,g,P:t=>[it.a[0]+r*Math.cos(t),it.a[1]-r*Math.sin(t)]};
+}
 // one shape as SVG; o = {fs: label size, sw: line width, ink, muted, accent, labels: [] (texts drawn last)}
 function dShape(it,o){
   const g=sv("g",{}),[ax,ay]=it.a,[bx,by]=it.b||it.a,sw=o.sw;
@@ -1661,6 +1671,11 @@ function dShape(it,o){
     // a small cross at the centre
     const k=Math.min(r*0.25,o.fs*0.6);g.appendChild(sv("path",{d:"M"+(ax-k)+" "+ay+"H"+(ax+k)+"M"+ax+" "+(ay-k)+"V"+(ay+k),stroke:o.muted,"stroke-width":sw*0.5}));
     if(!it.s){const t=sv("text",{x:ax+r*0.72+o.fs*0.2,y:ay-r*0.72-o.fs*0.2,"font-size":o.fs,fill:o.muted});t.textContent="\u00D8"+dmm(2*r);o.labels.push(t)}
+  }else if(it.t==="a"){
+    const A=dArc(it),s0=A.P(A.t0),s1=A.P(A.t0+A.g),full=Math.abs(A.g)>=2*Math.PI-1e-6;
+    g.appendChild(full?sv("circle",Object.assign({cx:ax,cy:ay,r:A.r},stroke)):sv("path",Object.assign({d:"M"+s0[0]+" "+s0[1]+"A"+A.r+" "+A.r+" 0 "+(Math.abs(A.g)>Math.PI?1:0)+" "+(A.g>0?0:1)+" "+s1[0]+" "+s1[1]},stroke)));
+    const k=Math.min(A.r*0.25,o.fs*0.6);g.appendChild(sv("path",{d:"M"+(ax-k)+" "+ay+"H"+(ax+k)+"M"+ax+" "+(ay-k)+"V"+(ay+k),stroke:o.muted,"stroke-width":sw*0.5}));
+    if(!it.s){const m=A.P(A.t0+A.g/2),u=[(m[0]-ax)/(A.r||1),(m[1]-ay)/(A.r||1)],t=sv("text",{x:m[0]+u[0]*o.fs*0.9,y:m[1]+u[1]*o.fs*0.9+o.fs*0.35,"font-size":o.fs,"text-anchor":"middle",fill:o.muted});t.textContent="R"+dmm(A.r);o.labels.push(t)}
   }else if(it.t==="d"){
     const n=dNorm(it),off=it.o||0,p=[ax+n[0]*off,ay+n[1]*off],q=[bx+n[0]*off,by+n[1]*off],ext=Math.sign(off||1)*o.fs*0.4;
     const thin={stroke:o.accent,"stroke-width":sw*0.5,fill:"none"};
@@ -1695,10 +1710,115 @@ function drawingDxf(p){
     if(it.t==="l")line(L,it.a,it.b);
     else if(it.t==="r"){const c=[[ax,ay],[bx,ay],[bx,by],[ax,by]];c.forEach((q,i)=>line(L,q,c[(i+1)%4]))}
     else if(it.t==="c")o.push("0","CIRCLE","8",L,"10",m(ax),"20",m(-ay),"30","0","40",m(dLen(it)));
+    else if(it.t==="a"){
+      const A=dArc(it),d=v=>m(((v*180/Math.PI)%360+360)%360),a0=A.g>0?A.t0:A.t0+A.g;
+      if(Math.abs(A.g)>=2*Math.PI-1e-6)o.push("0","CIRCLE","8",L,"10",m(ax),"20",m(-ay),"30","0","40",m(A.r));
+      else o.push("0","ARC","8",L,"10",m(ax),"20",m(-ay),"30","0","40",m(A.r),"50",d(a0),"51",d(a0+Math.abs(A.g)));
+    }
     else if(it.t==="d"){const n=dNorm(it),off=it.o||0,p1=[ax+n[0]*off,ay+n[1]*off],q1=[bx+n[0]*off,by+n[1]*off];line(L,it.a,p1);line(L,it.b,q1);line(L,p1,q1);text(L,[(p1[0]+q1[0])/2,(p1[1]+q1[1])/2-1.5],3.5,dmm(dLen(it)))}
     else if(it.t==="x")text(L,it.a,it.h||5,it.text||"");
   });
   o.push("0","ENDSEC","0","EOF");return o.join("\r\n")+"\r\n";
+}
+// ---- drawing PDF on A4/A3 at a chosen scale, as vector lines (print at 100 % / actual size to keep the scale)
+// k = millimetres on paper per millimetre in the drawing: 2 means 2:1, 0.1 means 1:10
+const DSCALES=[10,5,2,1,0.5,0.2,0.1,0.05,0.02,0.01,0.005,0.002,0.001];
+const dScaleName=k=>k>=1?k+":1":"1:"+Math.round(1/k);
+function drawFit(p,paper,k){
+  const b=dBox(p.items);if(!b)return null;
+  const m=7/k,bb=[b[0]-m,b[1]-m,b[2]+m,b[3]+m],w=(bb[2]-bb[0])*k,h=(bb[3]-bb[1])*k,[pw,ph]=PAPER[paper],M=12,TOP=16;
+  for(const land of (w>h?[true,false]:[false,true])){const W=land?ph:pw,H=land?pw:ph;if(w<=W-2*M&&h<=H-2*M-TOP)return {W,H,M,TOP,w,h,b:bb,land}}
+  return null;
+}
+function drawingPdf(p,paper,k,ret){
+  const f=drawFit(p,paper,k);if(!f)return;
+  const MM=72/25.4,{W,H,M,TOP,w,h,b}=f,ox=M+(W-2*M-w)/2,oy=M+TOP+(H-2*M-TOP-h)/2;
+  const n=v=>(Math.round(v*100)/100).toString();
+  const X=x=>(ox+(x-b[0])*k)*MM,Y=y=>(H-(oy+(y-b[1])*k))*MM,pt=q=>n(X(q[0]))+" "+n(Y(q[1]));
+  const s=[],FS=3.5/k; // label size: 3.5 mm on paper, whatever the scale
+  const txt=(t,x,y,mm,ang,centre)=>{ // x, y in points; mm = letter height on paper
+    t=String(t).replace(/[^\x20-\x7E\xA0-\xFF]/g,"?").replace(/[\\()]/g,"\\$&");const size=mm*MM*1.4;
+    const c=Math.cos(ang||0),si=Math.sin(ang||0),dx=centre?-t.length*size*0.27:0;
+    s.push("BT /F1 "+n(size)+" Tf "+n(c)+" "+n(si)+" "+n(-si)+" "+n(c)+" "+n(x+dx*c)+" "+n(y+dx*si)+" Tm ("+t+") Tj ET");
+  };
+  // a label along p→q in the drawing, on the side away from the screen's "down", gap drawing-mm off the line
+  const label=(p0,q0,t,gap)=>{
+    let a=Math.atan2(q0[1]-p0[1],q0[0]-p0[0]);if(a>Math.PI/2)a-=Math.PI;else if(a<=-Math.PI/2)a+=Math.PI;
+    const nx=Math.sin(a),ny=-Math.cos(a),g=gap-FS*0.35,x=(p0[0]+q0[0])/2+nx*g,y=(p0[1]+q0[1])/2+ny*g;txt(t,X(x),Y(y),3.5*0.72,-a,true);
+  };
+  const pen=(it,thin)=>{const wd=thin?0.25:it.s?0.35:0.5;s.push(n(wd*MM)+" w 1 J "+(it.s==="h"?"["+n(3*MM)+" "+n(1.5*MM)+"] 0 d":it.s==="c"?"["+n(8*MM)+" "+n(1.5*MM)+" "+n(0.6*MM)+" "+n(1.5*MM)+"] 0 d":"[] 0 d"))};
+  const seg=(a,c)=>s.push(pt(a)+" m "+pt(c)+" l S");
+  // an arc as Bézier pieces of at most 90°
+  const arc=(c,r,t0,g)=>{
+    const P=t=>[c[0]+r*Math.cos(t),c[1]-r*Math.sin(t)],N=Math.max(1,Math.ceil(Math.abs(g)/(Math.PI/2))),d=g/N,K=4/3*Math.tan(d/4);
+    let out=pt(P(t0))+" m";
+    for(let i=0;i<N;i++){
+      const a0=t0+i*d,a1=a0+d,p0=P(a0),p1=P(a1),c1=[p0[0]-K*r*Math.sin(a0),p0[1]-K*r*Math.cos(a0)],c2=[p1[0]+K*r*Math.sin(a1),p1[1]+K*r*Math.cos(a1)];
+      out+=" "+pt(c1)+" "+pt(c2)+" "+pt(p1)+" c";
+    }
+    s.push(out+" S");
+  };
+  // heading and a small scale bar to check the print with a ruler
+  s.push("0.07 0.07 0.07 rg");txt(p.name,M*MM,(H-M-5)*MM,3.3);
+  s.push("0.45 0.47 0.5 rg");txt("Mittakaava "+dScaleName(k)+", "+paper+", mitat millimetreinä  ·  "+new Date().toLocaleDateString("fi-FI"),M*MM,(H-M-11)*MM,2.1);
+  s.push("0 0 0 RG 0 0 0 rg");
+  p.items.forEach(it=>{
+    const [ax,ay]=it.a,[bx,by]=it.b||it.a;
+    if(it.t==="l"){pen(it);seg(it.a,it.b);if(!it.s&&dLen(it)>FS*1.5)label(it.a,it.b,dmm(dLen(it)),FS*0.8)}
+    else if(it.t==="r"){
+      pen(it);const c=[[ax,ay],[bx,ay],[bx,by],[ax,by]];s.push(c.map((q,i)=>pt(q)+(i?" l":" m")).join(" ")+" h S");
+      const x=Math.min(ax,bx),y=Math.min(ay,by),ww=Math.abs(bx-ax),hh=Math.abs(by-ay);
+      if(!it.s){if(ww>FS)label([x,y],[x+ww,y],dmm(ww),FS*0.8);if(hh>FS)label([x,y+hh],[x,y],dmm(hh),FS*0.8)}
+    }
+    else if(it.t==="c"||it.t==="a"){
+      const A=it.t==="a"?dArc(it):{r:dLen(it),t0:0,g:2*Math.PI},kk=Math.min(A.r*0.25,FS*0.6);
+      pen(it);arc(it.a,A.r,A.t0,A.g);pen(it,true);s.push("[] 0 d");seg([ax-kk,ay],[ax+kk,ay]);seg([ax,ay-kk],[ax,ay+kk]);
+      if(!it.s){
+        if(it.t==="c")txt("\u00D8"+dmm(2*A.r),X(ax+A.r*0.72+FS*0.2),Y(ay-A.r*0.72-FS*0.2),3.5*0.72);
+        else{const P=t=>[ax+A.r*Math.cos(t),ay-A.r*Math.sin(t)],m=P(A.t0+A.g/2),u=[(m[0]-ax)/(A.r||1),(m[1]-ay)/(A.r||1)];txt("R"+dmm(A.r),X(m[0]+u[0]*FS*0.9),Y(m[1]+u[1]*FS*0.9+FS*0.35),3.5*0.72,0,true)}
+      }
+    }
+    else if(it.t==="d"){
+      const nn=dNorm(it),off=it.o||0,sg=Math.sign(off||1),pp=[ax+nn[0]*off,ay+nn[1]*off],qq=[bx+nn[0]*off,by+nn[1]*off],ext=sg*FS*0.4;pen(it,true);
+      seg([ax+nn[0]*FS*0.3*sg,ay+nn[1]*FS*0.3*sg],[pp[0]+nn[0]*ext,pp[1]+nn[1]*ext]);seg([bx+nn[0]*FS*0.3*sg,by+nn[1]*FS*0.3*sg],[qq[0]+nn[0]*ext,qq[1]+nn[1]*ext]);seg(pp,qq);
+      const L=dLen(it)||1,ux=(qq[0]-pp[0])/L,uy=(qq[1]-pp[1])/L,A=FS*0.7,Wd=FS*0.22;
+      [[pp,1],[qq,-1]].forEach(([e,t])=>s.push(pt(e)+" m "+pt([e[0]+t*ux*A+uy*Wd,e[1]+t*uy*A-ux*Wd])+" l "+pt([e[0]+t*ux*A-uy*Wd,e[1]+t*uy*A+ux*Wd])+" l f"));
+      label(pp,qq,dmm(L),FS*0.55);
+    }
+    else if(it.t==="x")txt(it.text||"",X(ax),Y(ay),(it.h||5)*k/1.4);
+  });
+  // scale bar: a round length close to 50 mm on paper
+  const want=50/k,unit=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000].reduce((a,c)=>Math.abs(c-want)<Math.abs(a-want)?c:a),len=unit*k,y0=(M-4)*MM,x0=M*MM;
+  s.push("[] 0 d 0.1 0.1 0.1 RG 0.6 w "+n(x0)+" "+n(y0)+" m "+n(x0+len*MM)+" "+n(y0)+" l S");
+  for(let i=0;i<=5;i++){const xi=x0+len*MM*i/5;s.push(n(xi)+" "+n(y0)+" m "+n(xi)+" "+n(y0+(i%5?2:4))+" l S")}
+  s.push("0.1 0.1 0.1 rg");txt("0",x0-1,y0+6,2);txt(dmm(unit)+" mm",x0+len*MM-4,y0+6,2);
+  const blob=pdfBlob([s.join("\n")],W*MM,H*MM);
+  if(ret)return blob;
+  download(dfile(p.name)+"-"+dScaleName(k).replace(":","-")+"-"+paper+".pdf",blob,"application/pdf");
+}
+function openDrawPdf(p,chosen){
+  const d=$("idlg"),box=$("ibox");box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
+  if(!dBox(p.items)){box.append(el("h2",{},"PDF"),el("p",{"class":"note"},"Piirrä ensin jotain."),btn("Sulje","btn",()=>d.close()));if(!d.open)d.showModal();return}
+  const o=ui.dpdf=ui.dpdf||{paper:"A4",k:null};
+  if(!chosen&&(!o.k||!drawFit(p,o.paper,o.k)))o.k=DSCALES.find(k=>drawFit(p,o.paper,k))||DSCALES[DSCALES.length-1];
+  box.appendChild(el("h2",{},"PDF: "+p.name));
+  const row=(label,opts,cur,set)=>{
+    box.appendChild(el("div",{"class":"slab"},label));
+    const g=el("div",{"class":"useg"});g.style.cssText="display:inline-flex;flex-wrap:wrap;margin-bottom:10px";
+    opts.forEach(([key,t])=>{const b=btn(t,"",()=>{set(key);openDrawPdf(p,true)});b.setAttribute("aria-pressed",String(cur===key));g.appendChild(b)});
+    box.appendChild(g);
+  };
+  row("Paperi",[["A4","A4"],["A3","A3"]],o.paper,v=>{o.paper=v});
+  // the scales that fit on A3, largest first: at most six, and the chosen one always
+  let ks=DSCALES.filter(k=>drawFit(p,"A3",k)).slice(0,6);if(!ks.includes(o.k))ks.push(o.k);ks.sort((a,c)=>c-a);
+  row("Mittakaava",ks.map(k=>[k,dScaleName(k)]),o.k,v=>{o.k=v});
+  const f=drawFit(p,o.paper,o.k);
+  box.appendChild(el("p",{"class":"note"},o.k===1?"1:1 tarkoittaa, että mitat ovat paperilla oikean kokoisia.":o.k>1?dScaleName(o.k)+" tarkoittaa, että paperilla kaikki on "+o.k+" kertaa todellista suurempaa.":dScaleName(o.k)+" tarkoittaa, että 1 mm paperilla on "+dmm(1/o.k)+" mm todellisuudessa."));
+  if(f)box.appendChild(el("p",{"class":"note"},"Mahtuu "+o.paper+"-arkille "+(f.land?"vaakasuunnassa":"pystysuunnassa")+". Valitse tulostaessa todellinen koko tai 100 %, ei “sovita sivulle”. Tarkista tuloste viivaimella alareunan mittajanaa vasten."));
+  else box.appendChild(el("p",{"class":"note"},"Piirros on liian suuri "+o.paper+"-arkille mittakaavassa "+dScaleName(o.k)+". Valitse "+(o.paper==="A4"?"A3 tai ":"")+"pienempi mittakaava."));
+  const go=btn("Tee PDF","btn pri",()=>{drawingPdf(p,o.paper,o.k);d.close()});go.disabled=!f;
+  box.append(go,btn("Peruuta","btn",()=>d.close()));
+  if(!d.open)d.showModal();
 }
 // a small menu at a point on the screen (used by the drawing for text and for a chosen shape)
 function popAt(x,y,build){
@@ -1712,10 +1832,10 @@ function renderDrawing(main,p,edit){
   const v=ui.dview,H=1.15,style=ui.dstyle||"";
   const tb=el("div",{"class":"ftools"});
   if(edit){
-    [["l","Viiva"],["r","Suorakulmio"],["c","Ympyrä"],["d","Mitta"],["x","Teksti"],["v","Valitse"],["e","Pyyhi"],["m","Siirrä"]].forEach(([k,t])=>{
+    [["l","Viiva"],["r","Suorakulmio"],["c","Ympyrä"],["a","Kaari"],["d","Mitta"],["x","Teksti"],["v","Valitse"],["e","Pyyhi"],["m","Siirrä"]].forEach(([k,t])=>{
       const b=btn(t,"",()=>{ui.dtool=k;closeMenu();render()});b.setAttribute("aria-pressed",String(tool===k));tb.appendChild(b);
     });
-    // line type for new lines, rectangles and circles
+    // line type for new lines, rectangles, circles and arcs
     const names={"":"Jatkuva","h":"Katkoviiva","c":"Keskiviiva"};
     tb.appendChild(menuBtn("Viiva: "+names[style]+" \u25BE","","dstyle",m=>{
       Object.keys(names).forEach(k=>{const it=btn((k===style?"\u2713 ":"")+names[k],"qitem",()=>{ui.dstyle=k;closeMenu();render()});m.appendChild(it)});
@@ -1728,7 +1848,7 @@ function renderDrawing(main,p,edit){
   tb.append(zo,zi,fitb);main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Piirustus: "+p.name});main.appendChild(svg);
   const note=el("div",{"class":"note"});main.appendChild(note);
-  const tips={l:"Piirrä viiva raahaamalla. Päät tarttuvat ruudukkoon ja muiden muotojen kulmiin, suunta 45°:n välein.",r:"Raahaa kulmasta vastakkaiseen kulmaan.",c:"Raahaa keskipisteestä reunaan.",
+  const tips={l:"Piirrä viiva raahaamalla. Päät tarttuvat ruudukkoon ja muiden muotojen kulmiin, suunta 45°:n välein.",r:"Raahaa kulmasta vastakkaiseen kulmaan.",c:"Raahaa keskipisteestä reunaan.",a:"Raahaa keskipisteestä kaaren alkuun. Napauta sitten kaaren loppukohtaa tai raahaa sormella kaaren ympäri.",
     d:"Raahaa mitattavan välin päästä päähän. Mittaviiva tulee sivuun, ja luku näyttää pituuden.",x:"Napauta kohtaa, johon teksti tulee.",
     v:"Napauta muotoa muuttaaksesi sen mittoja tarkasti, raahaa siirtääksesi.",e:"Poista muoto napauttamalla sitä.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirustusta Muokkaa-painikkeella."};
   function draw(){
@@ -1739,11 +1859,29 @@ function renderDrawing(main,p,edit){
     svg.appendChild(g);
     const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--muted)",accent:"var(--accent)",labels:[]};
     p.items.forEach(it=>{const s=dShape(it,o);if(ui.dsel===it.id)s.setAttribute("opacity",".55");svg.appendChild(s)});o.labels.forEach(t=>svg.appendChild(t));
-    note.textContent=tips[tool]+" Yksi ruutu on "+dmm(st)+" mm.";
+    note.textContent=(arcP?"Napauta tai raahaa kaaren loppukohtaan. Kulma "+dmm(Math.abs(arcP.g))+"°.":tips[tool])+" Yksi ruutu on "+dmm(st)+" mm.";
+    if(arcP)arcShow();
+  }
+  // an arc being drawn: the centre and start are set, the end follows the finger
+  let arcP=null;
+  function arcShow(){
+    if(arcP.tmp)arcP.tmp.remove();arcP.tmp=sv("g",{opacity:".75"});
+    const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--ink)",accent:"var(--accent)",labels:[]};
+    arcP.tmp.appendChild(sv("line",{x1:arcP.a[0],y1:arcP.a[1],x2:arcP.b[0],y2:arcP.b[1],stroke:"var(--muted)","stroke-width":o.sw*0.5,"stroke-dasharray":(o.sw*3)+" "+(o.sw*3)}));
+    if(Math.abs(arcP.g)>0.5){arcP.tmp.appendChild(dShape({t:"a",a:arcP.a,b:arcP.b,g:arcP.g,s:style||undefined},o));o.labels.forEach(t=>arcP.tmp.appendChild(t))}
+    svg.appendChild(arcP.tmp);
+  }
+  // the sweep to the point q, carried on from the last one so going round past 180° works; a corner wins, else 15° steps
+  function arcTo(q){
+    let best=null,bd=tol();pts().forEach(e=>{const d=Math.hypot(e[0]-q[0],e[1]-q[1]);if(d<bd&&Math.hypot(e[0]-arcP.a[0],e[1]-arcP.a[1])>1e-6){bd=d;best=e}});
+    const t0=Math.atan2(-(arcP.b[1]-arcP.a[1]),arcP.b[0]-arcP.a[0]),w=best||q,t=Math.atan2(-(w[1]-arcP.a[1]),w[0]-arcP.a[0]);
+    let g=(t-t0)*180/Math.PI;while(g-arcP.g>180)g-=360;while(g-arcP.g<-180)g+=360;
+    if(!best)g=Math.round(g/15)*15;
+    arcP.g=Math.max(-360,Math.min(360,Math.round(g*10)/10));draw();
   }
   const toPt=e=>{const m=svg.getScreenCTM();if(!m)return [0,0];const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return [q.x,q.y]};
   const tol=()=>v.w/28;
-  const pts=()=>{const a=[];p.items.forEach(it=>{if(it.t==="x")return;a.push(it.a);if(it.t==="r")a.push(it.b,[it.a[0],it.b[1]],[it.b[0],it.a[1]]);else if(it.t!=="c")a.push(it.b)});return a};
+  const pts=()=>{const a=[];p.items.forEach(it=>{if(it.t==="x")return;a.push(it.a);if(it.t==="r")a.push(it.b,[it.a[0],it.b[1]],[it.b[0],it.a[1]]);else if(it.t==="a"){const A=dArc(it);a.push(it.b,A.P(A.t0+A.g).map(r3))}else if(it.t!=="c")a.push(it.b)});return a};
   const r3=n=>Math.round(n*1000)/1000;
   function snapPt(q){
     let best=null,bd=tol();pts().forEach(e=>{const d=Math.hypot(e[0]-q[0],e[1]-q[1]);if(d<bd){bd=d;best=e}});
@@ -1763,6 +1901,11 @@ function renderDrawing(main,p,edit){
     p.items.forEach(it=>{
       let d;
       if(it.t==="c")d=Math.abs(Math.hypot(q[0]-it.a[0],q[1]-it.a[1])-dLen(it));
+      else if(it.t==="a"){
+        const A=dArc(it),t=Math.atan2(-(q[1]-it.a[1]),q[0]-it.a[0]);let u=(t-A.t0)*Math.sign(A.g||1);u=((u%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+        if(u<=Math.abs(A.g))d=Math.abs(Math.hypot(q[0]-it.a[0],q[1]-it.a[1])-A.r);
+        else d=Math.min(...[A.P(A.t0),A.P(A.t0+A.g)].map(e=>Math.hypot(e[0]-q[0],e[1]-q[1])));
+      }
       else if(it.t==="r"){const [ax,ay]=it.a,[bx,by]=it.b,c=[[ax,ay],[bx,ay],[bx,by],[ax,by]];d=Math.min(...c.map((e,i)=>fdist(q,e,c[(i+1)%4])[0]))}
       else if(it.t==="x"){const h=it.h||5,w=(it.text||"").length*h*0.6;d=q[0]>=it.a[0]-h*0.3&&q[0]<=it.a[0]+w&&q[1]>=it.a[1]-h&&q[1]<=it.a[1]+h*0.3?0:1e9}
       else if(it.t==="d"){const n=dNorm(it),o=it.o||0;d=fdist(q,[it.a[0]+n[0]*o,it.a[1]+n[1]*o],[it.b[0]+n[0]*o,it.b[1]+n[1]*o])[0]}
@@ -1774,15 +1917,16 @@ function renderDrawing(main,p,edit){
   // exact sizes for a chosen shape
   function editShape(it,m){
     m.classList.add("qwide");
-    const nm={l:"Viiva",r:"Suorakulmio",c:"Ympyrä",d:"Mitta",x:"Teksti"}[it.t];m.appendChild(el("div",{"class":"qhead"},nm));
+    const nm={l:"Viiva",r:"Suorakulmio",c:"Ympyrä",a:"Kaari",d:"Mitta",x:"Teksti"}[it.t];m.appendChild(el("div",{"class":"qhead"},nm));
     const f=el("form",{"class":"qform"}),fld=(lab,val,k)=>{const l=el("label",{"class":"qfld"}),i=el("input",{type:it.t==="x"&&k==="text"?"text":"number",step:"any",inputmode:it.t==="x"&&k==="text"?"text":"decimal","data-k":k});i.value=val;l.append(el("span",{},lab),i);f.appendChild(l);return i};
     const L=dLen(it),ang=-Math.atan2(it.b?it.b[1]-it.a[1]:0,it.b?it.b[0]-it.a[0]:1)*180/Math.PI;
     if(it.t==="l"){fld("Pituus (mm)",dmm(L).replace(",","."),"len");fld("Kulma (°)",String(Math.round(ang*10)/10),"ang")}
     else if(it.t==="r"){fld("Leveys (mm)",String(r3(Math.abs(it.b[0]-it.a[0]))),"w");fld("Korkeus (mm)",String(r3(Math.abs(it.b[1]-it.a[1]))),"h")}
     else if(it.t==="c")fld("Halkaisija (mm)",String(r3(2*L)),"dia");
+    else if(it.t==="a"){fld("Säde (mm)",String(r3(L)),"rad");fld("Alkukulma (°)",String(Math.round(ang*10)/10),"a0");fld("Kaaren kulma (°, miinus = myötäpäivään)",String(it.g||90),"g")}
     else if(it.t==="d")fld("Etäisyys viivasta (mm)",String(r3(it.o||0)),"o");
     else if(it.t==="x"){fld("Teksti",it.text||"","text");fld("Korkeus (mm)",String(it.h||5),"h")}
-    if(it.t==="l"||it.t==="r"||it.t==="c"){
+    if(it.t==="l"||it.t==="r"||it.t==="c"||it.t==="a"){
       const sg=el("div",{"class":"qseg"});[["","Jatkuva"],["h","Katko"],["c","Keski"]].forEach(([k,t])=>{const b=btn(t,"",()=>{if(k)it.s=k;else delete it.s;save();render()});b.setAttribute("aria-pressed",String((it.s||"")===k));sg.appendChild(b)});f.appendChild(sg);
     }
     const r=el("div",{"class":"qyes"}),ok=btn("OK","qx qplus",null);ok.type="submit";
@@ -1792,6 +1936,7 @@ function renderDrawing(main,p,edit){
       if(it.t==="l"){const Ln=n("len"),An=n("ang")*Math.PI/180;if(Ln>0&&isFinite(An))it.b=[r3(it.a[0]+Math.cos(An)*Ln),r3(it.a[1]-Math.sin(An)*Ln)]}
       else if(it.t==="r"){const w=n("w"),h=n("h");if(w>0&&h>0){const x=Math.min(it.a[0],it.b[0]),y=Math.min(it.a[1],it.b[1]);it.a=[x,y];it.b=[r3(x+w),r3(y+h)]}}
       else if(it.t==="c"){const d=n("dia");if(d>0)it.b=[r3(it.a[0]+d/2),it.a[1]]}
+      else if(it.t==="a"){const rr=n("rad"),A0=n("a0")*Math.PI/180,G=n("g");if(rr>0&&isFinite(A0))it.b=[r3(it.a[0]+Math.cos(A0)*rr),r3(it.a[1]-Math.sin(A0)*rr)];if(G&&Math.abs(G)<=360)it.g=Math.round(G*10)/10}
       else if(it.t==="d"){const o=n("o");if(isFinite(o))it.o=o}
       else if(it.t==="x"){const t=String(g("text")||"").trim(),h=n("h");if(t)it.text=t;if(h>0)it.h=h}
       ui.dsel=null;closeMenu();save();render();
@@ -1817,11 +1962,13 @@ function renderDrawing(main,p,edit){
     if(tool==="e"){const h=hitAt(q);if(h){p.items=p.items.filter(i=>i!==h);save();render()}return}
     if(tool==="x"){ui.qopen="dtext";ui.dpt=[e.clientX,e.clientY,snapPt(q)];render();return}
     if(tool==="v"){const h=hitAt(q);drag={sel:h,q0:q,c0:[e.clientX,e.clientY],moved:false,orig:h&&JSON.stringify([h.a,h.b])};return}
+    if(arcP){drag={arcEnd:1};arcTo(q);return}
     const a=snapPt(q);drag={a:a,b:a,tmp:sv("g",{})};svg.appendChild(drag.tmp);
   };
   svg.onpointermove=e=>{
     if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(!drag)return;
+    if(!drag){if(arcP&&e.pointerType==="mouse")arcTo(toPt(e));return}
+    if(drag.arcEnd){arcTo(toPt(e));return}
     if(drag.pinch){
       if(touches.size<2)return;const P=pair();v.w=Math.max(4,Math.min(20000,drag.w0*drag.d0/P.d));
       const f=fit();v.x=drag.p0[0]-(P.mx-f.r.left-f.ox)/f.s;v.y=drag.p0[1]-(P.my-f.r.top-f.oy)/f.s;svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);return;
@@ -1834,8 +1981,8 @@ function renderDrawing(main,p,edit){
       drag.moved=true;const st=step(),dx=Math.round((q[0]-drag.q0[0])/st)*st,dy=Math.round((q[1]-drag.q0[1])/st)*st,[oa,ob]=JSON.parse(drag.orig);
       it.a=[r3(oa[0]+dx),r3(oa[1]+dy)];if(ob)it.b=[r3(ob[0]+dx),r3(ob[1]+dy)];draw();return;
     }
-    const a=drag.a,b=tool==="l"||tool==="d"?snapEnd(a,q):snapPt(q);drag.b=b;
-    const it={t:tool,a:a,b:b,s:tool==="d"?undefined:style||undefined,o:tool==="d"?v.w/16:undefined};
+    const a=drag.a,b=tool==="l"||tool==="d"||tool==="a"?snapEnd(a,q):snapPt(q);drag.b=b;
+    const it={t:tool==="a"?"l":tool,a:a,b:b,s:tool==="d"?undefined:style||undefined,o:tool==="d"?v.w/16:undefined};
     drag.tmp.textContent="";const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--ink)",accent:"var(--accent)",labels:[]};
     drag.tmp.appendChild(dShape(it,o));o.labels.forEach(t=>drag.tmp.appendChild(t));drag.tmp.setAttribute("opacity",".75");
   };
@@ -1844,6 +1991,11 @@ function renderDrawing(main,p,edit){
     if(drag&&drag.pinch){if(!touches.size){drag=null;draw()}return}
     if(!drag)return;const d=drag;drag=null;
     if(d.m)return;
+    if(d.arcEnd){
+      if(!arcP)return;const g=arcP.g;
+      if(Math.abs(g)>=1){const it={id:uid(),t:"a",a:arcP.a,b:arcP.b,g:g};if(style)it.s=style;arcP=null;p.items.push(it);save();render()}
+      return;
+    }
     if("sel" in d){
       if(!d.sel)return;
       if(d.moved){save();render();return}
@@ -1854,6 +2006,7 @@ function renderDrawing(main,p,edit){
     const L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);
     if(L<step()*0.5&&!(tool==="r"&&d.b[0]!==d.a[0]&&d.b[1]!==d.a[1])){draw();return}
     if(tool==="r"&&(d.b[0]===d.a[0]||d.b[1]===d.a[1])){draw();return}
+    if(tool==="a"){arcP={a:d.a,b:d.b,g:0};draw();return}
     const it={id:uid(),t:tool,a:d.a,b:d.b};
     if(tool!=="d"&&style)it.s=style;
     if(tool==="d"){
