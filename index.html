@@ -161,6 +161,7 @@ li .skrow{display:flex;flex-wrap:wrap;gap:4px;cursor:pointer}
 .bar .eb{border:1.5px solid var(--accent);border-radius:8px;padding:5px 16px}
 .bar .eb.on{background:var(--accent);color:var(--accent-ink)}
 .bar .bold{font-weight:800;border:1.5px solid var(--line);border-radius:8px;padding:5px 12px;margin-right:6px;color:var(--ink)}
+.bar .bold.fsz{font-weight:700;padding:5px 9px;margin-right:4px}
 .bar .bold[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dt:not(.edit) td{height:43px}
 .dt.edit td{padding:0}
@@ -1117,14 +1118,17 @@ function importJson(f){
 }
 // ---- Data: simple spreadsheets ("forms") with 2-6 columns ----
 // A form is {id,name,items:[{id,c:[cell,...]}]}. Rows are objects because the cloud database
-// cannot store a list inside a list. A row may also have b:[true/false per cell] for bold cells.
+// cannot store a list inside a list. A row may also have b:[true/false per cell] for bold cells,
+// and z:[size step per cell] for bigger or smaller text (0 = normal, from ZMIN to ZMAX).
 const DMINC=2,DMAXC=6;
 const newRow=n=>({id:uid(),c:Array(n).fill("")});
+const ZMIN=-2,ZMAX=4,ZF={"-2":.8,"-1":.9,"0":1,"1":1.15,"2":1.3,"3":1.5,"4":1.75};
+const zOf=(r,j)=>(r.z&&r.z[j])|0,zF=z=>ZF[String(Math.max(ZMIN,Math.min(ZMAX,z|0)))];
 function fcols(f){let n=0;f.items.forEach(r=>{n=Math.max(n,(r.c||[]).length)});return Math.max(DMINC,Math.min(DMAXC,n||DMINC))}
 function fnorm(f){
   if(!Array.isArray(f.items))f.items=[];
   const n=fcols(f);
-  f.items.forEach(r=>{if(!Array.isArray(r.c))r.c=[];while(r.c.length<n)r.c.push("");if(r.c.length>n)r.c.length=n;if(!r.id)r.id=uid();if(r.b&&!Array.isArray(r.b))delete r.b;if(r.b&&r.b.length>n)r.b.length=n});
+  f.items.forEach(r=>{if(!Array.isArray(r.c))r.c=[];while(r.c.length<n)r.c.push("");if(r.c.length>n)r.c.length=n;if(!r.id)r.id=uid();if(r.b&&!Array.isArray(r.b))delete r.b;if(r.b&&r.b.length>n)r.b.length=n;if(r.z&&!Array.isArray(r.z))delete r.z;if(r.z&&r.z.length>n)r.z.length=n});
   if(!f.items.length)f.items.push(newRow(n));
   return n;
 }
@@ -1719,6 +1723,17 @@ function renderData(main){
     bb.onpointerdown=e=>e.preventDefault();bb.onmousedown=e=>e.preventDefault();
     bb.setAttribute("aria-label","Lihavointi");bb.setAttribute("aria-pressed","false");bb.title="Lihavointi: napauta ensin solua";
     acts.appendChild(bb);
+    // A− and A+: smaller or bigger text in the chosen cell, the same way as bold
+    const size=d=>{
+      const c=ui.dcell;if(!c)return;const r=f.items.find(x=>x.id===c.id);if(!r)return;
+      const z=Math.max(ZMIN,Math.min(ZMAX,zOf(r,c.j)+d));if(z===zOf(r,c.j))return;
+      if(!r.z)r.z=[];r.z[c.j]=z;for(let k=0;k<r.z.length;k++)r.z[k]=r.z[k]|0;if(r.z.every(v=>!v))delete r.z;save();
+      const inp=tb.querySelector('input[data-r="'+f.items.indexOf(r)+'"][data-c="'+c.j+'"]');if(inp)inp.style.fontSize=z?zF(z)+"em":"";
+    };
+    [["A\u2212",-1,"Pienennä tekstiä"],["A+",1,"Suurenna tekstiä"]].forEach(([t,d,l])=>{
+      const b=btn(t,"bold fsz",()=>size(d));b.onpointerdown=e=>e.preventDefault();b.onmousedown=e=>e.preventDefault();
+      b.setAttribute("aria-label",l);b.title=l+": napauta ensin solua";acts.appendChild(b);
+    });
     acts.appendChild(renameBtn("Nimeä","","ren-"+f.id,f.name,v=>{f.name=v}));
   }else{
     acts.appendChild(btn("Excel","",()=>exportXlsx(f)));
@@ -1736,7 +1751,7 @@ function renderData(main){
     for(let j=0;j<n;j++){
       const td=el("td");
       if(n>DMINC){const x=btn("×","x",()=>{
-        const go=()=>{f.items.forEach(r=>{r.c.splice(j,1);if(r.b)r.b.splice(j,1)});save();render()};
+        const go=()=>{f.items.forEach(r=>{r.c.splice(j,1);if(r.b)r.b.splice(j,1);if(r.z)r.z.splice(j,1)});save();render()};
         if(f.items.some(r=>r.c[j]))askYes("Poistetaanko sarake "+(j+1)+" sisältöineen?",go);else go();
       });x.setAttribute("aria-label","Poista sarake "+(j+1));td.appendChild(x)}
       tr.appendChild(td);
@@ -1751,7 +1766,7 @@ function renderData(main){
       const td=el("td"),bold=!!(r.b&&r.b[j]);
       if(edit){
         const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"sentences","aria-label":"Rivi "+(i+1)+", sarake "+(j+1),"data-r":String(i),"data-c":String(j)});
-        inp.value=r.c[j]||"";if(bold)inp.className="b";
+        inp.value=r.c[j]||"";if(bold)inp.className="b";if(zOf(r,j))inp.style.fontSize=zF(zOf(r,j))+"em";
         inp.oninput=()=>{r.c[j]=inp.value;save()};
         inp.onfocus=()=>{ui.dcell={id:r.id,j:j};bb.setAttribute("aria-pressed",String(!!(r.b&&r.b[j])))};
         inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const nx=tb.querySelector('input[data-r="'+(i+1)+'"][data-c="'+j+'"]');if(nx)nx.focus();else inp.blur()}};
@@ -1761,7 +1776,7 @@ function renderData(main){
           if(ui.dataLater&&!inT){ui.dataLater=false;render()}
         },0);
         td.appendChild(inp);
-      }else{td.textContent=r.c[j]||"";td.className=(first>=0&&j>=first?"has":"")+(bold?" b":"")}
+      }else{td.textContent=r.c[j]||"";td.className=(first>=0&&j>=first?"has":"")+(bold?" b":"");if(zOf(r,j))td.style.fontSize=zF(zOf(r,j))+"em"}
       tr.appendChild(td);
     }
     if(edit){
@@ -1781,7 +1796,7 @@ function renderData(main){
     const ac=btn("+ Sarake","sm",()=>{f.items.forEach(r=>r.c.push(""));save();render()});ac.disabled=n>=DMAXC;row.appendChild(ac);
     row.appendChild(btn("Valmis","sm pri",()=>{ui.dataEdit=false;render()}));
     main.appendChild(row);
-    main.appendChild(el("div",{"class":"note"},"Lihavoi teksti napauttamalla solua ja sitten B. "+f.items.length+" rivi"+(f.items.length===1?"":"ä")+", "+n+" saraketta ("+DMINC+"–"+DMAXC+")."));
+    main.appendChild(el("div",{"class":"note"},"Lihavoi tai muuta tekstin kokoa: napauta solua ja sitten B, A− tai A+. "+f.items.length+" rivi"+(f.items.length===1?"":"ä")+", "+n+" saraketta ("+DMINC+"–"+DMAXC+")."));
   }
 }
 // ---- Excel export: a real .xlsx file, built here without any extra library ----
@@ -1810,12 +1825,14 @@ const xesc=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").
 function exportXlsx(f,ret){
   const n=fnorm(f),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',M="http://schemas.openxmlformats.org/spreadsheetml/2006/main",R="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   let rows="";
+  // a cell style for each mix of bold and size the form uses; style 0 is plain
+  const xs=["0:0"],sty=(b,z)=>{const k=(b?1:0)+":"+z;let i=xs.indexOf(k);if(i<0){i=xs.length;xs.push(k)}return i};
   f.items.forEach((r,i)=>{
     let cells="";
     for(let j=0;j<n;j++){
       const v=(r.c[j]||"").trim(),ref=String.fromCharCode(65+j)+(i+1);if(!v)continue;
       // numbers like 12, -3.5 or 3,5 become real numbers in Excel; style 1 is bold
-      const s=r.b&&r.b[j]?' s="1"':'';
+      const si=sty(r.b&&r.b[j],zOf(r,j)),s=si?' s="'+si+'"':'';
       if(/^-?\d+([.,]\d+)?$/.test(v))cells+='<c r="'+ref+'"'+s+'><v>'+v.replace(",",".")+'</v></c>';
       else cells+='<c r="'+ref+'" t="inlineStr"'+s+'><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>';
     }
@@ -1827,7 +1844,7 @@ function exportXlsx(f,ret){
     ["_rels/.rels",X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ["xl/workbook.xml",X+'<workbook xmlns="'+M+'" xmlns:r="'+R+'"><sheets><sheet name="'+sheetName+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
     ["xl/_rels/workbook.xml.rels",X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+R+'/styles" Target="styles.xml"/></Relationships>'],
-    ["xl/styles.xml",X+'<styleSheet xmlns="'+M+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'],
+    ["xl/styles.xml",X+'<styleSheet xmlns="'+M+'"><fonts count="'+xs.length+'">'+xs.map(k=>{const [b,z]=k.split(":");return '<font>'+(b==="1"?'<b/>':'')+'<sz val="'+Math.round(11*zF(+z)*2)/2+'"/><name val="Calibri"/></font>'}).join("")+'</fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xs.length+'">'+xs.map((k,i)=>'<xf numFmtId="0" fontId="'+i+'" fillId="0" borderId="0" xfId="0"'+(i?' applyFont="1"':'')+'/>').join("")+'</cellXfs></styleSheet>'],
     ["xl/worksheets/sheet1.xml",X+'<worksheet xmlns="'+M+'"><cols><col min="1" max="'+n+'" width="18" customWidth="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>']
   ]);
   const safe=(f.name||"form").replace(/[^\w\- ]+/g,"").trim()||"form";
@@ -1837,14 +1854,14 @@ function exportXlsx(f,ret){
 // ---- PDF export: each A4 page is drawn like the paper view, then packed into a PDF file ----
 function exportPdf(f){
   const n=fnorm(f),S=2,W=595.28,H=841.89,M=46,CW=W-2*M,PAD=6,LH=14,FS=10.5;
-  const FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",fnt=b=>(b?"700 ":"400 ")+FS+"px "+FONT;
+  const FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",fnt=(b,z)=>(b?"700 ":"400 ")+(FS*zF(z||0)).toFixed(2)+"px "+FONT;
   const cv=document.createElement("canvas");cv.width=Math.round(W*S);cv.height=Math.round(H*S);
   const ctx=cv.getContext("2d");ctx.setTransform(S,0,0,S,0,0);ctx.textBaseline="alphabetic";
   let last=-1;f.items.forEach((r,i)=>{if(r.c.some(v=>(v||"").trim()))last=i});
   const src=f.items.slice(0,Math.max(1,last+1));
-  const rows=src.map(r=>r.c.map(v=>(v||"").trim())),bolds=src.map(r=>r.c.map((v,j)=>!!(r.b&&r.b[j])));
+  const rows=src.map(r=>r.c.map(v=>(v||"").trim())),bolds=src.map(r=>r.c.map((v,j)=>!!(r.b&&r.b[j]))),sizes=src.map(r=>r.c.map((v,j)=>zOf(r,j)));
   // column widths follow the text in them, then fill the page width
-  const nat=[];for(let j=0;j<n;j++){let w=40;rows.forEach((r,i)=>{ctx.font=fnt(bolds[i][j]);r[j].split("\n").forEach(t=>{w=Math.max(w,Math.min(200,ctx.measureText(t).width+2*PAD))})});nat.push(w)}
+  const nat=[];for(let j=0;j<n;j++){let w=40;rows.forEach((r,i)=>{ctx.font=fnt(bolds[i][j],sizes[i][j]);r[j].split("\n").forEach(t=>{w=Math.max(w,Math.min(200,ctx.measureText(t).width+2*PAD))})});nat.push(w)}
   const sum=nat.reduce((a,b)=>a+b,0),cw=nat.map(w=>w*CW/sum);
   const wrapText=(t,w)=>{
     const out=[];t.split("\n").forEach(par=>{
@@ -1857,7 +1874,9 @@ function exportPdf(f){
     });
     return out;
   };
-  const lay=rows.map((r,i)=>{const cells=r.map((t,j)=>{ctx.font=fnt(bolds[i][j]);return t?wrapText(t,cw[j]-2*PAD):[]});return {cells,bold:bolds[i],h:Math.max(1,...cells.map(c=>c.length))*LH+2*PAD}});
+  // a row is as tall as its tallest cell; bigger text gets more room per line
+  const lay=rows.map((r,i)=>{const cells=r.map((t,j)=>{ctx.font=fnt(bolds[i][j],sizes[i][j]);return t?wrapText(t,cw[j]-2*PAD):[]});
+    return {cells,bold:bolds[i],z:sizes[i],h:Math.max(LH,...cells.map((c,j)=>c.length*LH*zF(sizes[i][j])))+2*PAD}});
   const pages=[];let y=0;
   const newPage=first=>{
     ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);y=M;
@@ -1867,7 +1886,7 @@ function exportPdf(f){
     }
   };
   const drawRow=L=>{
-    let x=M;L.cells.forEach((c,j)=>{ctx.font=fnt(L.bold[j]);ctx.fillStyle=L.bold[j]?"#111":"#1F2933";c.forEach((t,k)=>ctx.fillText(t,x+PAD,y+PAD+11+k*LH));x+=cw[j]});
+    let x=M;L.cells.forEach((c,j)=>{const k0=zF(L.z[j]);ctx.font=fnt(L.bold[j],L.z[j]);ctx.fillStyle=L.bold[j]?"#111":"#1F2933";c.forEach((t,k)=>ctx.fillText(t,x+PAD,y+PAD+11*k0+k*LH*k0));x+=cw[j]});
     // the line starts under the first cell with text and runs to the right edge
     const first=L.cells.findIndex(c=>c.length>0);
     if(first>=0){
