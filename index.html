@@ -129,6 +129,17 @@ dialog{max-height:78vh;overflow-y:auto}
 .qmenu .qx.qdanger{background:var(--danger);color:#fff;border-radius:8px;padding:6px 16px}
 .qmenu .qitem.qdelitem{color:var(--danger)}
 .qmenu .qitem:disabled{opacity:.4;cursor:default}
+.chlist li{display:block;padding:10px 14px}
+.chh{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;margin-bottom:3px}
+.chh span{color:var(--muted)}
+.chl{font-size:.88rem;overflow-wrap:anywhere}
+.qform{padding:4px 10px 0}
+.qfld{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;font-size:.85rem;color:var(--muted)}
+.qfld input{width:9ch;font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;text-align:right}
+.qfld input[type=text]{width:16ch;text-align:left}
+.qseg{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 2px}
+.qmenu .qseg button{flex:1;border:0;background:none;padding:5px 4px;font:inherit;font-size:.8rem;font-weight:600;color:var(--muted);cursor:pointer}
+.qmenu .qseg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .qmenu.qwide{width:min(30ch,calc(100vw - 24px))}
 .qhead{padding:6px 12px 4px;font-size:.78rem;color:var(--muted);font-weight:600}
 .qhead.qsep{border-top:1px solid var(--line);margin-top:2px;padding-top:8px}
@@ -330,21 +341,23 @@ function undoTrack(){
     const ae=document.activeElement,cell=ae&&ae.matches&&ae.matches(".dt input,textarea")?ae:null;
     if(!(cell&&cell===undo.cell&&Date.now()-undo.at<1500&&undo.stack.length)){undo.stack.push({d:undo.base,nav:undo.nav});if(undo.stack.length>UNDO_MAX)undo.stack.shift()}
     undo.redo=[]; // a new change ends what could be redone
+    logChange("local",undo.base,now);
     undo.cell=cell;undo.at=Date.now();undo.base=now;undoBtn();imgGc();
   }
   undo.nav=snapNav();
 }
 // Kumoa steps back, Tee uudelleen steps forward again until something new is changed
-function undoNow(){const u=undo.stack.pop();if(!u)return;undo.redo.push({d:undo.base,nav:snapNav()});restoreSnap(u)}
-function redoNow(){const u=undo.redo.pop();if(!u)return;undo.stack.push({d:undo.base,nav:snapNav()});restoreSnap(u)}
-function restoreSnap(u){
-  const d=JSON.parse(u.d);
+function undoNow(){const u=undo.stack.pop();if(!u)return;undo.redo.push({d:undo.base,nav:snapNav()});restoreSnap(u,"Kumottu")}
+function redoNow(){const u=undo.redo.pop();if(!u)return;undo.stack.push({d:undo.base,nav:snapNav()});restoreSnap(u,"Tehty uudelleen")}
+function restoreSnap(u,what){
+  const before=undo.base,d=JSON.parse(u.d);
   for(const k in state)if(NAV.indexOf(k)<0&&!(k in d))delete state[k];
   Object.assign(state,d,u.nav||{});
   ["lists","llists","ilists","tlists"].forEach(k=>{if(!state[k].length)state[k].push({id:uid(),name:{lists:"Ostokset",llists:"Mukaan",ilists:"Ideat",tlists:"Tehtävät"}[k],items:[]})});
   closeMenu();
   if(ui.view==="meal"&&!meal()||ui.view==="place"&&!place()||ui.view==="recipe"&&!recipe())ui.view="list";
   undo.base=snapData();undo.nav=snapNav();undo.at=0;
+  logChange("local",before,undo.base,what);
   stored();undoBtn();render();
 }
 function undoBtn(){
@@ -353,6 +366,65 @@ function undoBtn(){
   b.setAttribute("aria-label",n?"Kumoa viimeisin muutos ("+n+" kumottavissa)":"Ei kumottavaa");b.title=b.getAttribute("aria-label");
   rb.disabled=!r;$("redon").textContent=r?String(r):"";
   rb.setAttribute("aria-label",r?"Tee uudelleen ("+r+")":"Ei uudelleen tehtävää");rb.title=rb.getAttribute("aria-label");
+}
+// ---- Recent changes (Settings): what changed, when, and whether here or on another device. Kept on this device only.
+const CKEY="fl-changes-v1",CMAX=80;
+function getChanges(){try{const a=JSON.parse(localStorage.getItem(CKEY));if(Array.isArray(a))return a}catch(e){}return[]}
+function logChange(src,a,b,what){
+  if(!a||!b||a===b)return;let lines=[];
+  try{lines=describeChanges(JSON.parse(a),JSON.parse(b))}catch(e){}
+  if(!lines.length)return;if(what)lines=lines.map(l=>what+": "+l);
+  const arr=getChanges(),last=arr[arr.length-1],now=Date.now();
+  // changes here within half a minute make one entry
+  if(last&&last.src===src&&src==="local"&&!what&&!last.what&&now-last.at<30000){lines.forEach(l=>{if(last.lines.indexOf(l)<0)last.lines.push(l)});last.lines=last.lines.slice(-12);last.at=now}
+  else arr.push({at:now,src:src,what:what||"",lines:lines.slice(0,12)});
+  try{localStorage.setItem(CKEY,JSON.stringify(arr.slice(-CMAX)))}catch(e){}
+}
+const SECNAME={lists:"Ruoka",tlists:"Todo",llists:"Logistiikka",ilists:"Ideat",dlists:"Data",plists:"Suunnittelu"};
+function describeChanges(A,B){
+  const out=[],q=t=>"\u201C"+String(t||"").slice(0,40)+"\u201D",byId=a=>{const m={};(a||[]).forEach(x=>{if(x&&x.id)m[x.id]=x});return m};
+  for(const k in SECNAME){
+    const a=byId(A[k]),b=byId(B[k]),sec=SECNAME[k];
+    for(const id in b){
+      const L=b[id],O=a[id];
+      if(!O){out.push(sec+": uusi "+(k==="dlists"?"lomake":k==="plists"?"suunnitelma":"lista")+" "+q(L.name));continue}
+      if(O.name!==L.name)out.push(sec+": "+q(O.name)+" \u2192 "+q(L.name));
+      if(k==="dlists"||k==="plists"){if(JSON.stringify(O.items)!==JSON.stringify(L.items)||JSON.stringify(O.x)!==JSON.stringify(L.x))out.push(sec+": muokattu "+q(L.name));continue}
+      const oi=byId(O.items),ni=byId(L.items),add=[],del=[],tick=[],untick=[],ed=[];
+      for(const i in ni){const n=ni[i],o=oi[i];if(!o)add.push(n.text);else{if(o.text!==n.text)ed.push(n.text);if(!o.done&&n.done)tick.push(n.text);if(o.done&&!n.done)untick.push(n.text)}}
+      for(const i in oi)if(!ni[i])del.push(oi[i].text);
+      const li=(w,a)=>{if(a.length)out.push(sec+" / "+L.name+": "+w+" "+a.slice(0,4).map(q).join(", ")+(a.length>4?" ja "+(a.length-4)+" muuta":""))};
+      li("lisätty",add);li("poistettu",del);li("rastitettu",tick);li("rasti pois",untick);li("muokattu",ed);
+      if(!add.length&&!del.length&&!tick.length&&!untick.length&&!ed.length&&JSON.stringify(O.items)!==JSON.stringify(L.items))out.push(sec+" / "+L.name+": järjestys tai määrät muuttuivat");
+    }
+    for(const id in a)if(!b[id])out.push(sec+": poistettu "+(k==="dlists"?"lomake":k==="plists"?"suunnitelma":"lista")+" "+q(a[id].name));
+  }
+  const named=(k,w)=>{const a=byId(A[k]),b=byId(B[k]);
+    for(const id in b){if(!a[id])out.push(w+": lisätty "+q(b[id].name||b[id].text));else if(JSON.stringify(a[id])!==JSON.stringify(b[id]))out.push(w+": muokattu "+q(b[id].name||b[id].text))}
+    for(const id in a)if(!b[id])out.push(w+": poistettu "+q(a[id].name||a[id].text))};
+  named("meals","Ateriat");named("recipes","Reseptit");named("rsecs","Reseptiosiot");
+  const sa=A.stock||[],sb=B.stock||[],sadd=sb.filter(x=>sa.indexOf(x)<0),sdel=sa.filter(x=>sb.indexOf(x)<0);
+  if(sadd.length)out.push("Ainesosat: lisätty "+sadd.slice(0,4).map(q).join(", "));if(sdel.length)out.push("Ainesosat: poistettu "+sdel.slice(0,4).map(q).join(", "));
+  [["tquick","Todo-pikavalinnat"],["tqcats","Pikavalintojen välilehdet"],["lquick","Tallennetut listanimet"],["moves","Siirrot"],["places","Paikat"],["stockLinks","Ainesosien linkit"]].forEach(([k,w])=>{
+    if(JSON.stringify(A[k]||[])!==JSON.stringify(B[k]||[]))out.push(w+" muuttuivat")});
+  return out;
+}
+function renderChanges(main){
+  main.appendChild(el("div",{"class":"grp"},"Viimeisimmät muutokset"));
+  const a=getChanges().slice().reverse();
+  if(!a.length){main.appendChild(el("div",{"class":"note"},"Ei vielä muutoksia. Tähän tulevat sekä tällä laitteella tehdyt että muilta laitteilta tulleet muutokset."));return}
+  main.appendChild(el("div",{"class":"note"},"Tällä laitteella tehdyt ja muilta laitteilta (pilvestä) tulleet muutokset, uusin ensin. Lista tallentuu vain tälle laitteelle."));
+  const n=ui.chMore?a.length:15,ul=el("ul",{"class":"chlist"});
+  a.slice(0,n).forEach(c=>{
+    const li=el("li"),d=new Date(c.at),h=el("div",{"class":"chh"});
+    h.append(el("b",{},c.src==="remote"?"Toinen laite":"Tämä laite"),el("span",{},d.toLocaleDateString("fi-FI",{day:"numeric",month:"numeric"})+" "+d.toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"})));
+    li.appendChild(h);c.lines.forEach(l=>li.appendChild(el("div",{"class":"chl"},l)));ul.appendChild(li);
+  });
+  main.appendChild(ul);
+  const r=el("div",{"class":"srow"});
+  if(a.length>n)r.appendChild(btn("Näytä kaikki ("+a.length+")","sm",()=>{ui.chMore=true;render()}));
+  r.appendChild(confirmBtn("Tyhjennä","sm","chclear","Tyhjennetäänkö muutoshistoria tältä laitteelta? Itse tiedot eivät muutu.",()=>{try{localStorage.removeItem(CKEY)}catch(e){}render()},"Tyhjennä"));
+  main.appendChild(r);
 }
 // pictures of deleted ideas stay stored while an undo could still bring the idea back
 const IGC="fl-imggc-v1";
@@ -411,13 +483,17 @@ function lum(h){const n=parseInt(h.slice(1),16),c=[n>>16&255,n>>8&255,n&255].map
 function applyTheme(){
   const r=document.documentElement;
   // A dark background switches the rest of the app to its dark look, so text stays readable.
+  // theme.mode: "light" or "dark" fixes the look; none follows the device's own light/dark setting
   if(theme.bg){r.setAttribute("data-theme",lum(theme.bg)<.18?"dark":"light");r.style.setProperty("--bg",theme.bg)}
-  else{r.removeAttribute("data-theme");r.style.removeProperty("--bg")}
+  else{if(theme.mode)r.setAttribute("data-theme",theme.mode);else r.removeAttribute("data-theme");r.style.removeProperty("--bg")}
   if(theme.accent){r.style.setProperty("--accent",theme.accent);r.style.setProperty("--accent-ink",lum(theme.accent)>.4?"#14211B":"#FFFFFF")}
   else{r.style.removeProperty("--accent");r.style.removeProperty("--accent-ink")}
-  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=theme.accent||"#0E7C66";
+  const dark=r.getAttribute("data-theme")==="dark"||!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches;
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=theme.accent||(dark?"#0F1713":"#0E7C66");
 }
 applyTheme();
+// follow the device when it switches between light and dark (e.g. at sunset)
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch(e){}
 function setTheme(k,v){if(v)theme[k]=v;else delete theme[k];try{localStorage.setItem(TKEY,JSON.stringify(theme))}catch(e){}applyTheme();render()}
 // A row of color dots; cur is the chosen color, def adds a "Default" choice.
 function swatches(cur,onPick,def){
@@ -430,7 +506,7 @@ const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r=
 
 function render(){
   if(ui.view==="recipe"&&!recipe())ui.view="recipes";
-  document.querySelectorAll(".qfloat").forEach(n=>n.remove());
+  document.querySelectorAll(".qfloat,.qtmp").forEach(n=>n.remove());
   const v=ui.view,cur=current(),main=$("main");
   const lv=v==="list";
   $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;$("setb").hidden=!lv;
@@ -662,7 +738,7 @@ function qDrag(e,row,rows,src){
   document.addEventListener("pointermove",move);document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
 }
 // a tap anywhere outside an open menu closes it
-document.addEventListener("pointerdown",e=>{if(ui.qopen&&!(e.target.closest&&e.target.closest(".qwrap,.qanchor,dialog[open]"))){
+document.addEventListener("pointerdown",e=>{if(ui.qopen&&e.target.isConnected&&!(e.target.closest&&e.target.closest(".qwrap,.qanchor,dialog[open]"))){
   const a=document.activeElement;if(a&&a.closest&&a.closest(".qmenu"))a.blur(); // saves a rename still being typed
   closeMenu();render()}});
 // Tap a row's text to edit it right there: Enter or tapping elsewhere keeps the change, Esc cancels
@@ -1159,6 +1235,8 @@ async function exportAll(){
       add("planner/"+fname(p.name)+".csv",csvText([["phase","start","end","days"]].concat(...p.items.map(r=>(r.d||[]).length?r.d.map(([a,b])=>[r.text,isoD(ddate(a)),isoD(ddate(b)),b-a+1]):[[r.text,"","",0]]))));
       add("planner/"+fname(p.name)+".ics",schedIcs(p));
       add("planner/"+fname(p.name)+".pdf",new Uint8Array(await schedPdf(p,true).arrayBuffer()));
+    }else if(p.x.kind==="drawing"){
+      add("planner/"+fname(p.name)+".svg",drawingSvg(p));add("planner/"+fname(p.name)+".dxf",drawingDxf(p));
     }else{
       for(const fl of pfloors(p)){
         const q=floorView(p,fl.id);
@@ -1238,9 +1316,13 @@ function renderPlan(main){
       const f={id:uid(),name:n};p.x.floors.push(f);ui.floor[p.id]=f.id;save();render();
     }));
   }
-  const sum=el("span",{},!p.x?"Uusi suunnitelma":p.x.kind==="schedule"?schedSummary(p):pfloors(p).length>1?"":"Pohjapiirros");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
+  const sum=el("span",{},!p.x?"Uusi suunnitelma":p.x.kind==="schedule"?schedSummary(p):p.x.kind==="drawing"?"Piirustus (mm)":pfloors(p).length>1?"":"Pohjapiirros");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
   const acts=el("div");
-  if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(floorView(p,curFloor(p))):schedPdf(p)));
+  if(p.x&&!edit&&p.x.kind==="drawing"){
+    // SVG prints at 1:1 (100 %); DXF opens in CAD programs, in millimetres
+    acts.appendChild(btn("SVG","",()=>download(dfile(p.name)+".svg",drawingSvg(p),"image/svg+xml")));
+    acts.appendChild(btn("DXF","",()=>download(dfile(p.name)+".dxf",drawingDxf(p),"application/dxf")));
+  }else if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(floorView(p,curFloor(p))):schedPdf(p)));
   if(edit){
   const fl2=p.x&&p.x.kind==="floor"&&pfloors(p).length>1,fid=fl2&&curFloor(p),f=fl2&&pfloors(p).find(x=>x.id===fid);
   acts.appendChild(dotsMenu("dots-"+p.id,[
@@ -1264,9 +1346,11 @@ function renderPlan(main){
     a.append(el("b",{},"Aikataulu"),el("span",{},"Projektin vaiheiden aikajana. Merkitse viikkoja tai päiviä napauttamalla, kuinka kauan kukin vaihe kestää."));
     const b=btn("","",()=>{ui.planEdit=p.id;p.x={kind:"floor"};p.items=[];save();render()});
     b.append(el("b",{},"Pohjapiirros"),el("span",{},"Yksinkertainen pohjapiirros: seinät, ovet, ikkunat ja huoneiden nimet."));
-    g.append(a,b);main.appendChild(g);return;
+    const c=btn("","",()=>{ui.planEdit=p.id;p.x={kind:"drawing"};p.items=[];save();render()});
+    c.append(el("b",{},"Piirustus"),el("span",{},"2D-piirustus millimetreinä, myös koneenosille: viivat, suorakulmiot, ympyrät, mitat ja tekstit. Pituudet näkyvät viivojen vieressä."));
+    g.append(a,b,c);main.appendChild(g);return;
   }
-  if(p.x.kind==="schedule")renderSchedule(main,p,edit);else renderFloor(main,p,edit);
+  if(p.x.kind==="schedule")renderSchedule(main,p,edit);else if(p.x.kind==="drawing")renderDrawing(main,p,edit);else renderFloor(main,p,edit);
 }
 
 // ---- schedule. Each phase remembers the DAYS it covers, as ranges of day numbers: {id,text,d:[[from,to],...]}.
@@ -1530,6 +1614,254 @@ function renderFloor(main,p,edit){
     const r=n=>Math.round(n*10)/10,L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);
     if(L>=2){keep();p.items.push(tag({id:uid(),t:tool,a:[r(d.a[0]),r(d.a[1])],b:[r(d.b[0]),r(d.b[1])]}));save()}
     render();
+  };
+  svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15)};
+  draw();
+}
+// ---- 2D drawing (Suunnittelu → Piirustus): general sketches and simple machine-part drawings, in millimetres.
+// items {id, t, a:[x,y], b:[x,y], s, o, text, h}
+//   t: "l" line, "r" rectangle (a and b opposite corners), "c" circle (a centre, b a point on it),
+//      "d" dimension (a to b, drawn o mm to the side), "x" text (at a, h mm high)
+//   s: line type "h" hidden (dashed) or "c" centre line (dash-dot); none = solid
+const DSTEPS=[0.5,1,2,5,10,20,50,100,200,500,1000,2000,5000];
+const dfile=n=>String(n||"piirustus").replace(/[\\\/:*?"<>|\x00-\x1F]+/g," ").trim().slice(0,60)||"piirustus";
+const dmm=v=>{const r=Math.round(v*10)/10;return String(r).replace(".",",")};
+function dLen(it){return Math.hypot(it.b[0]-it.a[0],it.b[1]-it.a[1])}
+function dBox(items){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const P=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
+  items.forEach(it=>{
+    if(it.t==="c"){const r=dLen(it);P(it.a[0]-r,it.a[1]-r);P(it.a[0]+r,it.a[1]+r)}
+    else if(it.t==="x"){P(it.a[0],it.a[1]-(it.h||5));P(it.a[0]+(it.text||"").length*(it.h||5)*0.6,it.a[1])}
+    else{P(it.a[0],it.a[1]);P(it.b[0],it.b[1]);if(it.t==="d"){const n=dNorm(it);P(it.a[0]+n[0]*it.o,it.a[1]+n[1]*it.o);P(it.b[0]+n[0]*it.o,it.b[1]+n[1]*it.o)}}
+  });
+  return x1<x0?null:[x0,y0,x1,y1];
+}
+function dNorm(it){const L=dLen(it)||1;return [(it.b[1]-it.a[1])/L,-(it.b[0]-it.a[0])/L]}
+// one shape as SVG; o = {fs: label size, sw: line width, ink, muted, accent, labels: [] (texts drawn last)}
+function dShape(it,o){
+  const g=sv("g",{}),[ax,ay]=it.a,[bx,by]=it.b||it.a,sw=o.sw;
+  const dash=it.s==="h"?{"stroke-dasharray":(sw*8)+" "+(sw*4)}:it.s==="c"?{"stroke-dasharray":(sw*18)+" "+(sw*4)+" "+(sw*3)+" "+(sw*4)}:{};
+  const stroke=Object.assign({stroke:o.ink,"stroke-width":it.s?sw*0.7:sw,fill:"none","stroke-linecap":"round"},dash);
+  // a label along the segment p→q, on the side n, at distance gap
+  const label=(p,q,txt,gap)=>{
+    let ang=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;if(ang>90)ang-=180;else if(ang<=-90)ang+=180;
+    const rad=ang*Math.PI/180,nx=Math.sin(rad),ny=-Math.cos(rad),mx=(p[0]+q[0])/2+nx*gap,my=(p[1]+q[1])/2+ny*gap;
+    const t=sv("text",{x:mx,y:my+o.fs*0.35,"font-size":o.fs,"text-anchor":"middle",fill:o.muted,transform:"rotate("+ang+" "+mx+" "+my+")"});
+    t.textContent=txt;o.labels.push(t);
+  };
+  if(it.t==="l"){
+    g.appendChild(sv("line",Object.assign({x1:ax,y1:ay,x2:bx,y2:by},stroke)));
+    if(dLen(it)>o.fs*1.5&&!it.s)label(it.a,it.b,dmm(dLen(it)),o.fs*0.8);
+  }else if(it.t==="r"){
+    const x=Math.min(ax,bx),y=Math.min(ay,by),w=Math.abs(bx-ax),h=Math.abs(by-ay);
+    g.appendChild(sv("rect",Object.assign({x:x,y:y,width:w,height:h},stroke)));
+    if(!it.s){if(w>o.fs)label([x,y],[x+w,y],dmm(w),o.fs*0.8);if(h>o.fs)label([x,y+h],[x,y],dmm(h),o.fs*0.8)}
+  }else if(it.t==="c"){
+    const r=dLen(it);g.appendChild(sv("circle",Object.assign({cx:ax,cy:ay,r:r},stroke)));
+    // a small cross at the centre
+    const k=Math.min(r*0.25,o.fs*0.6);g.appendChild(sv("path",{d:"M"+(ax-k)+" "+ay+"H"+(ax+k)+"M"+ax+" "+(ay-k)+"V"+(ay+k),stroke:o.muted,"stroke-width":sw*0.5}));
+    if(!it.s){const t=sv("text",{x:ax+r*0.72+o.fs*0.2,y:ay-r*0.72-o.fs*0.2,"font-size":o.fs,fill:o.muted});t.textContent="\u00D8"+dmm(2*r);o.labels.push(t)}
+  }else if(it.t==="d"){
+    const n=dNorm(it),off=it.o||0,p=[ax+n[0]*off,ay+n[1]*off],q=[bx+n[0]*off,by+n[1]*off],ext=Math.sign(off||1)*o.fs*0.4;
+    const thin={stroke:o.accent,"stroke-width":sw*0.5,fill:"none"};
+    g.appendChild(sv("line",Object.assign({x1:ax+n[0]*o.fs*0.3*Math.sign(off||1),y1:ay+n[1]*o.fs*0.3*Math.sign(off||1),x2:p[0]+n[0]*ext,y2:p[1]+n[1]*ext},thin)));
+    g.appendChild(sv("line",Object.assign({x1:bx+n[0]*o.fs*0.3*Math.sign(off||1),y1:by+n[1]*o.fs*0.3*Math.sign(off||1),x2:q[0]+n[0]*ext,y2:q[1]+n[1]*ext},thin)));
+    g.appendChild(sv("line",Object.assign({x1:p[0],y1:p[1],x2:q[0],y2:q[1]},thin)));
+    // arrow heads at both ends
+    const L=dLen(it)||1,ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L,A=o.fs*0.7,W=o.fs*0.22;
+    [[p,1],[q,-1]].forEach(([e,s])=>g.appendChild(sv("path",{d:"M"+e[0]+" "+e[1]+"L"+(e[0]+s*ux*A+uy*W)+" "+(e[1]+s*uy*A-ux*W)+"L"+(e[0]+s*ux*A-uy*W)+" "+(e[1]+s*uy*A+ux*W)+"Z",fill:o.accent})));
+    const t0=o.labels.length;label(p,q,dmm(L),o.fs*0.55);const t=o.labels[t0];if(t)t.setAttribute("fill",o.accent);
+  }else if(it.t==="x"){
+    const t=sv("text",{x:ax,y:ay,"font-size":it.h||5,fill:o.ink});t.textContent=it.text||"";g.appendChild(t);
+  }
+  return g;
+}
+// a standalone SVG in millimetres: printed at 100 % it comes out at 1:1
+function drawingSvg(p){
+  const b=dBox(p.items)||[0,0,100,100],M=10,x=b[0]-M,y=b[1]-M,w=b[2]-b[0]+2*M,h=b[3]-b[1]+2*M;
+  const svg=sv("svg",{xmlns:SVGNS,width:w+"mm",height:h+"mm",viewBox:x+" "+y+" "+w+" "+h,"font-family":"Arial, sans-serif"});
+  svg.appendChild(sv("rect",{x:x,y:y,width:w,height:h,fill:"#fff"}));
+  const o={fs:3.5,sw:0.35,ink:"#000",muted:"#333",accent:"#000",labels:[]};
+  p.items.forEach(it=>svg.appendChild(dShape(it,o)));o.labels.forEach(t=>svg.appendChild(t));
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(svg);
+}
+// AutoCAD R12 DXF in millimetres, layers VISIBLE, HIDDEN, CENTER, DIM and TEXT (y flipped: DXF's y runs up)
+function drawingDxf(p){
+  const o=["0","SECTION","2","ENTITIES"],m=v=>String(Math.round(v*1000)/1000),lay=it=>it.t==="d"?"DIM":it.t==="x"?"TEXT":it.s==="h"?"HIDDEN":it.s==="c"?"CENTER":"VISIBLE";
+  const line=(L,a,b)=>o.push("0","LINE","8",L,"10",m(a[0]),"20",m(-a[1]),"30","0","11",m(b[0]),"21",m(-b[1]),"31","0");
+  const text=(L,a,h,t)=>o.push("0","TEXT","8",L,"10",m(a[0]),"20",m(-a[1]),"30","0","40",m(h),"1",String(t).replace(/[\r\n]+/g," "));
+  p.items.forEach(it=>{
+    const L=lay(it),[ax,ay]=it.a,[bx,by]=it.b||it.a;
+    if(it.t==="l")line(L,it.a,it.b);
+    else if(it.t==="r"){const c=[[ax,ay],[bx,ay],[bx,by],[ax,by]];c.forEach((q,i)=>line(L,q,c[(i+1)%4]))}
+    else if(it.t==="c")o.push("0","CIRCLE","8",L,"10",m(ax),"20",m(-ay),"30","0","40",m(dLen(it)));
+    else if(it.t==="d"){const n=dNorm(it),off=it.o||0,p1=[ax+n[0]*off,ay+n[1]*off],q1=[bx+n[0]*off,by+n[1]*off];line(L,it.a,p1);line(L,it.b,q1);line(L,p1,q1);text(L,[(p1[0]+q1[0])/2,(p1[1]+q1[1])/2-1.5],3.5,dmm(dLen(it)))}
+    else if(it.t==="x")text(L,it.a,it.h||5,it.text||"");
+  });
+  o.push("0","ENDSEC","0","EOF");return o.join("\r\n")+"\r\n";
+}
+// a small menu at a point on the screen (used by the drawing for text and for a chosen shape)
+function popAt(x,y,build){
+  document.querySelectorAll(".qtmp").forEach(n=>n.remove());
+  const a=el("span",{"class":"qtmp"});a.style.cssText="position:fixed;left:"+x+"px;top:"+y+"px;width:1px;height:1px;pointer-events:none";
+  document.body.appendChild(a);openFloat(a,build);
+}
+function renderDrawing(main,p,edit){
+  const tool=edit?(ui.dtool||"l"):"m";
+  if(!ui.dview||ui.dview.id!==p.id){const b=dBox(p.items);ui.dview=b?{id:p.id,x:b[0]-20,y:b[1]-20,w:Math.max(60,b[2]-b[0]+40)}:{id:p.id,x:-20,y:-20,w:240}}
+  const v=ui.dview,H=1.15,style=ui.dstyle||"";
+  const tb=el("div",{"class":"ftools"});
+  if(edit){
+    [["l","Viiva"],["r","Suorakulmio"],["c","Ympyrä"],["d","Mitta"],["x","Teksti"],["v","Valitse"],["e","Pyyhi"],["m","Siirrä"]].forEach(([k,t])=>{
+      const b=btn(t,"",()=>{ui.dtool=k;closeMenu();render()});b.setAttribute("aria-pressed",String(tool===k));tb.appendChild(b);
+    });
+    // line type for new lines, rectangles and circles
+    const names={"":"Jatkuva","h":"Katkoviiva","c":"Keskiviiva"};
+    tb.appendChild(menuBtn("Viiva: "+names[style]+" \u25BE","","dstyle",m=>{
+      Object.keys(names).forEach(k=>{const it=btn((k===style?"\u2713 ":"")+names[k],"qitem",()=>{ui.dstyle=k;closeMenu();render()});m.appendChild(it)});
+    }));
+  }
+  const step=()=>DSTEPS.find(s=>s>=v.w/24)||5000;
+  const zoom=f=>{const cx=v.x+v.w/2,cy=v.y+v.w*H/2;v.w=Math.max(4,Math.min(20000,v.w*f));v.x=cx-v.w/2;v.y=cy-v.w*H/2;draw()};
+  const zo=btn("\u2212","z",()=>zoom(1/0.75)),zi=btn("+","z",()=>zoom(0.75));zo.setAttribute("aria-label","Loitonna");zi.setAttribute("aria-label","Lähennä");
+  const fitb=btn("Sovita","",()=>{const b=dBox(p.items);if(!b)return;const w=Math.max(20,(b[2]-b[0])*1.25,(b[3]-b[1])*1.25/H);v.w=w;v.x=(b[0]+b[2])/2-w/2;v.y=(b[1]+b[3])/2-w*H/2;draw()});
+  tb.append(zo,zi,fitb);main.appendChild(tb);
+  const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Piirustus: "+p.name});main.appendChild(svg);
+  const note=el("div",{"class":"note"});main.appendChild(note);
+  const tips={l:"Piirrä viiva raahaamalla. Päät tarttuvat ruudukkoon ja muiden muotojen kulmiin, suunta 45°:n välein.",r:"Raahaa kulmasta vastakkaiseen kulmaan.",c:"Raahaa keskipisteestä reunaan.",
+    d:"Raahaa mitattavan välin päästä päähän. Mittaviiva tulee sivuun, ja luku näyttää pituuden.",x:"Napauta kohtaa, johon teksti tulee.",
+    v:"Napauta muotoa muuttaaksesi sen mittoja tarkasti, raahaa siirtääksesi.",e:"Poista muoto napauttamalla sitä.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirustusta Muokkaa-painikkeella."};
+  function draw(){
+    svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
+    const st=step(),g=sv("g",{stroke:"currentColor","stroke-width":v.w/700,opacity:".13"});
+    for(let gx=Math.ceil(v.x/st)*st;gx<v.x+v.w;gx+=st)g.appendChild(sv("line",{x1:gx,y1:v.y,x2:gx,y2:v.y+v.w*H}));
+    for(let gy=Math.ceil(v.y/st)*st;gy<v.y+v.w*H;gy+=st)g.appendChild(sv("line",{x1:v.x,y1:gy,x2:v.x+v.w,y2:gy}));
+    svg.appendChild(g);
+    const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--muted)",accent:"var(--accent)",labels:[]};
+    p.items.forEach(it=>{const s=dShape(it,o);if(ui.dsel===it.id)s.setAttribute("opacity",".55");svg.appendChild(s)});o.labels.forEach(t=>svg.appendChild(t));
+    note.textContent=tips[tool]+" Yksi ruutu on "+dmm(st)+" mm.";
+  }
+  const toPt=e=>{const m=svg.getScreenCTM();if(!m)return [0,0];const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return [q.x,q.y]};
+  const tol=()=>v.w/28;
+  const pts=()=>{const a=[];p.items.forEach(it=>{if(it.t==="x")return;a.push(it.a);if(it.t==="r")a.push(it.b,[it.a[0],it.b[1]],[it.b[0],it.a[1]]);else if(it.t!=="c")a.push(it.b)});return a};
+  const r3=n=>Math.round(n*1000)/1000;
+  function snapPt(q){
+    let best=null,bd=tol();pts().forEach(e=>{const d=Math.hypot(e[0]-q[0],e[1]-q[1]);if(d<bd){bd=d;best=e}});
+    if(best)return [best[0],best[1]];const st=step();return [r3(Math.round(q[0]/st)*st),r3(Math.round(q[1]/st)*st)];
+  }
+  // the end of a line: a nearby corner wins; else the direction snaps to 45° steps and the length to the grid
+  function snapEnd(a,q){
+    let best=null,bd=tol();pts().forEach(e=>{const d=Math.hypot(e[0]-q[0],e[1]-q[1]);if(d<bd&&(e[0]!==a[0]||e[1]!==a[1])){bd=d;best=e}});
+    if(best)return [best[0],best[1]];
+    const dx=q[0]-a[0],dy=q[1]-a[1],st=step();let L=Math.round(Math.hypot(dx,dy)/st)*st,ang=Math.atan2(dy,dx);
+    const k=Math.round(ang/(Math.PI/4))*Math.PI/4;if(Math.abs(ang-k)<0.12)ang=k;else return snapPt(q);
+    return [r3(a[0]+Math.cos(ang)*L),r3(a[1]+Math.sin(ang)*L)];
+  }
+  // which shape is under the finger
+  function hitAt(q){
+    let hit=null,hd=tol();
+    p.items.forEach(it=>{
+      let d;
+      if(it.t==="c")d=Math.abs(Math.hypot(q[0]-it.a[0],q[1]-it.a[1])-dLen(it));
+      else if(it.t==="r"){const [ax,ay]=it.a,[bx,by]=it.b,c=[[ax,ay],[bx,ay],[bx,by],[ax,by]];d=Math.min(...c.map((e,i)=>fdist(q,e,c[(i+1)%4])[0]))}
+      else if(it.t==="x"){const h=it.h||5,w=(it.text||"").length*h*0.6;d=q[0]>=it.a[0]-h*0.3&&q[0]<=it.a[0]+w&&q[1]>=it.a[1]-h&&q[1]<=it.a[1]+h*0.3?0:1e9}
+      else if(it.t==="d"){const n=dNorm(it),o=it.o||0;d=fdist(q,[it.a[0]+n[0]*o,it.a[1]+n[1]*o],[it.b[0]+n[0]*o,it.b[1]+n[1]*o])[0]}
+      else d=fdist(q,it.a,it.b)[0];
+      if(d<hd){hd=d;hit=it}
+    });
+    return hit;
+  }
+  // exact sizes for a chosen shape
+  function editShape(it,m){
+    m.classList.add("qwide");
+    const nm={l:"Viiva",r:"Suorakulmio",c:"Ympyrä",d:"Mitta",x:"Teksti"}[it.t];m.appendChild(el("div",{"class":"qhead"},nm));
+    const f=el("form",{"class":"qform"}),fld=(lab,val,k)=>{const l=el("label",{"class":"qfld"}),i=el("input",{type:it.t==="x"&&k==="text"?"text":"number",step:"any",inputmode:it.t==="x"&&k==="text"?"text":"decimal","data-k":k});i.value=val;l.append(el("span",{},lab),i);f.appendChild(l);return i};
+    const L=dLen(it),ang=-Math.atan2(it.b?it.b[1]-it.a[1]:0,it.b?it.b[0]-it.a[0]:1)*180/Math.PI;
+    if(it.t==="l"){fld("Pituus (mm)",dmm(L).replace(",","."),"len");fld("Kulma (°)",String(Math.round(ang*10)/10),"ang")}
+    else if(it.t==="r"){fld("Leveys (mm)",String(r3(Math.abs(it.b[0]-it.a[0]))),"w");fld("Korkeus (mm)",String(r3(Math.abs(it.b[1]-it.a[1]))),"h")}
+    else if(it.t==="c")fld("Halkaisija (mm)",String(r3(2*L)),"dia");
+    else if(it.t==="d")fld("Etäisyys viivasta (mm)",String(r3(it.o||0)),"o");
+    else if(it.t==="x"){fld("Teksti",it.text||"","text");fld("Korkeus (mm)",String(it.h||5),"h")}
+    if(it.t==="l"||it.t==="r"||it.t==="c"){
+      const sg=el("div",{"class":"qseg"});[["","Jatkuva"],["h","Katko"],["c","Keski"]].forEach(([k,t])=>{const b=btn(t,"",()=>{if(k)it.s=k;else delete it.s;save();render()});b.setAttribute("aria-pressed",String((it.s||"")===k));sg.appendChild(b)});f.appendChild(sg);
+    }
+    const r=el("div",{"class":"qyes"}),ok=btn("OK","qx qplus",null);ok.type="submit";
+    r.append(btn("Poista","qx qdel",()=>{p.items=p.items.filter(x=>x!==it);ui.dsel=null;closeMenu();save();render()}),ok);f.appendChild(r);
+    f.onsubmit=e=>{
+      e.preventDefault();const g=k=>{const i=f.querySelector('[data-k="'+k+'"]');return i?i.value:null},n=k=>parseFloat(String(g(k)).replace(",","."));
+      if(it.t==="l"){const Ln=n("len"),An=n("ang")*Math.PI/180;if(Ln>0&&isFinite(An))it.b=[r3(it.a[0]+Math.cos(An)*Ln),r3(it.a[1]-Math.sin(An)*Ln)]}
+      else if(it.t==="r"){const w=n("w"),h=n("h");if(w>0&&h>0){const x=Math.min(it.a[0],it.b[0]),y=Math.min(it.a[1],it.b[1]);it.a=[x,y];it.b=[r3(x+w),r3(y+h)]}}
+      else if(it.t==="c"){const d=n("dia");if(d>0)it.b=[r3(it.a[0]+d/2),it.a[1]]}
+      else if(it.t==="d"){const o=n("o");if(isFinite(o))it.o=o}
+      else if(it.t==="x"){const t=String(g("text")||"").trim(),h=n("h");if(t)it.text=t;if(h>0)it.h=h}
+      ui.dsel=null;closeMenu();save();render();
+    };
+    m.appendChild(f);
+  }
+  function textForm(q,m){m.classList.add("qwide");nameForm(m,{ph:"Teksti",ok:"Lisää",focus:true,top:true,go:t=>{closeMenu();p.items.push({id:uid(),t:"x",a:[q[0],q[1]],text:t,h:r3(Math.max(1,step()*0.5))});save();render()}})}
+  // a popup open before a redraw is opened again at the same spot
+  if(ui.qopen==="dsel"&&ui.dpt){const it=p.items.find(x=>x.id===ui.dsel);if(it)queueMicrotask(()=>popAt(ui.dpt[0],ui.dpt[1],m=>editShape(it,m)));else closeMenu()}
+  if(ui.qopen==="dtext"&&ui.dpt)queueMicrotask(()=>popAt(ui.dpt[0],ui.dpt[1],m=>textForm(ui.dpt[2],m)));
+  if(ui.qopen!=="dsel")ui.dsel=null;
+  let drag=null;const touches=new Map();
+  const fit=()=>{const r=svg.getBoundingClientRect(),s=Math.min(r.width/v.w,r.height/(v.w*H));return {r,s,ox:(r.width-v.w*s)/2,oy:(r.height-v.w*H*s)/2}};
+  const toPlan=(cx,cy)=>{const f=fit();return [v.x+(cx-f.r.left-f.ox)/f.s,v.y+(cy-f.r.top-f.oy)/f.s]};
+  const pair=()=>{const [a,b]=[...touches.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2}};
+  svg.onpointerdown=e=>{
+    if(e.button>0)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(x){}
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size===2){if(drag&&drag.tmp)drag.tmp.remove();const P=pair();drag={pinch:1,d0:P.d,w0:v.w,p0:toPlan(P.mx,P.my)};return}
+    if(touches.size>2||(drag&&drag.pinch))return;
+    const q=toPt(e);
+    if(tool==="m"){drag={m:1,cx:e.clientX,cy:e.clientY,x:v.x,y:v.y,k:v.w/svg.getBoundingClientRect().width};return}
+    if(tool==="e"){const h=hitAt(q);if(h){p.items=p.items.filter(i=>i!==h);save();render()}return}
+    if(tool==="x"){ui.qopen="dtext";ui.dpt=[e.clientX,e.clientY,snapPt(q)];render();return}
+    if(tool==="v"){const h=hitAt(q);drag={sel:h,q0:q,c0:[e.clientX,e.clientY],moved:false,orig:h&&JSON.stringify([h.a,h.b])};return}
+    const a=snapPt(q);drag={a:a,b:a,tmp:sv("g",{})};svg.appendChild(drag.tmp);
+  };
+  svg.onpointermove=e=>{
+    if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(!drag)return;
+    if(drag.pinch){
+      if(touches.size<2)return;const P=pair();v.w=Math.max(4,Math.min(20000,drag.w0*drag.d0/P.d));
+      const f=fit();v.x=drag.p0[0]-(P.mx-f.r.left-f.ox)/f.s;v.y=drag.p0[1]-(P.my-f.r.top-f.oy)/f.s;svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);return;
+    }
+    if(drag.m){v.x=drag.x-(e.clientX-drag.cx)*drag.k;v.y=drag.y-(e.clientY-drag.cy)*drag.k;svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);return}
+    const q=toPt(e);
+    if("sel" in drag){ // move the chosen shape, by whole grid steps
+      const it=drag.sel;if(!it)return;
+      if(!drag.moved&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<6)return;
+      drag.moved=true;const st=step(),dx=Math.round((q[0]-drag.q0[0])/st)*st,dy=Math.round((q[1]-drag.q0[1])/st)*st,[oa,ob]=JSON.parse(drag.orig);
+      it.a=[r3(oa[0]+dx),r3(oa[1]+dy)];if(ob)it.b=[r3(ob[0]+dx),r3(ob[1]+dy)];draw();return;
+    }
+    const a=drag.a,b=tool==="l"||tool==="d"?snapEnd(a,q):snapPt(q);drag.b=b;
+    const it={t:tool,a:a,b:b,s:tool==="d"?undefined:style||undefined,o:tool==="d"?v.w/16:undefined};
+    drag.tmp.textContent="";const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--ink)",accent:"var(--accent)",labels:[]};
+    drag.tmp.appendChild(dShape(it,o));o.labels.forEach(t=>drag.tmp.appendChild(t));drag.tmp.setAttribute("opacity",".75");
+  };
+  svg.onpointerup=svg.onpointercancel=e=>{
+    touches.delete(e.pointerId);
+    if(drag&&drag.pinch){if(!touches.size){drag=null;draw()}return}
+    if(!drag)return;const d=drag;drag=null;
+    if(d.m)return;
+    if("sel" in d){
+      if(!d.sel)return;
+      if(d.moved){save();render();return}
+      if(e.type==="pointercancel")return;
+      ui.dsel=d.sel.id;ui.qopen="dsel";ui.dpt=[e.clientX,e.clientY];render();return;
+    }
+    if(d.tmp)d.tmp.remove();
+    const L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);
+    if(L<step()*0.5&&!(tool==="r"&&d.b[0]!==d.a[0]&&d.b[1]!==d.a[1])){draw();return}
+    if(tool==="r"&&(d.b[0]===d.a[0]||d.b[1]===d.a[1])){draw();return}
+    const it={id:uid(),t:tool,a:d.a,b:d.b};
+    if(tool!=="d"&&style)it.s=style;
+    if(tool==="d"){
+      // the dimension goes on the side away from the rest of the drawing
+      it.o=r3(Math.round(v.w/16/step())*step()||step());const bx=dBox(p.items);
+      if(bx){const nn=dNorm(it),mx=(it.a[0]+it.b[0])/2-(bx[0]+bx[2])/2,my=(it.a[1]+it.b[1])/2-(bx[1]+bx[3])/2;if(nn[0]*mx+nn[1]*my<0)it.o=-it.o}
+    }
+    p.items.push(it);save();render();
   };
   svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15)};
   draw();
@@ -1990,11 +2322,17 @@ function buildPdf(jpegs,pw,ph,W,H){
 function renderSettings(main){
   main.appendChild(el("div",{"class":"grp"},"Värit"));
   main.appendChild(el("div",{"class":"note"},"Tallennetaan vain tälle laitteelle."));
+  main.appendChild(el("div",{"class":"slab"},"Teema"));
+  const tg=el("div",{"class":"useg"});tg.style.display="inline-flex";tg.style.marginBottom="10px";
+  [["","Automaattinen"],["light","Vaalea"],["dark","Tumma"]].forEach(([k,t])=>{const b=btn(t,"",()=>setTheme("mode",k||null));b.setAttribute("aria-pressed",String((theme.mode||"")===k));tg.appendChild(b)});
+  main.appendChild(tg);
+  main.appendChild(el("div",{"class":"note"},theme.bg?"Oma taustaväri määrää, onko sovellus vaalea vai tumma. Valitse taustaksi Oletus, niin teema-asetus on käytössä.":"Automaattinen seuraa laitteen vaaleaa tai tummaa tilaa."));
   main.appendChild(el("div",{"class":"slab"},"Tausta"));
   main.appendChild(swatches(theme.bg,c=>setTheme("bg",c),true));
   main.appendChild(el("div",{"class":"slab"},"Painikkeet ja korostukset"));
   main.appendChild(swatches(theme.accent,c=>setTheme("accent",c),true));
   renderSync(main);
+  renderChanges(main);
 }
 // Items that a download from another device removed are kept here (on this device only) for 30 days,
 // so they can be put back from Settings if the removal was a mistake.
@@ -2680,7 +3018,7 @@ function afterRemote(){
   if(ui.view==="place"&&!place())ui.view="list";
   persist();
   // other devices' changes: undo can't step over them, so the history starts again
-  const now=snapData();if(now!==undo.base){undo.stack=[];undo.redo=[];undo.base=now;undoBtn();imgGc()}
+  const now=snapData();if(now!==undo.base){logChange("remote",undo.base,now);undo.stack=[];undo.redo=[];undo.base=now;undoBtn();imgGc()}
   // Don't pull the keyboard away while someone is typing in a spreadsheet cell; redraw when they leave it.
   const ae=document.activeElement;
   if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
