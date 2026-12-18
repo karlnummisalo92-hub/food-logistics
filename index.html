@@ -116,6 +116,11 @@ dialog{max-height:78vh;overflow-y:auto}
 .qmenu .qx:disabled{opacity:.3;cursor:default}
 .qmenu .qx.qdel{color:var(--danger)}
 .qmenu .qx.qplus{color:var(--accent)}
+.qtabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px 6px 6px;border-bottom:1px solid var(--line)}
+.qtabs::-webkit-scrollbar{display:none}
+.qmenu .qtab{flex:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.qmenu .qtab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.qmenu .qtab.qtadd{border-style:dashed;color:var(--muted);padding:3px 9px}
 .qmenu.qwide{width:min(30ch,calc(100vw - 24px))}
 .qhead{padding:6px 12px 4px;font-size:.78rem;color:var(--muted);font-weight:600}
 .qhead.qsep{border-top:1px solid var(--line);margin-top:2px;padding-top:8px}
@@ -296,6 +301,7 @@ function load(){
   if(!Array.isArray(s.plists))s.plists=[];
   if(!Array.isArray(s.tquick))s.tquick=[];
   if(!Array.isArray(s.lquick))s.lquick=[];
+  if(!Array.isArray(s.tqcats))s.tqcats=[];
   if(["todo","logistics","ideas","data","planner"].indexOf(s.mode)<0)s.mode="food";
   return s;
 }
@@ -451,14 +457,37 @@ function quickMenu(bar,cur){
   const b=btn("Pikavalinnat \u25BE","mv qbtn",()=>{ui.qopen=open?false:"task";ui.qedit=false;render()});
   b.setAttribute("aria-haspopup","menu");b.setAttribute("aria-expanded",String(open));w.appendChild(b);
   if(open){
-    const src={get:()=>state.tquick,set:a=>{state.tquick=a},add:t=>state.tquick.push({id:uid(),text:t}),none:"Ei vielä pikavalintoja",ph:"Uusi pikavalinta"};
-    const m=quickBox(el("div",{"class":"qmenu"}),src,q=>{
+    // tabs: Yleiset (tasks with no tab) and your own, e.g. Pyykit or Autonhuolto
+    if(ui.qcat&&!state.tqcats.some(c=>c.id===ui.qcat))ui.qcat="";
+    const cat=ui.qcat||"",mine=q=>(q.cat||"")===cat;
+    const src={get:()=>state.tquick.filter(mine),set:a=>{state.tquick=state.tquick.filter(q=>!mine(q)).concat(a)},
+      add:t=>state.tquick.push(cat?{id:uid(),text:t,cat:cat}:{id:uid(),text:t}),none:"Ei vielä pikavalintoja",ph:"Uusi pikavalinta"};
+    const m=el("div",{"class":"qmenu"+(state.tqcats.length||ui.qnewcat?" qwide":"")});
+    quickTabs(m,cat);
+    quickBox(m,src,q=>{
       cur.items.push({id:uid(),text:q.text,done:false,indent:0});save();render();
       const n=$("main").querySelector("ul li:last-child");if(n)n.scrollIntoView({block:"nearest"});
     });
     w.appendChild(m);fitMenu(m);
+    setTimeout(()=>{const f=m.querySelector("[data-focus]");if(f)f.focus()},0);
   }
   bar.appendChild(w);
+}
+function quickTabs(m,cat){
+  const row=el("div",{"class":"qtabs",role:"tablist"});
+  const tab=(id,name)=>{const t=btn(name,"qtab",()=>{ui.qcat=id;ui.qnewcat=false;render()});t.setAttribute("role","tab");t.setAttribute("aria-selected",String(cat===id));row.appendChild(t)};
+  tab("","Yleiset");state.tqcats.forEach(c=>tab(c.id,c.name));
+  const add=btn("+","qtab qtadd",()=>{ui.qnewcat=!ui.qnewcat;render()});add.setAttribute("aria-label","Uusi välilehti");add.title="Uusi välilehti";row.appendChild(add);
+  m.appendChild(row);
+  setTimeout(()=>{const s=row.querySelector('[aria-selected="true"]');if(s)s.scrollIntoView({block:"nearest",inline:"nearest"})},0);
+  if(ui.qnewcat)nameForm(m,{ph:"Uuden välilehden nimi",ok:"Luo",top:true,focus:true,go:n=>{const c={id:uid(),name:n};state.tqcats.push(c);ui.qcat=c.id;ui.qnewcat=false;save();render()}});
+  // while editing, the chosen tab can be renamed or removed (with its quick tasks)
+  if(ui.qedit&&cat){
+    const c=state.tqcats.find(x=>x.id===cat),r=el("div",{"class":"qrow qtop qadd"}),inp=el("input",{type:"text","class":"qtext","aria-label":"Välilehden nimi"});inp.value=c.name;
+    inp.onchange=()=>{const n=cap(inp.value.trim());if(n){c.name=n;save();render()}else inp.value=c.name};inp.onkeydown=e=>{if(e.key==="Enter")inp.blur()};
+    const del=btn("Poista välilehti","qx qdel",()=>{state.tqcats=state.tqcats.filter(x=>x.id!==cat);state.tquick=state.tquick.filter(q=>q.cat!==cat);ui.qcat="";save();render()});
+    r.append(inp,del);m.appendChild(r);
+  }
 }
 // ---- Menus that open beside their button (instead of a full screen or a dialog in the middle).
 // The menu sits on top of the page, so it works in rows that scroll sideways too; it follows its button when the page scrolls.
@@ -498,7 +527,7 @@ function nameForm(m,o){
   f.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(t)o.go(cap(t))};
   m.appendChild(f);return inp;
 }
-const closeMenu=()=>{ui.qopen=false;ui.qedit=false};
+const closeMenu=()=>{ui.qopen=false;ui.qedit=false;ui.qnewcat=false};
 // Nimeä: the current name in a field right under the button
 function renameBtn(label,cls,key,name,set){
   return menuBtn(label,cls,key,m=>{m.classList.add("qwide");nameForm(m,{value:name,ph:"Uusi nimi",ok:"OK",focus:true,top:true,go:n=>{closeMenu();set(n);save();render()}})});
@@ -587,7 +616,7 @@ function qDrag(e,row,rows,src){
 // a tap anywhere outside an open menu closes it
 document.addEventListener("pointerdown",e=>{if(ui.qopen&&!(e.target.closest&&e.target.closest(".qwrap,.qanchor,dialog[open]"))){
   const a=document.activeElement;if(a&&a.closest&&a.closest(".qmenu"))a.blur(); // saves a rename still being typed
-  ui.qopen=false;ui.qedit=false;render()}});
+  closeMenu();render()}});
 // Tap a row's text to edit it right there: Enter or tapping elsewhere keeps the change, Esc cancels
 function inlineEdit(span,text,commit){
   span.classList.add("iedit");
