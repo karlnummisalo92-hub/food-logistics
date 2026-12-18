@@ -1159,6 +1159,8 @@ function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100%
   let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'mm" height="'+h+'mm" viewBox="'+b.join(" ").replace(/(\S+) (\S+) (\S+) (\S+)/,(m,a,c,d,f)=>a+" "+c+" "+w+" "+h)+'" font-family="Helvetica,Arial,sans-serif">\n<title>'+e(p.name)+'</title>\n<g stroke="#E1E3E5" stroke-width="0.1">';
   for(let x=Math.ceil(b[0]/10)*10;x<=b[2];x+=10)s+=L([x,b[1]],[x,b[3]],"#E1E3E5",0.1);
   for(let y=Math.ceil(b[1]/10)*10;y<=b[3];y+=10)s+=L([b[0],y],[b[2],y],"#E1E3E5",0.1);
+  s+='</g>\n<g id="furniture" fill="#EEF5F3" stroke="#7A8584" stroke-width="0.3">';
+  p.items.filter(i=>i.t==="f").forEach(i=>{const b=furnBox(i),L=furnLabel(i);s+='<rect x="'+b[0]+'" y="'+b[1]+'" width="'+i.w+'" height="'+i.h+'"/>';if(i.text)s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+L.size*0.35)+'" font-size="'+L.size+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'});
   s+='</g>\n<g id="walls">';p.items.filter(i=>i.t==="w").forEach(i=>s+=L(i.a,i.b,"#1A1F1F",2,' stroke-linecap="square"'));
   s+='</g>\n<g id="doors-windows">';
   p.items.filter(i=>i.t==="d"||i.t==="n").forEach(i=>{
@@ -1170,9 +1172,11 @@ function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100%
   p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+1.3)+'">'+e(i.text)+'</text>');
   return s+'</g>\n</svg>\n';
 }
-function floorDxf(p){ // AutoCAD R12 text format, in metres, on layers WALLS, DOORS, WINDOWS, ROOMS
+function floorDxf(p){ // AutoCAD R12 text format, in metres, on layers WALLS, DOORS, WINDOWS, ROOMS, FURNITURE
   const o=["0","SECTION","2","ENTITIES"],m=v=>String(Math.round(v*10)/100); // dm -> m, to the cm (y flipped: DXF's y runs up)
   p.items.forEach(i=>{
+    if(i.t==="f"){const b=furnBox(i),c=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]];c.forEach((q,k)=>{const r=c[(k+1)%4];o.push("0","LINE","8","FURNITURE","10",m(q[0]),"20",m(-q[1]),"30","0","11",m(r[0]),"21",m(-r[1]),"31","0")});
+      if(i.text)o.push("0","TEXT","8","FURNITURE","10",m(i.a[0]),"20",m(-i.a[1]),"30","0","40",m(furnLabel(i).size),"1",i.text,"72","1","11",m(i.a[0]),"21",m(-i.a[1]),"31","0");return}
     if(i.t==="r"){if(i.text)o.push("0","TEXT","8","ROOMS","10",m(i.a[0]),"20",m(-i.a[1]),"30","0","40","0.36","1",i.text,"72","1","11",m(i.a[0]),"21",m(-i.a[1]),"31","0");return}
     o.push("0","LINE","8",{w:"WALLS",d:"DOORS",n:"WINDOWS"}[i.t],"10",m(i.a[0]),"20",m(-i.a[1]),"30","0","11",m(i.b[0]),"21",m(-i.b[1]),"31","0");
   });
@@ -1473,6 +1477,7 @@ function renderSchedule(main,p,edit){
 }
 
 // ---- floor plan: items {id, t:"w" wall | "d" door | "n" window, a:[x,y], b:[x,y]} in decimetres (10 = 1 m)
+//      "r" room name (text at a), "f" furniture: a rectangle centred on a, w wide and h deep (dm), named text
 const SVGNS="http://www.w3.org/2000/svg";
 const sv=(t,a)=>{const n=document.createElementNS(SVGNS,t);for(const k in a)n.setAttribute(k,a[k]);return n};
 const fdist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return [Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy),t]};
@@ -1482,6 +1487,34 @@ const onFloor=(p,it,fid)=>(it.f||pfloors(p)[0].id)===fid;
 function curFloor(p){const fl=pfloors(p),u=(ui.floor=ui.floor||{});if(!fl.some(f=>f.id===u[p.id]))u[p.id]=fl[0].id;return u[p.id]}
 // one floor as a plan of its own, for the PDF and exports
 function floorView(p,fid){const fl=pfloors(p),f=fl.find(x=>x.id===fid)||fl[0];return {id:p.id,x:p.x,name:fl.length>1?p.name+" - "+f.name:p.name,items:p.items.filter(it=>onFloor(p,it,f.id))}}
+// furniture: its rectangle, whether a point is on it, and its name sized to fit inside it
+const furnBox=it=>[it.a[0]-it.w/2,it.a[1]-it.h/2,it.a[0]+it.w/2,it.a[1]+it.h/2];
+const furnHit=(it,q,pad)=>{const b=furnBox(it),k=pad||0;return q[0]>=b[0]-k&&q[0]<=b[2]+k&&q[1]>=b[1]-k&&q[1]<=b[3]+k};
+function furnLabel(it){ // {size, turn}: turn = written upwards along a tall, narrow piece
+  const n=(it.text||"").length||1,turn=it.h>it.w*1.3,along=turn?it.h:it.w,across=turn?it.w:it.h;
+  return {size:Math.max(0.6,Math.min(3.2,along*0.92/(n*0.56),across*0.6)),turn};
+}
+const cmTxt=dm=>String(Math.round(dm*10));
+// whether room and furniture names are hidden (this device only)
+function fHide(v){if(v!=null){try{localStorage.setItem("fl-fhide-v1",v?"1":"")}catch(e){}}try{return !!localStorage.getItem("fl-fhide-v1")}catch(e){return false}}
+// the form for a piece of furniture: name and size in centimetres
+function furnForm(m,o){
+  m.classList.add("qwide");if(o.head)m.appendChild(el("div",{"class":"qhead"},o.head));
+  const f=el("form",{"class":"qform"}),fld=(lab,val,k,type)=>{const l=el("label",{"class":"qfld"}),i=el("input",{type:type||"number",step:"any",min:"1",inputmode:type?"text":"decimal","data-k":k});i.value=val;if(k==="text")i.setAttribute("data-focus","1");l.append(el("span",{},lab),i);f.appendChild(l);return i};
+  const it=o.it||{};
+  fld("Nimi",it.text||"","text","text");fld("Leveys (cm)",it.w?cmTxt(it.w):"","w");fld("Syvyys (cm)",it.h?cmTxt(it.h):"","h");
+  const r=el("div",{"class":"qyes"}),ok=btn(o.ok||"OK","qx qplus",null);ok.type="submit";
+  (o.extra||[]).forEach(b=>r.appendChild(b));r.appendChild(ok);f.appendChild(r);
+  f.onsubmit=e=>{
+    e.preventDefault();const g=k=>f.querySelector('[data-k="'+k+'"]').value,n=k=>parseFloat(String(g(k)).replace(",","."));
+    const t=String(g("text")).trim(),w=n("w"),h=n("h");
+    if(!t){f.querySelector('[data-k="text"]').focus();return}
+    if(!(w>0)){f.querySelector('[data-k="w"]').focus();return}
+    if(!(h>0)){f.querySelector('[data-k="h"]').focus();return}
+    o.go(cap(t),Math.round(w)/10,Math.round(h)/10);
+  };
+  m.appendChild(f);
+}
 function renderFloor(main,p,edit){
   const FL=curFloor(p),FI=()=>p.items.filter(it=>onFloor(p,it,FL)),tag=o=>(pfloors(p).length>1&&FL!==pfloors(p)[0].id?Object.assign(o,{f:FL}):o);
   const tool=edit?(ui.ftool||"w"):"m"; // viewing: one finger only moves the plan
@@ -1490,16 +1523,39 @@ function renderFloor(main,p,edit){
   const undo=(ui.fundo=ui.fundo||{})[p.id]=(ui.fundo[p.id]||[]);
   const keep=()=>{undo.push(JSON.stringify(p.items));if(undo.length>40)undo.shift()};
   const tb=el("div",{"class":"ftools"});
-  if(edit)[["w","Seinä"],["d","Ovi"],["n","Ikkuna"],["r","Huone"],["e","Pyyhi"],["m","Siirrä"]].forEach(([k,t])=>{
+  if(edit)[["w","Seinä"],["d","Ovi"],["n","Ikkuna"],["r","Huone"],["f","Huonekalu"],["e","Pyyhi"],["m","Siirrä"]].forEach(([k,t])=>{
     const b=btn(t,"",()=>{ui.ftool=k;render()});b.setAttribute("aria-pressed",String(tool===k));tb.appendChild(b);
   });
   const zoom=f=>{const cx=v.x+v.w/2,cy=v.y+v.w*H/2;v.w=Math.max(30,Math.min(800,v.w*f));v.x=cx-v.w/2;v.y=cy-v.w*H/2;draw()};
   const zo=btn("−","z",()=>zoom(1/0.75)),zi=btn("+","z",()=>zoom(0.75));zo.setAttribute("aria-label","Loitonna");zi.setAttribute("aria-label","Lähennä");
   const un=btn("Kumoa","",()=>{if(undo.length){p.items=JSON.parse(undo.pop());save();render()}});un.disabled=!undo.length;
-  tb.append(zo,zi);if(edit)tb.appendChild(un);main.appendChild(tb);
+  tb.append(zo,zi);if(edit)tb.appendChild(un);
+  // the furniture of this floor as a list: add, change and remove
+  const furn=()=>FI().filter(i=>i.t==="f"),FK="furn-"+p.id;
+  // a new piece goes in the middle of this floor's walls (or of the view), a little aside from the last one
+  const centre=()=>{const b=floorBox({items:FI().filter(i=>i.t==="w")}),k=(furn().length%6)*3;const c=b?[(b[0]+b[2])/2,(b[1]+b[3])/2]:[v.x+v.w/2,v.y+v.w*H/2];return [Math.round((c[0]+k)*10)/10,Math.round((c[1]+k)*10)/10]};
+  if(edit)tb.appendChild(menuBtn("Huonekalut ("+furn().length+") \u25BE","",FK,m=>{
+    const sub=ui.qsub&&ui.qsub.key===FK&&ui.qsub;
+    const back=()=>{ui.qsub=null;render()};
+    if(sub&&sub.add){furnForm(m,{head:"Uusi huonekalu",ok:"Lisää",extra:[btn("Takaisin","qx",back)],go:(t,w,h)=>{keep();p.items.push(tag({id:uid(),t:"f",a:centre(),w,h,text:t}));ui.qsub=null;save();render()}});return}
+    const cur=sub&&furn().find(x=>x.id===sub.id);
+    if(cur&&sub.del){confirmBox(m,"Poistetaanko \""+cur.text+"\"?","Poista",()=>{keep();p.items=p.items.filter(x=>x!==cur);save();render()});return}
+    if(cur){furnForm(m,{head:"Muokkaa",it:cur,extra:[btn("Takaisin","qx",back)],go:(t,w,h)=>{keep();cur.text=t;cur.w=w;cur.h=h;ui.qsub=null;save();render()}});return}
+    m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Huonekalut"+(pfloors(p).length>1?": "+pfloors(p).find(x=>x.id===FL).name:"")));
+    if(!furn().length)m.appendChild(el("div",{"class":"qmsg"},"Ei vielä huonekaluja tässä kerroksessa."));
+    furn().forEach(it=>{
+      const r=el("div",{"class":"qrow"}),b=btn(it.text+"  "+cmTxt(it.w)+"\u00D7"+cmTxt(it.h),"qitem",()=>{ui.qsub={key:FK,id:it.id};render()});
+      b.style.flex="1";b.title="Muokkaa";const x=btn("\u00D7","qx qdel",()=>{ui.qsub={key:FK,id:it.id,del:1};render()});x.setAttribute("aria-label","Poista "+it.text);
+      r.append(b,x);m.appendChild(r);
+    });
+    m.appendChild(btn("+ Lisää huonekalu","qitem",()=>{ui.qsub={key:FK,add:1};render()}));
+  },{onOpen:()=>{ui.qsub=null}}));
+  // room and furniture names on or off (also in the PDF)
+  const hb=btn(fHide()?"Näytä tekstit":"Piilota tekstit","",()=>{fHide(!fHide());render()});hb.setAttribute("aria-pressed",String(fHide()));tb.appendChild(hb);
+  main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Pohjapiirros: "+p.name});
   main.appendChild(svg);
-  main.appendChild(el("div",{"class":"note"},{w:"Piirrä seinä raahaamalla. Päät tarttuvat muihin seiniin ja suoriin linjoihin.",d:"Lisää ovi raahaamalla seinää pitkin.",n:"Lisää ikkuna raahaamalla seinää pitkin.",e:"Poista seinä, ovi tai ikkuna napauttamalla sitä.",r:"Napauta kohtaa, johon huoneen nimi tulee. Nimeä uudelleen napauttamalla nimeä, siirrä raahaamalla.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirrosta Muokkaa-painikkeella."}[tool]+" Yksi ruutu on 1 m."));
+  main.appendChild(el("div",{"class":"note"},{w:"Piirrä seinä raahaamalla. Päät tarttuvat muihin seiniin ja suoriin linjoihin.",d:"Lisää ovi raahaamalla seinää pitkin.",n:"Lisää ikkuna raahaamalla seinää pitkin.",e:"Poista seinä, ovi, ikkuna, huoneen nimi tai huonekalu napauttamalla sitä.",r:"Napauta kohtaa, johon huoneen nimi tulee. Nimeä uudelleen napauttamalla nimeä, siirrä raahaamalla.",f:"Siirrä huonekalua raahaamalla. Napauta huonekalua muuttaaksesi nimeä tai mittoja tai kääntääksesi sitä, tai tyhjää kohtaa lisätäksesi uuden.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirrosta Muokkaa-painikkeella."}[tool]+" Yksi ruutu on 1 m."));
   const walls=()=>FI().filter(i=>i.t==="w");
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
@@ -1509,12 +1565,20 @@ function renderFloor(main,p,edit){
     svg.appendChild(g);
     const fs=Math.max(2.2,v.w/38);
     const labels=[];draw.labels=labels;
-    ["w","n","d","r"].forEach(t=>FI().filter(i=>i.t===t).forEach(it=>svg.appendChild(shape(it,fs,labels))));
+    ["f","w","n","d","r"].forEach(t=>FI().filter(i=>i.t===t).forEach(it=>svg.appendChild(shape(it,fs,labels))));
     labels.forEach(t=>svg.appendChild(t));
   }
   function shape(it,fs,labels){
     const [ax,ay]=it.a,[bx,by]=it.b||it.a,g=sv("g",{}); // room names have only one point
-    if(it.t==="r"){const t=sv("text",{x:it.a[0],y:it.a[1]+1.3,"font-size":3.6,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)"});t.textContent=it.text||"";g.appendChild(t)}
+    if(it.t==="r"){if(!fHide()){const t=sv("text",{x:it.a[0],y:it.a[1]+1.3,"font-size":3.6,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)"});t.textContent=it.text||"";g.appendChild(t)}}
+    else if(it.t==="f"){
+      const b=furnBox(it),on=ui.fsel===it.id;
+      g.appendChild(sv("rect",{x:b[0],y:b[1],width:it.w,height:it.h,rx:Math.min(0.6,it.w/8,it.h/8),fill:"var(--accent)","fill-opacity":on?".22":".09",stroke:on?"var(--accent)":"var(--muted)","stroke-width":on?0.5:0.3}));
+      if(!fHide()&&it.text){
+        const L=furnLabel(it),t=sv("text",{x:it.a[0],y:it.a[1]+L.size*0.35,"font-size":L.size,"text-anchor":"middle",fill:"var(--ink)"});
+        if(L.turn)t.setAttribute("transform","rotate(-90 "+it.a[0]+" "+it.a[1]+")");t.textContent=it.text;g.appendChild(t);
+      }
+    }
     else if(it.t==="w"){
       g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"var(--ink)","stroke-width":2,"stroke-linecap":"square"}));
       const L=Math.hypot(bx-ax,by-ay);
@@ -1546,6 +1610,16 @@ function renderFloor(main,p,edit){
     walls().forEach(w=>[w.a,w.b].forEach(e=>{const d=Math.hypot(e[0]-q[0],e[1]-q[1]);if(d<bd){bd=d;best=e}}));
     return best?[best[0],best[1]]:[Math.round(q[0]),Math.round(q[1])];
   }
+  // a piece of furniture tapped with the Huonekalu tool: its form at the tapped spot; an empty spot: a new one there
+  function furnPop(it,m){
+    if(!it){furnForm(m,{head:"Uusi huonekalu",ok:"Lisää",go:(t,w,h)=>{keep();p.items.push(tag({id:uid(),t:"f",a:ui.fpt[2],w,h,text:t}));closeMenu();save();render()}});return}
+    furnForm(m,{head:"Huonekalu",it,extra:[
+      btn("Poista","qx qdel",()=>{keep();p.items=p.items.filter(x=>x!==it);ui.fsel=null;closeMenu();save();render()}),
+      btn("Käännä 90°","qx",()=>{keep();const w=it.w;it.w=it.h;it.h=w;save();render()})],
+      go:(t,w,h)=>{keep();it.text=t;it.w=w;it.h=h;ui.fsel=null;closeMenu();save();render()}});
+  }
+  if(ui.qopen==="fsel"&&ui.fpt){const it=ui.fsel&&FI().find(x=>x.id===ui.fsel);if(it||!ui.fsel)queueMicrotask(()=>popAt(ui.fpt[0],ui.fpt[1],m=>furnPop(it,m)));else closeMenu()}
+  if(ui.qopen!=="fsel")ui.fsel=null;
   let drag=null;
   // two fingers: pinch to zoom and drag to move, whatever tool is chosen
   const touches=new Map();
@@ -1563,6 +1637,7 @@ function renderFloor(main,p,edit){
     if(touches.size>2||(drag&&drag.pinch))return;
     const q=toPt(e);
     if(tool==="m"){drag={m:1,cx:e.clientX,cy:e.clientY,x:v.x,y:v.y,k:v.w/svg.getBoundingClientRect().width};return}
+    if(tool==="f"){const hit=furn().reverse().find(it=>furnHit(it,q,0.5));drag={fur:hit,q0:q,a0:hit&&hit.a.slice(),c0:[e.clientX,e.clientY],moved:false};return}
     if(tool==="r"){ // room names: tap an empty spot to add one, tap a name to rename it, drag a name to move it
       let hit=null,hd=tol()*1.6;
       FI().filter(i=>i.t==="r").forEach(it=>{const d=Math.hypot(it.a[0]-q[0],it.a[1]-q[1]);if(d<hd){hd=d;hit=it}});
@@ -1570,7 +1645,7 @@ function renderFloor(main,p,edit){
     }
     if(tool==="e"){
       let hit=null,hd=tol();
-      FI().forEach(it=>{const d=fdist(q,it.a,it.b||it.a)[0]-(it.t==="w"?0:it.t==="r"?1:0.5);if(d<hd){hd=d;hit=it}});
+      FI().forEach(it=>{const d=it.t==="f"?(furnHit(it,q)?hd*0.9:1e9):fdist(q,it.a,it.b||it.a)[0]-(it.t==="w"?0:it.t==="r"?1:0.5);if(d<hd){hd=d;hit=it}});
       if(hit){keep();p.items=p.items.filter(i=>i!==hit);save();render()}
       return;
     }
@@ -1592,6 +1667,12 @@ function renderFloor(main,p,edit){
       const P=pair();v.w=Math.max(30,Math.min(800,drag.w0*drag.d0/P.d));
       const f=fit();v.x=drag.p0[0]-(P.mx-f.r.left-f.ox)/f.s;v.y=drag.p0[1]-(P.my-f.r.top-f.oy)/f.s;
       svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);return;
+    }
+    if("fur" in drag){ // move freely, to the centimetre
+      const it=drag.fur;if(!it)return;
+      if(!drag.moved&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<6)return;
+      if(!drag.moved){keep();drag.moved=true}
+      const q=toPt(e);it.a=[Math.round((drag.a0[0]+q[0]-drag.q0[0])*10)/10,Math.round((drag.a0[1]+q[1]-drag.q0[1])*10)/10];draw();return;
     }
     if("room" in drag){
       const q=toPt(e),it=drag.room;
@@ -1615,6 +1696,11 @@ function renderFloor(main,p,edit){
     touches.delete(e.pointerId);
     if(drag&&drag.pinch){if(!touches.size){drag=null;draw()}return} // redraw so text sizes suit the new zoom
     if(!drag)return;const d=drag;drag=null;
+    if("fur" in d){
+      if(d.moved){save();render();return}
+      if(e.type==="pointercancel")return;
+      ui.fsel=d.fur?d.fur.id:null;ui.qopen="fsel";ui.fpt=[e.clientX,e.clientY,[Math.round(d.q0[0]*10)/10,Math.round(d.q0[1]*10)/10]];render();return;
+    }
     if("room" in d){
       if(d.moved){save();render();return}
       if(e.type==="pointercancel")return;
@@ -2247,7 +2333,7 @@ const PAPER={A4:[210,297],A3:[297,420]},SCALES=[50,100,200];
 function floorBox(p){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   p.items.forEach(i=>{
-    const pts=i.b?[i.a,i.b]:[i.a];if(i.t==="d")pts.push([i.a[0]-(i.b[1]-i.a[1]),i.a[1]+(i.b[0]-i.a[0])]); // a door's swing too
+    const pts=i.t==="f"?[furnBox(i).slice(0,2),furnBox(i).slice(2)]:i.b?[i.a,i.b]:[i.a];if(i.t==="d")pts.push([i.a[0]-(i.b[1]-i.a[1]),i.a[1]+(i.b[0]-i.a[0])]); // a door's swing too
     pts.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});
   });
   return x1<x0?null:[x0-5,y0-5,x1+5,y1+5]; // half a metre of room around it
@@ -2306,6 +2392,10 @@ function floorPdf(p,paper,D,ret){
   for(let gx=Math.ceil(b[0]/10)*10;gx<=b[2];gx+=10)line([gx,b[1]],[gx,b[3]],0.3,"0.86 0.87 0.88");
   for(let gy=Math.ceil(b[1]/10)*10;gy<=b[3];gy+=10)line([b[0],gy],[b[2],gy],0.3,"0.86 0.87 0.88");
   const wallW=2*k*MM; // walls are 20 cm thick, to scale
+  p.items.filter(i=>i.t==="f").forEach(i=>{
+    const b=furnBox(i);s.push("0.93 0.96 0.95 rg 0.48 0.52 0.52 RG 0.5 w "+n(X(b[0]))+" "+n(Y(b[3]))+" "+n(i.w*k*MM)+" "+n(i.h*k*MM)+" re B");
+    if(i.text&&!fHide()){const L=furnLabel(i),sz=Math.min(8,L.size*k*MM);s.push("0.07 0.07 0.07 rg");if(L.turn)txt(i.text,X(i.a[0])+sz*0.35,Y(i.a[1]),sz,Math.PI/2,true);else txt(i.text,X(i.a[0]),Y(i.a[1])-sz*0.35,sz,0,true)}
+  });
   p.items.filter(i=>i.t==="w").forEach(i=>line(i.a,i.b,wallW,"0.1 0.12 0.12",2));
   p.items.filter(i=>i.t==="d"||i.t==="n").forEach(i=>{
     line(i.a,i.b,wallW*1.3,"1 1 1");
@@ -2330,7 +2420,7 @@ function floorPdf(p,paper,D,ret){
   });
   // room names
   s.push("0.07 0.07 0.07 rg");
-  p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>txt(i.text,X(i.a[0]),Y(i.a[1])-3,9,0,true));
+  if(!fHide())p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>txt(i.text,X(i.a[0]),Y(i.a[1])-3,9,0,true));
   // a 0–5 m scale bar, to check the print with a ruler
   const sb=Math.min(5,Math.floor((W-2*M)/k/10/2)||1),y0=(M-4)*MM,x0=M*MM;
   s.push("0.1 0.1 0.1 RG 0.6 w "+n(x0)+" "+n(y0)+" m "+n(x0+sb*10*k*MM)+" "+n(y0)+" l S");
