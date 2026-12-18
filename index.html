@@ -120,6 +120,9 @@ dialog{max-height:78vh;overflow-y:auto}
 .qtabs::-webkit-scrollbar{display:none}
 .qmenu .qtab{flex:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap}
 .qmenu .qtab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.qmenu .qtab.qdrop{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.qmvto{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:2px 8px 8px 30px;font-size:.78rem;color:var(--muted)}
+.qmenu .qx.on{color:var(--accent)}
 .qmenu .qtab.qtadd{border-style:dashed;color:var(--muted);padding:3px 9px}
 .qmenu.qwide{width:min(30ch,calc(100vw - 24px))}
 .qhead{padding:6px 12px 4px;font-size:.78rem;color:var(--muted);font-weight:600}
@@ -461,7 +464,10 @@ function quickMenu(bar,cur){
     if(ui.qcat&&!state.tqcats.some(c=>c.id===ui.qcat))ui.qcat="";
     const cat=ui.qcat||"",mine=q=>(q.cat||"")===cat;
     const src={get:()=>state.tquick.filter(mine),set:a=>{state.tquick=state.tquick.filter(q=>!mine(q)).concat(a)},
-      add:t=>state.tquick.push(cat?{id:uid(),text:t,cat:cat}:{id:uid(),text:t}),none:"Ei vielä pikavalintoja",ph:"Uusi pikavalinta"};
+      add:t=>state.tquick.push(cat?{id:uid(),text:t,cat:cat}:{id:uid(),text:t}),none:"Ei vielä pikavalintoja",ph:"Uusi pikavalinta",
+      // other tabs a task can be moved to; it goes to the end of that tab
+      tabs:state.tqcats.length?[{id:"",name:"Yleiset"}].concat(state.tqcats).filter(c=>c.id!==cat):null,
+      moveTo:(q,id)=>{state.tquick=state.tquick.filter(o=>o.id!==q.id);if(id)q.cat=id;else delete q.cat;state.tquick.push(q);ui.qmove=null;save();render()}};
     const m=el("div",{"class":"qmenu"+(state.tqcats.length||ui.qnewcat?" qwide":"")});
     quickTabs(m,cat);
     quickBox(m,src,q=>{
@@ -475,7 +481,7 @@ function quickMenu(bar,cur){
 }
 function quickTabs(m,cat){
   const row=el("div",{"class":"qtabs",role:"tablist"});
-  const tab=(id,name)=>{const t=btn(name,"qtab",()=>{ui.qcat=id;ui.qnewcat=false;render()});t.setAttribute("role","tab");t.setAttribute("aria-selected",String(cat===id));row.appendChild(t)};
+  const tab=(id,name)=>{const t=btn(name,"qtab",()=>{ui.qcat=id;ui.qnewcat=false;ui.qmove=null;render()});t.setAttribute("role","tab");t.setAttribute("data-cat",id);t.setAttribute("aria-selected",String(cat===id));row.appendChild(t)};
   tab("","Yleiset");state.tqcats.forEach(c=>tab(c.id,c.name));
   const add=btn("+","qtab qtadd",()=>{ui.qnewcat=!ui.qnewcat;render()});add.setAttribute("aria-label","Uusi välilehti");add.title="Uusi välilehti";row.appendChild(add);
   m.appendChild(row);
@@ -577,7 +583,18 @@ function quickEditor(m,src){
     const up=btn("\u2191","qx",()=>mv(-1));up.disabled=i===0;up.setAttribute("aria-label","Siirrä ylös: "+q.text);
     const dn=btn("\u2193","qx",()=>mv(1));dn.disabled=i===arr.length-1;dn.setAttribute("aria-label","Siirrä alas: "+q.text);
     const x=btn("\u00D7","qx qdel",()=>{src.set(src.get().filter(o=>o.id!==q.id));save();render()});x.setAttribute("aria-label","Poista "+q.text);
-    r.append(h,t,up,dn,x);rows.appendChild(r);
+    r.append(h,t,up,dn);
+    // ⇄ shows the other tabs under the row; tap one to move the task there (or drag the ⠿ grip onto a tab)
+    if(src.tabs){
+      const open=ui.qmove===q.id,mb=btn("\u21C4","qx",()=>{ui.qmove=open?null:q.id;render()});
+      mb.setAttribute("aria-label","Siirrä toiselle välilehdelle: "+q.text);mb.setAttribute("aria-expanded",String(open));mb.title="Siirrä toiselle välilehdelle";
+      if(open)mb.classList.add("on");r.appendChild(mb);
+    }
+    r.appendChild(x);rows.appendChild(r);
+    if(src.tabs&&ui.qmove===q.id){
+      const strip=el("div",{"class":"qmvto"});strip.appendChild(el("span",{},"Siirrä:"));
+      src.tabs.forEach(c=>strip.appendChild(btn(c.name,"qtab",()=>src.moveTo(q,c.id))));rows.appendChild(strip);
+    }
   });
   if(!arr.length)rows.appendChild(el("div",{"class":"qnone"},src.none));
   m.appendChild(rows);
@@ -594,7 +611,7 @@ function qDrag(e,row,rows,src){
   if(e.button>0)return;e.preventDefault();
   const h=e.currentTarget,grab=e.clientY-row.getBoundingClientRect().top;
   row.classList.add("qdragging");document.body.classList.add("is-dragging");
-  try{h.setPointerCapture(e.pointerId)}catch(err){}
+  row.style.pointerEvents="none"; // so what lies under the finger (a tab) can be found
   const mid=n=>{const r=n.getBoundingClientRect();return r.top+r.height/2};
   function move(ev){
     const y=ev.clientY,rr=rows.getBoundingClientRect();
@@ -604,14 +621,19 @@ function qDrag(e,row,rows,src){
     while(p&&y<mid(p)){rows.insertBefore(row,p);p=row.previousElementSibling}
     while(n&&y>mid(n)){rows.insertBefore(n,row);n=row.nextElementSibling}
     row.style.transform="translateY("+(y-grab-row.getBoundingClientRect().top)+"px)";
+    // over a tab: it lights up, and letting go there moves the task to it
+    if(src.moveTo){const t=tabAt(ev);document.querySelectorAll(".qtab.qdrop").forEach(n=>{if(n!==t)n.classList.remove("qdrop")});if(t)t.classList.add("qdrop")}
   }
-  function end(){
-    h.removeEventListener("pointermove",move);h.removeEventListener("pointerup",end);h.removeEventListener("pointercancel",end);
-    document.body.classList.remove("is-dragging");
+  const tabAt=ev=>{const n=document.elementFromPoint(ev.clientX,ev.clientY),t=n&&n.closest&&n.closest(".qtabs .qtab[data-cat]");return t&&t.getAttribute("aria-selected")!=="true"?t:null};
+  function end(ev){
+    document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",end);document.removeEventListener("pointercancel",end);
+    document.body.classList.remove("is-dragging");row.style.pointerEvents="";
+    const t=src.moveTo&&ev.type==="pointerup"&&tabAt(ev);
+    if(t){const q=src.get().find(o=>o.id===row.getAttribute("data-id"));if(q){src.moveTo(q,t.getAttribute("data-cat"));return}}
     const by={};src.get().forEach(o=>by[o.id]=o);
-    src.set([].map.call(rows.children,n=>by[n.getAttribute("data-id")]).filter(Boolean));save();render();
+    src.set([].filter.call(rows.children,n=>n.classList.contains("qrow")).map(n=>by[n.getAttribute("data-id")]).filter(Boolean));save();render();
   }
-  h.addEventListener("pointermove",move);h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);
+  document.addEventListener("pointermove",move);document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
 }
 // a tap anywhere outside an open menu closes it
 document.addEventListener("pointerdown",e=>{if(ui.qopen&&!(e.target.closest&&e.target.closest(".qwrap,.qanchor,dialog[open]"))){
