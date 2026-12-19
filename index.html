@@ -91,6 +91,7 @@ body[data-v="settings"] main .note,body[data-v="settings"] main p.note{max-width
 .qmenu .qitem.qdanger{color:var(--danger)}
 .gcon::before{content:"\25CF ";color:var(--accent)}
 .gcwarn::before{content:"\25CF ";color:var(--danger)}
+.note.warn{color:var(--danger);font-weight:600}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.9rem;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
 .done-search{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:0 0 6px}
 .dday{font-weight:700;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:14px 2px 4px}
@@ -601,6 +602,9 @@ function applyTheme(){
   else{if(theme.mode)r.setAttribute("data-theme",theme.mode);else r.removeAttribute("data-theme");r.style.removeProperty("--bg")}
   if(theme.accent){r.style.setProperty("--accent",theme.accent);r.style.setProperty("--accent-ink",lum(theme.accent)>.4?"#14211B":"#FFFFFF")}
   else{r.style.removeProperty("--accent");r.style.removeProperty("--accent-ink")}
+  // text color: the main text, and a lighter shade of it for secondary text
+  if(theme.ink){r.style.setProperty("--ink",theme.ink);r.style.setProperty("--muted","color-mix(in srgb,"+theme.ink+" 68%,var(--surface))")}
+  else{r.style.removeProperty("--ink");r.style.removeProperty("--muted")}
   const dark=r.getAttribute("data-theme")==="dark"||!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches;
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=theme.accent||(dark?"#0F1713":"#0E7C66");
 }
@@ -3383,6 +3387,16 @@ function renderSettings(main){
   main.appendChild(swatches(theme.bg,c=>setTheme("bg",c),true));
   main.appendChild(el("div",{"class":"slab"},"Painikkeet ja korostukset"));
   main.appendChild(swatches(theme.accent,c=>setTheme("accent",c),true));
+  main.appendChild(el("div",{"class":"slab"},"Teksti"));
+  main.appendChild(swatches(theme.ink,c=>setTheme("ink",c),true));
+  if(theme.ink){
+    // warn when the text is hard to read on the page or on the cards
+    const cs=getComputedStyle(document.documentElement),hex=v=>{v=(v||"").trim();return /^#[0-9a-f]{6}$/i.test(v)?v:null};
+    const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+    const bg=hex(cs.getPropertyValue("--bg")),sf=hex(cs.getPropertyValue("--surface"));
+    const worst=Math.min(bg?cr(theme.ink,bg):21,sf?cr(theme.ink,sf):21);
+    main.appendChild(el("div",{"class":"note"+(worst<4.5?" warn":"")},worst<4.5?"Tämä tekstiväri erottuu taustasta heikosti. Valitse tummempi tai vaaleampi väri, tai Oletus.":"Oletus vaihtuu itsestään vaalean ja tumman teeman mukaan; oma väri pysyy samana molemmissa."));
+  }
   renderSync(main);
   renderChanges(main);
 }
