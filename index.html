@@ -97,14 +97,18 @@ body[data-v="settings"] main .note,body[data-v="settings"] main p.note{max-width
 .scaltop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 6px}
 .scalsel{font-weight:700;font-size:.95rem}
 .scalt{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600;cursor:pointer}
-.scalwd,.scalg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.scalwd,.scalm{display:grid;grid-template-columns:24px repeat(7,1fr);text-align:center}
 .scalwd{font-size:.72rem;color:var(--muted);font-weight:600;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .scalsc{height:250px;overflow-y:auto;overscroll-behavior:contain;position:relative;-webkit-overflow-scrolling:touch}
-.scalmh{position:sticky;top:0;z-index:1;background:var(--surface);font-weight:700;font-size:.85rem;padding:8px 2px 4px}
-.scalg{row-gap:2px;padding-bottom:6px}
-.scald{border:0;background:none;color:var(--ink);font:inherit;font-size:.9rem;height:34px;border-radius:999px;cursor:pointer;padding:0}
+.scalml{grid-column:1;display:flex;justify-content:center;border-top:1px solid var(--line)}
+.scalml span{position:sticky;top:0;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:.74rem;color:var(--muted);white-space:nowrap;padding:6px 0;align-self:flex-start}
+.scald{border:0;background:none;color:var(--ink);font:inherit;font-size:.9rem;height:34px;margin:1px 0;border-radius:999px;cursor:pointer;padding:0}
+.scald.m1{color:color-mix(in srgb,var(--ink) 62%,var(--surface))}
+.scald.d1{font-weight:800;color:var(--ink)}
 .scald.now{color:var(--accent);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--accent)}
 .scald.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.sdlab{display:inline-flex;align-items:center;gap:6px}
+.sdate{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 12px;font-weight:600;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.9rem;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
 .done-search{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:0 0 6px}
 .dday{font-weight:700;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:14px 2px 4px}
@@ -733,7 +737,10 @@ function placeFloat(w){
   const r=a.getBoundingClientRect(),m=w.firstChild,vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
   m.style.left="0";w.style.left=Math.max(8,r.left)+"px";
   const h=m.offsetHeight,up=r.bottom+4+h>vh-8&&r.top-4-h>8;
-  w.style.top=(up?r.top-4-h:r.bottom+4)+"px";
+  let top=up?r.top-4-h:r.bottom+4;
+  // too tall for either side: slide it up so its bottom stays on screen (scrolls inside if taller than the screen)
+  if(!up&&top+h>vh-8){if(h>vh-16){m.style.maxHeight=(vh-16)+"px";m.style.overflowY="auto";top=8}else top=Math.max(8,vh-8-h)}
+  w.style.top=top+"px";
   const mr=m.getBoundingClientRect(),over=mr.right-(document.documentElement.clientWidth-8);
   if(over>0)m.style.left=-Math.min(over,mr.left-8)+"px";
 }
@@ -986,18 +993,25 @@ function dlForm(m,it,list){
 // A calendar that scrolls: months one after another, a week per row (Monday first); more months load at either end.
 // box.value is the chosen day, "YYYY-MM-DD".
 const MONTHS=["Tammikuu","Helmikuu","Maaliskuu","Huhtikuu","Toukokuu","Kesäkuu","Heinäkuu","Elokuu","Syyskuu","Lokakuu","Marraskuu","Joulukuu"];
-function scrollCal(box){
+function scrollCal(box,onPick){
   const w=el("div",{"class":"scal"}),head=el("div",{"class":"scalsel"}),wd=el("div",{"class":"scalwd"}),sc=el("div",{"class":"scalsc"});
-  ["ma","ti","ke","to","pe","la","su"].forEach(d=>wd.appendChild(el("span",{},d)));
+  wd.appendChild(el("span"));["ma","ti","ke","to","pe","la","su"].forEach(d=>wd.appendChild(el("span",{},d)));
   const todayS=isoD(new Date());
   const showSel=()=>{const d=parseD(box.value);head.textContent=d.toLocaleDateString("fi-FI",{weekday:"short",day:"numeric",month:"numeric",year:"numeric"});
     sc.querySelectorAll(".on").forEach(n=>n.classList.remove("on"));const n=sc.querySelector('[data-d="'+box.value+'"]');if(n)n.classList.add("on")};
+  // the weeks of a month: those whose Thursday is in it, so every week belongs to exactly one month and none repeats
+  const wkStart=(y,mo)=>{const d=new Date(y,mo,1),mon=new Date(y,mo,1-((d.getDay()+6)%7));const th=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+3);return th.getMonth()===mo?mon:new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+7)};
   const month=(y,mo)=>{
-    const sec=el("div",{"class":"scalm","data-m":y+"-"+mo});sec.appendChild(el("div",{"class":"scalmh"},MONTHS[mo]+" "+y));
-    const g=el("div",{"class":"scalg"}),first=new Date(y,mo,1),n=new Date(y,mo+1,0).getDate();
-    for(let k=0;k<(first.getDay()+6)%7;k++)g.appendChild(el("span"));
-    for(let d=1;d<=n;d++){const ds=isoD(new Date(y,mo,d)),b=btn(String(d),"scald"+(ds===todayS?" now":"")+(ds===box.value?" on":""),()=>{box.value=ds;showSel()});b.dataset.d=ds;b.setAttribute("aria-label",new Date(y,mo,d).toLocaleDateString("fi-FI",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));g.appendChild(b)}
-    sec.appendChild(g);return sec;
+    const a=wkStart(y,mo),b=wkStart(mo===11?y+1:y,(mo+1)%12),rows=Math.round((b-a)/6048e5);
+    const g=el("div",{"class":"scalm","data-m":y+"-"+mo});g.style.gridTemplateRows="repeat("+rows+",36px)";
+    const lab=el("div",{"class":"scalml"});lab.appendChild(el("span",{},MONTHS[mo]+" "+y));lab.style.gridRow="1 / span "+rows;g.appendChild(lab);
+    for(let i=0;i<rows*7;i++){
+      const dt=new Date(a.getFullYear(),a.getMonth(),a.getDate()+i),ds=isoD(dt);
+      const b2=btn(String(dt.getDate()),"scald m"+(dt.getMonth()%2)+(ds===todayS?" now":"")+(ds===box.value?" on":"")+(dt.getDate()===1?" d1":""),()=>{box.value=ds;showSel();if(onPick)onPick(ds)});
+      b2.dataset.d=ds;b2.style.gridColumn=String(i%7+2);
+      b2.setAttribute("aria-label",dt.toLocaleDateString("fi-FI",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));g.appendChild(b2);
+    }
+    return g;
   };
   const sel=parseD(box.value);let lo=new Date(sel.getFullYear(),sel.getMonth()-3,1),hi=new Date(sel.getFullYear(),sel.getMonth()+12,1);
   for(let d=new Date(lo);d<hi;d.setMonth(d.getMonth()+1))sc.appendChild(month(d.getFullYear(),d.getMonth()));
@@ -1005,8 +1019,9 @@ function scrollCal(box){
     if(sc.scrollTop+sc.clientHeight>sc.scrollHeight-200){for(let k=0;k<6;k++){sc.appendChild(month(hi.getFullYear(),hi.getMonth()));hi.setMonth(hi.getMonth()+1)}}
     if(sc.scrollTop<150){const h=sc.scrollHeight;for(let k=0;k<6;k++){lo.setMonth(lo.getMonth()-1);sc.insertBefore(month(lo.getFullYear(),lo.getMonth()),sc.firstChild)}sc.scrollTop+=sc.scrollHeight-h}
   };
-  const jump=ds=>{const d=parseD(ds),t=sc.querySelector('[data-m="'+d.getFullYear()+"-"+d.getMonth()+'"]');if(t)sc.scrollTop=t.offsetTop-sc.offsetTop};
-  const today=btn("Tänään","scalt",()=>{box.value=todayS;showSel();jump(todayS)});
+  // scroll so the chosen day's week is near the top
+  const jump=ds=>{const t=sc.querySelector('[data-d="'+ds+'"]');if(t)sc.scrollTop=t.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-40};
+  const today=btn("Tänään","scalt",()=>{box.value=todayS;showSel();jump(todayS);if(onPick)onPick(todayS)});
   const top=el("div",{"class":"scaltop"});top.append(head,today);
   w.append(top,wd,sc);showSel();
   setTimeout(()=>jump(box.value),0);
@@ -2050,9 +2065,11 @@ function renderSchedule(main,p,edit){
   let n=UCOLS[u]+(x.more||0);
   if(span){while(colRange(x,n-1)[1]<span[1]+1&&n<400)n++}
   const ctl=el("div",{"class":"pctl"});
-  const sd=el("input",{type:"date","aria-label":"Alkupäivä"});sd.value=x.start;
-  sd.onchange=()=>{if(!sd.value)return;x.start=isoD(unitStart(u,parseD(sd.value)));save();render()};
-  const lab=el("label",{},"Alkaen ");lab.appendChild(sd);ctl.appendChild(lab);
+  const sd=menuBtn(parseD(x.start).toLocaleDateString("fi-FI",{day:"numeric",month:"numeric",year:"numeric"})+" \u25BE","sdate","sstart-"+p.id,m=>{
+    m.classList.add("qcalm");m.appendChild(el("div",{"class":"qhead"},"Aikataulu alkaen"));
+    m.appendChild(scrollCal({value:x.start},ds=>{x.start=isoD(unitStart(u,parseD(ds)));closeMenu();save();render()}));
+  });sd.setAttribute("aria-label","Alkupäivä");
+  const lab=el("span",{"class":"sdlab"},"Alkaen ");lab.appendChild(sd);ctl.appendChild(lab);
   const seg=el("div",{"class":"useg",role:"group","aria-label":"Näytä"});
   UNITS.forEach(([k,t])=>{
     const b=btn(t,"",()=>{
