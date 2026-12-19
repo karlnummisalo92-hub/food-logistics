@@ -46,6 +46,7 @@ function nice(e) {
   if (c.indexOf("unauthorized-domain") >= 0) return "Tämä verkko-osoite ei ole Firebasen sallituissa verkkotunnuksissa.";
   if (c.indexOf("popup-closed") >= 0 || c.indexOf("cancelled-popup") >= 0) return "Kirjautumisikkuna suljettiin.";
   if (c.indexOf("popup-blocked") >= 0) return "Selain esti kirjautumisikkunan.";
+  if (c.indexOf("user-mismatch") >= 0) return "Valitse sama Google-tili, jolla olet kirjautunut sovellukseen.";
   return (e && e.message) ? e.message : "Tuntematon virhe";
 }
 
@@ -466,7 +467,30 @@ async function boot() {
   } catch (e) { setStatus("error", "Synkronointipalvelua ei voitu ladata. " + nice(e)); }
 }
 
+// ---- Google Calendar: a short-lived permission (about an hour) to write events, asked for only when you sync a schedule
+const GCAL_SCOPE = "https://www.googleapis.com/auth/calendar.events", GKEY = "fl-gcal-tok-v1";
+let gtok = null;
+try { const g = JSON.parse(localStorage.getItem(GKEY)); if (g && g.exp > Date.now()) gtok = g; } catch (e) {}
+const calendarReady = () => !!(gtok && gtok.exp > Date.now() + 60000);
+async function calendarAuth() {
+  if (!fb) throw new Error("Kirjautumispalvelua ei voitu ladata.");
+  const p = new fb.GoogleAuthProvider(); p.addScope(GCAL_SCOPE);
+  if (user && user.email) p.setCustomParameters({ login_hint: user.email });
+  let r;
+  try { r = user ? await fb.reauthenticateWithPopup(user, p) : await fb.signInWithPopup(auth, p); }
+  catch (e) { throw new Error(nice(e)); }
+  const c = fb.GoogleAuthProvider.credentialFromResult(r);
+  if (!c || !c.accessToken) throw new Error("Google ei antanut kalenterin käyttöoikeutta.");
+  gtok = { t: c.accessToken, exp: Date.now() + 55 * 60000 };
+  try { localStorage.setItem(GKEY, JSON.stringify(gtok)); } catch (e) {}
+  return gtok.t;
+}
+
 window.FLSync = {
+  calendarReady,
+  calendarAuth,
+  calendarToken: () => calendarReady() ? gtok.t : null,
+  calendarForget: () => { gtok = null; try { localStorage.removeItem(GKEY); } catch (e) {} },
   configured,
   status: () => ({ ...status, pending: unsaved(), role, members, ownerEmail, invites: invites.slice() }),
   signIn: async () => { if (!fb) return; try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (e) { setStatus("error", nice(e)); } },

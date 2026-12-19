@@ -74,6 +74,23 @@ li.tsel span{text-decoration:none;color:var(--ink)}
 .qacts button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-weight:600;cursor:pointer;color:var(--ink);text-align:left}
 .qacts button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .qacts button.dang{color:var(--danger)}
+body[data-v="settings"] main .btn{display:inline-block;width:auto;min-width:0;padding:9px 16px;margin:0 8px 10px 0;font-size:.92rem;border-radius:10px}
+body[data-v="settings"] main .btn.sec{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+body[data-v="settings"] main .note,body[data-v="settings"] main p.note{max-width:62ch}
+@media (min-width:760px){
+  /* tablets and computers: the page keeps a readable width in the middle, except where it needs room (forms, plans) */
+  body:not([data-wide]) header,body:not([data-wide]) #tabs{width:100%;max-width:920px;margin-left:auto;margin-right:auto}
+  body:not([data-wide]) main{padding-left:max(16px,calc((100% - 888px)/2));padding-right:max(16px,calc((100% - 888px)/2))}
+  body:not([data-wide]) main>.btn{max-width:420px}
+  body[data-v="settings"] main{padding-left:max(16px,calc((100% - 720px)/2));padding-right:max(16px,calc((100% - 720px)/2))}
+  #add{padding-left:max(16px,calc((100% - 888px)/2));padding-right:max(16px,calc((100% - 888px)/2))}
+  .qmenu{font-size:.95rem}
+}
+.qnote{padding:8px 12px 6px;font-size:.84rem;color:var(--muted);white-space:normal;line-height:1.35}
+.qnote.qerr{color:var(--danger)}
+.qmenu .qitem.qdanger{color:var(--danger)}
+.gcon::before{content:"\25CF ";color:var(--accent)}
+.gcwarn::before{content:"\25CF ";color:var(--danger)}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.9rem;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
 .done-search{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:0 0 6px}
 .dday{font-weight:700;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:14px 2px 4px}
@@ -389,7 +406,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 (function(){
 const KEY="food-logistics-v1";
 const STEP=32,MAX=3,MAXIMG=6;
-const ui={view:"list",mealId:null,sel:null,stockSel:new Set(),placeId:null,placeSel:new Set(),recipeId:null,recipeEdit:false};
+const ui={view:"list",mealId:null,sel:null,stockSel:new Set(),mealSel:new Set(),placeId:null,placeSel:new Set(),recipeId:null,recipeEdit:false};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const state=load();
@@ -421,7 +438,7 @@ function save(){undoTrack();stored()}
 function nav(){persist();undo.nav=snapNav()}
 const VKEY="fl-view-v1";
 function keepView(){try{localStorage.setItem(VKEY,JSON.stringify({view:ui.view,recipeId:ui.recipeId,mealId:ui.mealId,placeId:ui.placeId}))}catch(e){}}
-function stored(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify()}
+function stored(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify();if(typeof gcAuto==="function"&&!gcBusy)gcAuto()}
 // ---- Undo: the Kumoa button at the top steps back through the last changes (up to UNDO_MAX).
 // Each change keeps a copy of the data as it was before it; moving between sections and lists isn't a change.
 const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive","bactive"];
@@ -608,9 +625,9 @@ function render(){
   $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;$("setb").hidden=!lv;
   $("meals").hidden=!lv||state.mode!=="food";$("stock").hidden=!lv||state.mode!=="food";$("recipes").hidden=!lv||state.mode!=="food";$("moves").hidden=!lv||!logi();
   const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Siirrot"+(np?" ("+np+")":"")+" \u25BE";
-  $("stock").textContent="Ainesosat \u25BE";
-  ["stock","moves"].forEach(k=>{const b=$(k),o=ui.qopen===k&&!b.hidden;b.setAttribute("aria-expanded",String(o));
-    if(o)queueMicrotask(()=>openFloat(b,k==="stock"?stockMenu:movesMenu))});
+  $("stock").textContent="Ainesosat \u25BE";$("meals").textContent="Ateriat \u25BE";
+  ["stock","moves","meals"].forEach(k=>{const b=$(k),o=ui.qopen===k&&!b.hidden;b.setAttribute("aria-expanded",String(o));
+    if(o)queueMicrotask(()=>openFloat(b,k==="stock"?stockMenu:k==="meals"?mealsMenu:movesMenu))});
   queueMicrotask(placeIpop);
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));
   {const sg=$("seg"),pb=sg.querySelector('[aria-pressed="true"]');if(pb&&lv){const l=pb.offsetLeft,r=l+pb.offsetWidth;if(l<sg.scrollLeft)sg.scrollLeft=l-8;else if(r>sg.scrollLeft+sg.clientWidth)sg.scrollLeft=r-sg.clientWidth+8}}$("tabs").hidden=v!=="list";
@@ -630,6 +647,8 @@ function render(){
   else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
   else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
   else{ui.view="list";render();return}
+  document.body.dataset.v=v;
+  if(v==="list"&&(isData()||isPlan()))document.body.dataset.wide="1";else delete document.body.dataset.wide;
   keepView();
 }
 // ---- Quick menus: small dropdowns, about 20 characters wide and 10 rows high.
@@ -1358,7 +1377,20 @@ function openIdea(it,editing){
   if(editing){const f=box.querySelector("input");if(f)f.focus()}
 }
 const blobToUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+// Jaa: the next file made goes to the device's share sheet (OneDrive, Drive, mail...) instead of Downloads
+let shareNext=false;
+function shareFile(make){shareNext=true;let r;try{r=make()}catch(e){shareNext=false;throw e}if(r&&r.then)r.then(()=>{shareNext=false},()=>{shareNext=false});else shareNext=false}
 function download(name,text,type){
+  if(shareNext){
+    shareNext=false;let file=null;try{file=new File([text],name,{type:type||"application/octet-stream"})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:name}).catch(e=>{if(e&&e.name!=="AbortError"){saveFile(name,text,type);toast("Jakaminen ei onnistunut, tiedosto ladattiin")}});return;
+    }
+    saveFile(name,text,type);toast("Tämä selain ei jaa tätä tiedostotyyppiä, joten tiedosto ladattiin. Avaa se Tiedostoista ja jaa sieltä.");return;
+  }
+  saveFile(name,text,type);
+}
+function saveFile(name,text,type){
   const a=el("a",{href:URL.createObjectURL(new Blob([text],{type:type})),download:name});
   document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
@@ -1416,6 +1448,94 @@ function floorDxf(p){ // AutoCAD R12 text format, in metres, on layers WALLS, DO
     o.push("0","LINE","8",{w:"WALLS",d:"DOORS",n:"WINDOWS"}[i.t],"10",m(i.a[0]),"20",m(-i.a[1]),"30","0","11",m(i.b[0]),"21",m(-i.b[1]),"31","0");
   });
   return o.concat(["0","ENDSEC","0","EOF"]).join("\r\n")+"\r\n";
+}
+// ---- A schedule in Google Calendar. One event per marked stretch of days, all-day events.
+// The app writes to the calendar (one way): a change here updates the calendar; a change made in the calendar stays there
+// until the same phase is changed here. p.x.gcal = {on, ids:[event ids written], h:{id: hash of what was written}, at, err}
+const GC="https://www.googleapis.com/calendar/v3/calendars/primary/events";
+const gcId=(p,r,k)=>"fl"+Array.from(p.id+"."+r.id+"."+k).map(c=>(c.charCodeAt(0)&1023).toString(32).padStart(2,"0")).join(""); // Google allows 0-9 a-v
+function gcWant(p){
+  schedUpgrade(p);const w=new Map();
+  p.items.forEach(r=>(r.d||[]).forEach(([a,b],k)=>w.set(gcId(p,r,k),{summary:r.text||"Vaihe",description:p.name+" \u00B7 Food & Logistics",start:{date:isoD(ddate(a))},end:{date:isoD(ddate(b+1))},transparency:"transparent",status:"confirmed"})));
+  return w;
+}
+const gcSig=w=>JSON.stringify(Array.from(w));
+async function gcFetch(method,url,body){
+  const t=window.FLSync&&window.FLSync.calendarToken();if(!t){const e=new Error("auth");e.status=401;throw e}
+  const r=await fetch(url,{method:method,headers:Object.assign({Authorization:"Bearer "+t},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
+  if(r.status===204)return null;
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error((j.error&&j.error.message)||("HTTP "+r.status));e.status=r.status;throw e}
+  return j;
+}
+function gcErr(e){
+  const m=String(e&&e.message||e);
+  if(e&&e.status===401){window.FLSync&&window.FLSync.calendarForget();return "Kalenterin käyttölupa vanheni. Napauta Päivitä nyt."}
+  if(/has not been used|is disabled|accessNotConfigured/i.test(m))return "Google Calendar API pitää ensin ottaa käyttöön sovelluksen Google Cloud -projektissa (console.cloud.google.com \u2192 APIs & Services \u2192 Google Calendar API \u2192 Enable).";
+  if(e&&e.status===403)return "Google ei antanut lupaa kalenteriin. Hyväksy kalenterin käyttö kirjautuessa.";
+  if(!navigator.onLine)return "Ei verkkoyhteyttä.";
+  return m;
+}
+var gcBusy=false;
+async function gcSync(p,force){
+  if(gcBusy)return;gcBusy=true;
+  const x=p.x,g=x.gcal||(x.gcal={on:true,ids:[],h:{}});g.on=true;g.h=g.h||{};
+  const want=gcWant(p);let n=0;
+  try{
+    for(const [id,body] of want){
+      const h=JSON.stringify(body);if(!force&&g.h[id]===h)continue;
+      try{await gcFetch("PUT",GC+"/"+id,body)}
+      catch(e){if(e.status===404)await gcFetch("POST",GC,Object.assign({id:id},body));else throw e}
+      g.h[id]=h;n++;
+    }
+    for(const id of (g.ids||[]))if(!want.has(id)){
+      try{await gcFetch("DELETE",GC+"/"+id)}catch(e){if(e.status!==404&&e.status!==410)throw e}
+      delete g.h[id];n++;
+    }
+    g.ids=Array.from(want.keys());g.sig=gcSig(want);g.at=Date.now();delete g.err;
+  }catch(e){g.err=gcErr(e)}
+  finally{gcBusy=false;stored();render()}
+  return n;
+}
+async function gcStop(p,removeEvents){
+  const g=p.x.gcal;if(!g)return;
+  if(removeEvents){
+    for(const id of (g.ids||[])){try{await gcFetch("DELETE",GC+"/"+id)}catch(e){if(e.status!==404&&e.status!==410){g.err=gcErr(e);stored();render();return}}}
+  }
+  delete p.x.gcal;save();render();toast(removeEvents?"Tapahtumat poistettu kalenterista":"Synkronointi lopetettu, tapahtumat jäivät kalenteriin");
+}
+// after a change: if a synced schedule changed and this device has the calendar permission, update the calendar in a moment
+function gcAuto(){
+  clearTimeout(gcAuto.t);
+  gcAuto.t=setTimeout(()=>{
+    if(!window.FLSync||!window.FLSync.calendarReady())return;
+    state.plists.forEach(p=>{if(p.x&&p.x.kind==="schedule"&&p.x.gcal&&p.x.gcal.on&&gcSig(gcWant(p))!==p.x.gcal.sig)gcSync(p)});
+  },2500);
+}
+const gcDirty=p=>!!(p.x.gcal&&p.x.gcal.on&&gcSig(gcWant(p))!==p.x.gcal.sig);
+// sign in (a popup, straight from the tap) when needed, then sync
+function gcStart(p,force){
+  const S=window.FLSync;if(!S||!S.calendarAuth){toast("Synkronointi ei ole käytössä");return}
+  const go=()=>gcSync(p,force).then(n=>{const g=p.x.gcal;if(g&&!g.err)toast(n?"Google-kalenteri päivitetty ("+n+")":"Google-kalenteri on ajan tasalla")});
+  if(S.calendarReady()){go();return}
+  S.calendarAuth().then(go,e=>{toast(String(e.message||e))});
+}
+function gcMenu(p){
+  return menuBtn("Google-kalenteri \u25BE","","gcal-"+p.id,m=>{
+    m.classList.add("qwide");m.setAttribute("role","menu");
+    const g=p.x.gcal;
+    if(!g||!g.on){
+      m.appendChild(el("div",{"class":"qnote"},"Vaiheet viedään Google-kalenteriisi koko päivän tapahtumina. Kun muutat aikataulua täällä, kalenteri päivittyy."));
+      m.appendChild(btn("Synkronoi Google-kalenteriin","qitem",()=>{closeMenu();render();gcStart(p,true)}));
+    }else{
+      const t=g.at?new Date(g.at):null;
+      m.appendChild(el("div",{"class":"qnote"+(g.err?" qerr":"")},g.err?g.err:gcDirty(p)?"Muutoksia odottaa vientiä kalenteriin.":t?"Synkronoitu "+t.toLocaleDateString("fi-FI",{day:"numeric",month:"numeric"})+" klo "+t.toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"})+".":""));
+      m.appendChild(btn("Päivitä nyt","qitem",()=>{closeMenu();render();gcStart(p,false)}));
+      m.appendChild(btn("Lopeta synkronointi","qitem",()=>{closeMenu();render();askYes("Lopetetaanko synkronointi? Jo viedyt tapahtumat jäävät kalenteriin.",()=>gcStop(p,false))}));
+      m.appendChild(btn("Lopeta ja poista tapahtumat kalenterista","qitem qdanger",()=>{closeMenu();render();askYes("Poistetaanko tämän aikataulun tapahtumat Google-kalenterista?",()=>{const S=window.FLSync;if(S.calendarReady())gcStop(p,true);else S.calendarAuth().then(()=>gcStop(p,true),e=>toast(String(e.message||e)))})}));
+    }
+    m.appendChild(btn("Lataa kalenteritiedosto (.ics)","qitem",()=>{closeMenu();render();download(dfile(p.name)+".ics",schedIcs(p),"text/calendar")}));
+  });
 }
 function schedIcs(p){
   schedUpgrade(p);
@@ -1475,8 +1595,8 @@ async function exportAll(){
     const n=fnorm(f);add("data/"+fname(f.name)+".csv",csvText(f.items.map(r=>{const c=[];for(let j=0;j<n;j++)c.push(r.c[j]||"");return c})));
     add("data/"+fname(f.name)+".xlsx",new Uint8Array(await exportXlsx(f,true).arrayBuffer()));
   }
-  // plans
   if(state.tdone.length)add("todo/Tehdyt.csv",csvText([["done","task","list","under","deadline"]].concat(state.tdone.map(d=>[new Date(d.at).toISOString(),d.text,d.list||"",d.p||"",d.dl||""]))));
+  // plans
   for(const b of state.blists)add("budget/"+fname(b.name)+".csv",csvText([["type","name","amount","per","per month"]].concat(b.items.map(r=>[{i:"income",e:"expense",s:"investment"}[r.k],r.text,bnum(r.a),{m:"month",w:"week",y:"year"}[r.f||"m"],Math.round(bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0]*100)/100]))));
   for(const p of state.plists){
     if(!p.x)continue;
@@ -1795,7 +1915,10 @@ function renderPlan(main){
     acts.appendChild(btn("SVG","",()=>download(dfile(p.name)+".svg",drawingSvg(p),"image/svg+xml")));
     acts.appendChild(btn("DXF","",()=>download(dfile(p.name)+".dxf",drawingDxf(p),"application/dxf")));
     acts.appendChild(btn("PDF","",()=>openDrawPdf(p)));
-  }else if(p.x&&!edit)acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(floorView(p,curFloor(p))):schedPdf(p)));
+  }else if(p.x&&!edit){
+    if(p.x.kind==="schedule"){const gb=gcMenu(p);if(p.x.gcal&&p.x.gcal.on)gb.classList.add(p.x.gcal.err||gcDirty(p)?"gcwarn":"gcon");acts.appendChild(gb)}
+    acts.appendChild(btn("PDF","",()=>p.x.kind==="floor"?openFloorPdf(floorView(p,curFloor(p))):schedPdf(p)));
+  }
   if(edit){
   const fl2=p.x&&p.x.kind==="floor"&&pfloors(p).length>1,fid=fl2&&curFloor(p),f=fl2&&pfloors(p).find(x=>x.id===fid);
   acts.appendChild(dotsMenu("dots-"+p.id,[
@@ -3054,6 +3177,12 @@ function renderData(main){
   }else{
     acts.appendChild(btn("Excel","",()=>exportXlsx(f)));
     acts.appendChild(btn("PDF","",()=>exportPdf(f)));
+    acts.appendChild(menuBtn("Jaa \u25BE","","share-"+f.id,m=>{
+      m.setAttribute("role","menu");m.appendChild(el("div",{"class":"qhead"},"Jaa esim. OneDriveen"));
+      m.appendChild(btn("Excel (.xlsx)","qitem",()=>{closeMenu();render();shareFile(()=>exportXlsx(f))}));
+      m.appendChild(btn("PDF","qitem",()=>{closeMenu();render();shareFile(()=>exportPdf(f))}));
+      m.appendChild(btn("CSV","qitem",()=>{closeMenu();render();const n=fnorm(f);shareFile(()=>download(dfile(f.name)+"-"+stamp()+".csv",csvText(f.items.map(r=>{const c=[];for(let j=0;j<n;j++)c.push(r.c[j]||"");return c})),"text/csv"))}));
+    }));
     acts.appendChild(dotsMenu("dots-"+f.id,[
       {label:"Nimeä",rename:f.name,go:v=>{f.name=v}},
       {label:"Poista lomake",del:true,confirm:"Poistetaanko lomake \""+f.name+"\" ja kaikki sen sisältö?",go:()=>{
@@ -3328,6 +3457,7 @@ function renderSync(main){
   main.appendChild(el("div",{"class":"grp"},"Varmuuskopio"));
   main.appendChild(el("div",{"class":"note"},"Ota kaikesta kopio tiedostoon. JSON-tiedostosta voi palauttaa kaiken, myös kuvien esikatselukuvat. CSV-tiedosto on luettavaksi taulukko-ohjelmassa (puolipiste-eroteltu)."));
   main.appendChild(btn("Vie kaikki (zip)","btn",()=>exportAll()));
+  if(navigator.share)main.appendChild(btn("Jaa kaikki (zip)\u2026","btn sec",()=>shareFile(()=>exportAll())));
   main.appendChild(el("p",{"class":"note"},"Kaikki yhdessä zip-tiedostossa: listat CSV:nä ja Markdownina, lomakkeet Excelinä, aikataulut kalenteritiedostoina, pohjapiirrokset SVG:nä, DXF:nä ja PDF:nä sekä täysi varmuuskopio."));
   main.appendChild(btn("Vie varmuuskopio (JSON)","btn",exportJson));
   main.appendChild(btn("Vie CSV:nä","btn",exportCsv));
@@ -3484,6 +3614,11 @@ function saveBadge(){
   else set("Tallennettu","ok");
 }
 $("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();askYes("Ei tallennettu pilveen"+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
+// closing the tab or window while changes have not reached the cloud: the browser asks "Leave?" and lets you stay
+window.addEventListener("beforeunload",e=>{
+  const S=window.FLSync;if(!S)return;const st=S.status();
+  if(st.state!=="off"&&st.pending){try{S.syncNow()}catch(x){}e.preventDefault();e.returnValue="Muutoksia ei ole vielä tallennettu pilveen."}
+});
 window.addEventListener("offline",saveBadge);window.addEventListener("online",saveBadge);
 // Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
 const newRecipeNamed=(n,sec)=>{const r={id:uid(),name:n,ingredients:"",method:""};if(sec)r.sec=sec;state.recipes.push(r);save();openRecipe(r,true)};
@@ -3793,6 +3928,31 @@ function openPasteIng(){
   if(!d.open)d.showModal();
 }
 // Ainesosat: your own ingredient menu. Tick what you need and tap a list; Muokkaa renames, links and removes.
+// Ateriat ▾: tick meals, then tap a list; each meal goes there with its ingredients under it
+function mealsMenu(m){
+  m.classList.add("qeditm");
+  if(!state.meals.length)m.appendChild(el("div",{"class":"qnone"},"Ei vielä aterioita. Lisää niitä Muokkaa-kohdasta."));
+  else{
+    m.appendChild(el("div",{"class":"qhead"},"Rastita ateriat"));
+    const ch=el("div",{"class":"qpick"});
+    state.meals.forEach(ml=>{
+      const l=el("label",{"class":"qcheck"}),cb=el("input",{type:"checkbox"});cb.checked=ui.mealSel.has(ml.id);
+      cb.onchange=()=>{if(cb.checked)ui.mealSel.add(ml.id);else ui.mealSel.delete(ml.id)};
+      const sp=el("span",{},ml.name);sp.appendChild(el("small",{"class":"olink"},String(ml.ingredients.length)));
+      l.append(cb,sp);ch.appendChild(l);
+    });
+    m.appendChild(ch);
+    m.appendChild(el("div",{"class":"qhead qsep"},"Lisää rastitetut listalle"));
+    const rows=el("div",{"class":"qpick"});
+    state.lists.forEach(to=>rows.appendChild(btn("\u2192 "+to.name,"qitem",()=>{
+      const sel=state.meals.filter(ml=>ui.mealSel.has(ml.id));if(!sel.length)return;
+      sel.forEach(ml=>{to.items.push({id:uid(),text:ml.name,done:false,indent:0});ml.ingredients.forEach(t=>to.items.push({id:uid(),text:t,done:false,indent:1}))});
+      ui.mealSel.clear();state.active=to.id;state.mode="food";closeMenu();save();ui.view="list";render();
+    })));
+    m.appendChild(rows);
+  }
+  m.appendChild(btn("\u270E Muokkaa\u2026","qitem qedit",()=>{closeMenu();ui.view="meals";render()}));
+}
 function stockMenu(m){
   m.classList.add("qeditm");
   if(ui.qedit){stockEditor(m);return}
@@ -3914,7 +4074,8 @@ window.addEventListener("popstate",()=>{
   if(goBackInApp()){try{history.pushState({fl:1},"")}catch(e){}}
   else history.back();
 });
-$("meals").onclick=()=>{ui.view="meals";render()};
+$("meals").onclick=()=>{ui.qopen=ui.qopen==="meals"?false:"meals";ui.qedit=false;ui.mealSel.clear();render()};
+$("meals").setAttribute("aria-haspopup","menu");
 // Ainesosat and Siirrot open as menus under their buttons
 ["stock","moves"].forEach(k=>{const b=$(k);b.classList.add("qanchor");b.setAttribute("aria-haspopup","menu");
   b.onclick=()=>{ui.qopen=ui.qopen===k?false:k;ui.qedit=false;if(k==="stock")ui.stockSel.clear();render()}});
