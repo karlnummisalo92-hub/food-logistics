@@ -62,7 +62,7 @@ function localDocs() {
   const st = A().state, docs = {};
   // o = the list's place in its row of tabs, so the order you choose reaches your other devices
   for (const sec in SECTIONS) (st[SECTIONS[sec]] || []).forEach((l, i) => { l.o = i; const d = { sec, name: l.name, items: l.items, o: i }; if (l.x) d.x = l.x; docs["lists/" + l.id] = d; });
-  docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [], rsecs: st.rsecs || [], seeded: st.seeded || [], stockLinks: st.stockLinks || [], tquick: st.tquick || [], lquick: st.lquick || [], tqcats: st.tqcats || [] };
+  docs["misc/main"] = { meals: st.meals, stock: st.stock, places: st.places, moves: st.moves, recipes: st.recipes || [], rsecs: st.rsecs || [], seeded: st.seeded || [], stockLinks: st.stockLinks || [], tquick: st.tquick || [], lquick: st.lquick || [], tqcats: st.tqcats || [], tdone: st.tdone || [] };
   return docs;
 }
 
@@ -179,7 +179,7 @@ function merge3(b, l, r, key, preferLocal, dropped) {
   });
   return out;
 }
-const MISC_FIELDS = [["meals", "id"], ["stock", null], ["places", "id"], ["moves", "id"], ["recipes", "id"], ["rsecs", "id"], ["seeded", null], ["stockLinks", "name"], ["tquick", "id"], ["lquick", "id"], ["tqcats", "id"]];
+const MISC_FIELDS = [["meals", "id"], ["stock", null], ["places", "id"], ["moves", "id"], ["recipes", "id"], ["rsecs", "id"], ["seeded", null], ["stockLinks", "name"], ["tquick", "id"], ["lquick", "id"], ["tqcats", "id"], ["tdone", "id"]];
 function remoteJson(parts, data) {
   if (parts[0] === "lists") { const d = { sec: data.sec, name: data.name, items: data.items || [], o: data.o }; if (data.x) d.x = data.x; return JSON.stringify(d); }
   const o = {}; MISC_FIELDS.forEach(([f]) => { o[f] = data[f] || []; }); return JSON.stringify(o);
@@ -312,7 +312,7 @@ async function initialSync() {
     st.rsecs = st.rsecs || []; st.seeded = st.seeded || [];
     // the app's own starter (an empty "Kaskimaa" place) is not your data: never add it to the cloud's
     const starter = x => x.name === "Kaskimaa" && !(x.items || []).length;
-    const mine = { meals: st.meals, stock: st.stock, places: st.places.filter(p => !starter(p)), moves: st.moves, recipes: st.recipes, rsecs: st.rsecs, seeded: st.seeded, stockLinks: st.stockLinks || [], tquick: st.tquick || [], lquick: st.lquick || [], tqcats: st.tqcats || [] };
+    const mine = { meals: st.meals, stock: st.stock, places: st.places.filter(p => !starter(p)), moves: st.moves, recipes: st.recipes, rsecs: st.rsecs, seeded: st.seeded, stockLinks: st.stockLinks || [], tquick: st.tquick || [], lquick: st.lquick || [], tqcats: st.tqcats || [], tdone: st.tdone || [] };
     const pristine = !mine.meals.length && !mine.stock.length && !mine.moves.length && !mine.recipes.length && !mine.stockLinks.length &&
       !mine.places.length && !mine.rsecs.length;
     for (const id in cloud) applyRemote(id, cloud[id]);

@@ -57,6 +57,32 @@ main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bot
 .selbar .rm{background:var(--danger);color:#fff;padding:12px 18px}
 li.sel{background:rgba(14,124,102,.14)}
 li .tag{flex:none;color:var(--muted);font-size:.8rem}
+li .dl{flex:none;font-size:.78rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap;cursor:pointer;background:none}
+li .dl.today{color:var(--accent);border-color:var(--accent)}
+li .dl.late{color:var(--danger);border-color:var(--danger)}
+li .rmore{flex:none;border:0;background:none;color:var(--muted);font-size:1.15rem;line-height:1;padding:4px 2px;cursor:pointer}
+li.tsel{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+li.tsel span{text-decoration:none;color:var(--ink)}
+.tselbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.tselbar b{margin-right:auto;font-size:.9rem}
+.tselbar button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 11px;font-weight:600;font-size:.85rem;cursor:pointer;color:var(--ink)}
+.tselbar button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tselbar button:disabled{opacity:.4;cursor:default}
+.qform .qcheck{padding:4px 0}
+.qfld input[type=date],.qfld input[type=time]{width:auto;text-align:left}
+.qacts{display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px}
+.qacts button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-weight:600;cursor:pointer;color:var(--ink);text-align:left}
+.qacts button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.qacts button.dang{color:var(--danger)}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.9rem;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
+.done-search{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:0 0 6px}
+.dday{font-weight:700;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:14px 2px 4px}
+.dlist{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dlist li{gap:10px;padding:10px 12px}
+.dlist .dt2{flex:1;min-width:0}
+.dlist .dt2 div{overflow-wrap:anywhere}
+.dlist small{display:block;color:var(--muted);font-size:.78rem}
+.dlist mark{background:color-mix(in srgb,var(--accent) 25%,transparent);color:inherit;border-radius:3px}
 .grp{font-weight:700;padding:14px 2px 8px}
 .rsec{display:flex;align-items:center;gap:6px;font-weight:700;font-size:1.05rem;padding:18px 2px 8px}
 .rsec>span{flex:1;overflow-wrap:anywhere}
@@ -310,6 +336,15 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud .brow input.bamt{text-align:right;font-variant-numeric:tabular-nums}
 .bud .brow select{width:auto;padding:5px 2px;color:var(--muted);font-size:.85rem}
 .bud .brow .bx{border:0;background:none;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:0;line-height:1}
+.bud .bmeta{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0}
+.bud .bmeta .bbar{flex:1;min-width:0}
+.bud .bmeta select.bgs{flex:none;max-width:46%;font:inherit;font-size:.74rem;color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:1px 6px;margin-right:4px}
+.bud .bmeta select.bgs.on{color:var(--ink)}
+.bud .bgh{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:10px 6px 4px;border-top:1px solid var(--line)}
+.bud .bgr{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto 3.6em;gap:8px;align-items:center;padding:5px 0;font-size:.86rem}
+.bud .bgn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bud .bgt{height:12px}.bud .bgt b{display:block;height:100%;min-width:2px;background:var(--b-exp);border-radius:0 4px 4px 0}
+.bud .bgv{font-variant-numeric:tabular-nums;font-weight:600}.bud .bgp{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .bud .bbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:-2px 6px 2px;font-size:.75rem;color:var(--muted)}
 .bud .bbar b{display:block;height:4px;border-radius:2px;flex:0 0 auto;max-width:70%}
 .bud .badd{display:inline-block;border:1px solid var(--line);background:none;border-radius:999px;padding:3px 10px;margin-top:8px;color:var(--muted);font-size:.78rem;font-weight:600;cursor:pointer}
@@ -375,11 +410,17 @@ function load(){
   if(!Array.isArray(s.tquick))s.tquick=[];
   if(!Array.isArray(s.lquick))s.lquick=[];
   if(!Array.isArray(s.tqcats))s.tqcats=[];
+  if(!Array.isArray(s.tdone))s.tdone=[];
   if(["todo","logistics","ideas","data","planner","budget"].indexOf(s.mode)<0)s.mode="food";
   return s;
 }
 // remember when something was last changed by hand, so sync knows how new this device's changes really are
 function save(){undoTrack();stored()}
+// moving between sections, lists and views changes no data: it is kept on this device only (no sync, no undo step),
+// so the app opens where you left it
+function nav(){persist();undo.nav=snapNav()}
+const VKEY="fl-view-v1";
+function keepView(){try{localStorage.setItem(VKEY,JSON.stringify({view:ui.view,recipeId:ui.recipeId,mealId:ui.mealId,placeId:ui.placeId}))}catch(e){}}
 function stored(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify()}
 // ---- Undo: the Kumoa button at the top steps back through the last changes (up to UNDO_MAX).
 // Each change keeps a copy of the data as it was before it; moving between sections and lists isn't a change.
@@ -459,7 +500,7 @@ function describeChanges(A,B){
   named("meals","Ateriat");named("recipes","Reseptit");named("rsecs","Reseptiosiot");
   const sa=A.stock||[],sb=B.stock||[],sadd=sb.filter(x=>sa.indexOf(x)<0),sdel=sa.filter(x=>sb.indexOf(x)<0);
   if(sadd.length)out.push("Ainesosat: lisätty "+sadd.slice(0,4).map(q).join(", "));if(sdel.length)out.push("Ainesosat: poistettu "+sdel.slice(0,4).map(q).join(", "));
-  [["tquick","Todo-pikavalinnat"],["tqcats","Pikavalintojen välilehdet"],["lquick","Tallennetut listanimet"],["moves","Siirrot"],["places","Paikat"],["stockLinks","Ainesosien linkit"]].forEach(([k,w])=>{
+  [["tquick","Todo-pikavalinnat"],["tdone","Tehdyt"],["tqcats","Pikavalintojen välilehdet"],["lquick","Tallennetut listanimet"],["moves","Siirrot"],["places","Paikat"],["stockLinks","Ainesosien linkit"]].forEach(([k,w])=>{
     if(JSON.stringify(A[k]||[])!==JSON.stringify(B[k]||[]))out.push(w+" muuttuivat")});
   return out;
 }
@@ -584,10 +625,12 @@ function render(){
   else if(v==="recipes"){$("title").textContent="Reseptit";renderRecipes(main)}
   else if(v==="recipe"){$("title").textContent=recipe().name;renderRecipe(main,recipe())}
   else if(v==="settings"){$("title").textContent="Asetukset";renderSettings(main)}
+  else if(v==="tdone"){$("title").textContent="Tehdyt";renderDone(main)}
   else if(v==="places"){$("title").textContent="Paikat";renderPlaces(main)}
   else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
   else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
-  else{ui.view="list";render()}
+  else{ui.view="list";render();return}
+  keepView();
 }
 // ---- Quick menus: small dropdowns, about 20 characters wide and 10 rows high.
 // "task": beside a Todo list's count, a tap adds a frequent task to the open list.
@@ -836,7 +879,7 @@ function renderTabs(cur){
   const tabs=$("tabs"),sl=tabs.scrollLeft;tabs.textContent="";
   L().forEach(l=>{
     const b=el("button",{"class":"tab",role:"tab","aria-selected":String(l.id===cur.id)},l.name);
-    b.onclick=()=>{state[AK()]=l.id;save();render()};
+    b.onclick=()=>{state[AK()]=l.id;nav();render()};
     tabs.appendChild(b);
   });
   const pl=logi();
@@ -845,11 +888,130 @@ function renderTabs(cur){
     make:n=>{const id=uid();L().push({id:id,name:n,items:[]});state[AK()]=id;save();render()}})));
   tabArrows(tabs,L(),cur.id,sl);
 }
+// a short message at the bottom of the screen
+function toast(msg){let t=$("toast");if(!t){t=el("div",{id:"toast",role:"status"});document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},2600)}
+// ---- Todo deadlines: it.dl = "2026-12-24" (a day) or "2026-12-24T14:00" (a day and a time)
+const dlDate=dl=>{const [d,t]=String(dl).split("T"),[y,m,dd]=d.split("-").map(Number),dt=new Date(y,m-1,dd);if(t){const [h,mi]=t.split(":").map(Number);dt.setHours(h,mi)}return dt};
+function dlText(dl){
+  const d=dlDate(dl),t=String(dl).split("T")[1],now=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),diff=Math.round((day(d)-day(now))/864e5);
+  const ds=diff===0?"tänään":diff===1?"huomenna":d.getDate()+"."+(d.getMonth()+1)+"."+(d.getFullYear()!==now.getFullYear()?d.getFullYear():"");
+  return "viim. "+ds+(t?" klo "+t.replace(":","."):"");
+}
+function dlState(dl){const d=dlDate(dl),now=new Date(),hasT=String(dl).indexOf("T")>0,end=hasT?d:new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);if(end<now)return "late";return d.toDateString()===now.toDateString()?"today":""}
+const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+const hms=d=>String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
+// Google Calendar: an event page with the task filled in (all day, or an hour from the time set)
+function gcalUrl(it,list){
+  const d=dlDate(it.dl),hasT=String(it.dl).indexOf("T")>0;let dates;
+  if(hasT){const e=new Date(d.getTime()+36e5);dates=ymd(d)+"T"+hms(d)+"/"+ymd(e)+"T"+hms(e)}else{const e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);dates=ymd(d)+"/"+ymd(e)}
+  let tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(it.text)+"&dates="+dates+(hasT&&tz?"&ctz="+encodeURIComponent(tz):"")+"&details="+encodeURIComponent("Todo"+(list?": "+list:""));
+}
+// several at once: a calendar file (.ics) that Google Calendar, Outlook and phone calendars import
+function todoIcs(items,list){
+  const esc=x=>String(x).replace(/([\\;,])/g,"\\$1").replace(/\n/g," "),now=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+  const o=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Food & Logistics//Todo//FI","CALSCALE:GREGORIAN"];
+  items.forEach(it=>{const d=dlDate(it.dl),hasT=String(it.dl).indexOf("T")>0;
+    o.push("BEGIN:VEVENT","UID:"+it.id+"@food-logistics","DTSTAMP:"+now);
+    if(hasT){const e=new Date(d.getTime()+36e5);o.push("DTSTART:"+ymd(d)+"T"+hms(d),"DTEND:"+ymd(e)+"T"+hms(e))}
+    else{const e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);o.push("DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(e))}
+    o.push("SUMMARY:"+esc(it.text),"DESCRIPTION:"+esc("Todo"+(list?": "+list:"")),"END:VEVENT")});
+  return o.concat("END:VCALENDAR").join("\r\n")+"\r\n";
+}
+// add tasks to the quick picks (on the chosen tab); ones already there are skipped
+function addToQuick(texts,cat){
+  let n=0;texts.forEach(t=>{t=String(t||"").trim();if(!t||state.tquick.some(q=>(q.cat||"")===(cat||"")&&q.text.toLowerCase()===t.toLowerCase()))return;state.tquick.push(cat?{id:uid(),text:t,cat:cat}:{id:uid(),text:t});n++});
+  save();toast(n?(n===1?"Lisätty pikavalintoihin":n+" lisätty pikavalintoihin"):"Jo pikavalinnoissa");return n;
+}
+// the quick-pick tabs as menu items (when there are tabs); with none, go("") at once
+function quickTabPick(m,go){
+  m.appendChild(el("div",{"class":"qhead"},"Mille välilehdelle?"));
+  [{id:"",name:"Yleiset"}].concat(state.tqcats).forEach(c=>m.appendChild(btn(c.name,"qitem",()=>{closeMenu();go(c.id);render()})));
+}
+// the deadline form: a day from the calendar; a time only if you tick it
+function dlForm(m,it,list){
+  m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Deadline: "+it.text));
+  const f=el("form",{"class":"qform"}),cur=it.dl?String(it.dl).split("T"):[],today=new Date();
+  const dl=el("label",{"class":"qfld"}),di=el("input",{type:"date",required:"required"});di.value=cur[0]||today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");dl.append(el("span",{},"Päivä"),di);
+  const tc=el("label",{"class":"qcheck"}),cb=el("input",{type:"checkbox"});cb.checked=!!cur[1];tc.append(cb,el("span",{},"Lisää kellonaika"));
+  const tl=el("label",{"class":"qfld"}),ti=el("input",{type:"time"});ti.value=cur[1]||"12:00";tl.append(el("span",{},"Kello"),ti);tl.hidden=!cb.checked;
+  cb.onchange=()=>{tl.hidden=!cb.checked};
+  f.append(dl,tc,tl);m.appendChild(f);
+  const val=()=>di.value?di.value+(cb.checked&&ti.value?"T"+ti.value:""):null;
+  const acts=el("div",{"class":"qacts"});
+  acts.append(
+    btn("Tallenna","pri",()=>{const v=val();if(!v){di.focus();return}it.dl=v;closeMenu();save();render()}),
+    btn("Tallenna ja vie Google-kalenteriin","",()=>{const v=val();if(!v){di.focus();return}it.dl=v;window.open(gcalUrl(it,list),"_blank");closeMenu();save();render()}));
+  if(it.dl)acts.appendChild(btn("Poista deadline","dang",()=>{delete it.dl;closeMenu();save();render()}));
+  m.appendChild(acts);
+  f.onsubmit=e=>{e.preventDefault();acts.firstChild.click()};
+}
+// ⋯ beside a task: deadline, quick picks, calendar
+function todoRowMenu(it,cur){
+  const key="trow-"+it.id;
+  const b=menuBtn("\u22EF","rmore",key,m=>{
+    const sub=ui.qsub&&ui.qsub.key===key&&ui.qsub.v;
+    if(sub==="dl"){dlForm(m,it,cur.name);return}
+    if(sub==="quick"){quickTabPick(m,c=>addToQuick([it.text],c));return}
+    m.setAttribute("role","menu");
+    m.appendChild(btn(it.dl?"Muuta deadlinea ("+dlText(it.dl)+")":"Aseta deadline","qitem",()=>{ui.qsub={key,v:"dl"};render()}));
+    m.appendChild(btn("Lisää pikavalintoihin","qitem",()=>{if(state.tqcats.length){ui.qsub={key,v:"quick"};render()}else{closeMenu();addToQuick([it.text],"");render()}}));
+    if(it.dl)m.appendChild(btn("Vie Google-kalenteriin","qitem",()=>{closeMenu();window.open(gcalUrl(it,cur.name),"_blank");render()}));
+    m.appendChild(btn("Valitse useita","qitem",()=>{closeMenu();ui.tsel=new Set([it.id]);render()}));
+  },{onOpen:()=>{ui.qsub=null}});
+  b.setAttribute("aria-label","Toiminnot: "+it.text);b.title="Toiminnot";return b;
+}
+// ---- Tehdyt: a ticked task moves (after a moment, so you see the tick) to state.tdone = [{id, text, list, lid, at, dl, p}]
+function archiveDone(){
+  let moved=0;const now=Date.now();
+  state.tlists.forEach(l=>{
+    if(!l.items.some(i=>i.done))return;
+    const keep=[];
+    l.items.forEach((it,i)=>{
+      if(!it.done){keep.push(it);return}
+      let p="";for(let k=i-1;k>=0;k--)if(l.items[k].indent<it.indent){p=l.items[k].text;break}
+      const d={id:it.id,text:it.text,list:l.name,lid:l.id,at:now};if(it.dl)d.dl=it.dl;if(p)d.p=p;if(it.note)d.note=it.note;
+      state.tdone.push(d);moved++;
+    });
+    // what was under a moved task moves up a level
+    l.items=keep;
+  });
+  return moved;
+}
+function scheduleArchive(){clearTimeout(scheduleArchive.t);scheduleArchive.t=setTimeout(()=>{if(archiveDone()){save();if(todo()||ui.view==="tdone")render()}},900)}
+function renderDone(main){
+  const q=(ui.tq||"").trim().toLowerCase(),norm=x=>String(x||"").toLowerCase();
+  const inp=el("input",{type:"search","class":"done-search",placeholder:"Etsi tehdyistä","aria-label":"Etsi tehdyistä",enterkeyhint:"search"});inp.value=ui.tq||"";
+  inp.oninput=()=>{ui.tq=inp.value;const pos=inp.selectionStart;render();const n=document.querySelector(".done-search");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}};
+  main.appendChild(inp);
+  const all=state.tdone.slice().reverse(),hits=q?all.filter(d=>norm(d.text).indexOf(q)>=0||norm(d.list).indexOf(q)>=0||norm(d.p).indexOf(q)>=0||norm(d.note).indexOf(q)>=0):all;
+  main.appendChild(el("div",{"class":"note"},q?hits.length+" osumaa, yhteensä "+all.length+" tehtyä.":all.length?all.length+" tehtyä. Rastittamasi tehtävät siirtyvät tänne.":"Ei vielä tehtyjä. Kun rastitat tehtävän Todo-listalla, se siirtyy tänne."));
+  const lim=ui.tlim||150,shown=hits.slice(0,lim);
+  const dayName=t=>{const d=new Date(t),now=new Date(),k=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),diff=Math.round((k(now)-k(d))/864e5);
+    return diff===0?"Tänään":diff===1?"Eilen":d.toLocaleDateString("fi-FI",{weekday:"short",day:"numeric",month:"numeric",year:d.getFullYear()!==now.getFullYear()?"numeric":undefined})};
+  const mark=(txt)=>{const sp=el("div");if(!q){sp.textContent=txt;return sp}const i=norm(txt).indexOf(q);if(i<0){sp.textContent=txt;return sp}
+    sp.append(document.createTextNode(txt.slice(0,i)),el("mark",{},txt.slice(i,i+q.length)),document.createTextNode(txt.slice(i+q.length)));return sp};
+  let day=null,ul=null;
+  shown.forEach(d=>{
+    const dn=dayName(d.at);if(dn!==day){day=dn;main.appendChild(el("div",{"class":"dday"},dn));ul=el("ul",{"class":"dlist"});main.appendChild(ul)}
+    const li=el("li"),box=el("div",{"class":"dt2"});box.appendChild(mark(d.text));
+    const t=new Date(d.at);box.appendChild(el("small",{},[d.list,d.p?"kohdassa "+d.p:"","klo "+t.getHours()+"."+String(t.getMinutes()).padStart(2,"0"),d.dl?dlText(d.dl):""].filter(Boolean).join(" · ")));
+    const back=btn("Palauta","sm",()=>{
+      const l=state.tlists.find(x=>x.id===d.lid)||state.tlists.find(x=>x.name===d.list)||state.tlists[0];
+      const it={id:d.id,text:d.text,done:false,indent:0};if(d.dl)it.dl=d.dl;if(d.note)it.note=d.note;
+      if(!l.items.some(x=>x.id===it.id))l.items.push(it);state.tdone=state.tdone.filter(x=>x!==d);save();toast("Palautettu listalle "+l.name);render();
+    });back.setAttribute("aria-label","Palauta "+d.text);
+    li.append(box,back);ul.appendChild(li);
+  });
+  if(hits.length>lim){const more=btn("Näytä lisää ("+(hits.length-lim)+")","btn",()=>{ui.tlim=lim+300;render()});more.style.marginTop="12px";main.appendChild(more)}
+}
 function renderList(main,cur){
   const left=cur.items.filter(i=>!i.done).length;
   const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},logi()?cur.items.filter(i=>i.done).length+" / "+cur.items.length+" valittu":left+" / "+cur.items.length+" jäljellä"));
   if(todo())quickMenu(bar,cur);else if(ui.qopen==="task")ui.qopen=false;
+  if(todo()){const tb=btn("Tehdyt"+(state.tdone.length?" ("+state.tdone.length+")":""),"mv",()=>{closeMenu();ui.tq="";ui.tlim=0;ui.view="tdone";render()});tb.title="Tehdyt tehtävät";bar.appendChild(tb)}
+  if(!todo())ui.tsel=null;
   const acts=el("div");
   // Food: when something is ticked, a small Move button sits in this row, so the list doesn't jump down
   if(state.mode==="food"&&cur.items.some(i=>i.done)){
@@ -867,6 +1029,7 @@ function renderList(main,cur){
   const ticked=cur.items.filter(i=>i.done).length;
   acts.appendChild(dotsMenu("dots-"+cur.id,[
     {label:"Nimeä",rename:cur.name,go:n=>{cur.name=n}},
+    todo()?{label:"Valitse useita",disabled:!cur.items.length,go:()=>{ui.tsel=new Set();render()}}:
     logi()?{label:"Poista valinnat",disabled:!ticked,go:()=>{cur.items.forEach(i=>i.done=false);save();render()}}
           :{label:"Poista rastitetut"+(ticked?" ("+ticked+")":""),disabled:!ticked,go:()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}},
     {label:"Poista lista",del:true,confirm:"Poistetaanko lista \""+cur.name+"\" ja kaikki sen kohdat?",go:()=>{
@@ -878,6 +1041,23 @@ function renderList(main,cur){
     }}
   ]));
   bar.appendChild(acts);main.appendChild(bar);
+  // todo: choosing several tasks, for quick picks or the calendar
+  if(todo()&&ui.tsel){
+    ui.tsel.forEach(id=>{if(!cur.items.some(i=>i.id===id))ui.tsel.delete(id)});
+    const picked=cur.items.filter(i=>ui.tsel.has(i.id)),withDl=picked.filter(i=>i.dl),sb=el("div",{"class":"tselbar"});
+    sb.appendChild(el("b",{},picked.length+" valittu"));
+    sb.appendChild(btn(picked.length===cur.items.length?"Ei mitään":"Kaikki","",()=>{if(picked.length===cur.items.length)ui.tsel.clear();else cur.items.forEach(i=>ui.tsel.add(i.id));render()}));
+    const qb=state.tqcats.length?menuBtn("Pikavalintoihin \u25BE","","tselq",m=>quickTabPick(m,c=>{addToQuick(picked.map(i=>i.text),c);ui.tsel=null})):btn("Pikavalintoihin","",()=>{addToQuick(picked.map(i=>i.text),"");ui.tsel=null;render()});
+    qb.disabled=!picked.length;sb.appendChild(qb);
+    const cal=btn(withDl.length===1?"Google-kalenteriin":"Kalenteriin"+(withDl.length?" ("+withDl.length+")":""),"",()=>{
+      if(withDl.length===1)window.open(gcalUrl(withDl[0],cur.name),"_blank");
+      else{download(dfile(cur.name)+"-deadlinet.ics",todoIcs(withDl,cur.name),"text/calendar");toast(withDl.length+" tehtävää kalenteritiedostossa. Avaa se tai tuo Google-kalenteriin.")}
+      if(withDl.length<picked.length)setTimeout(()=>toast((picked.length-withDl.length)+" valitulla ei ole deadlinea, ne jäivät pois"),withDl.length===1?0:2700);
+    });
+    cal.disabled=!withDl.length;cal.title=withDl.length?"":"Valituilla ei ole deadlinea";sb.appendChild(cal);
+    sb.appendChild(btn("Valmis","pri",()=>{ui.tsel=null;render()}));
+    main.appendChild(sb);
+  }
   const nsel=cur.items.filter(i=>i.done).length;
   if(logi()&&nsel){
     const sb=el("div",{"class":"selbar"}),pl=nsel===1?"":"s";
@@ -895,7 +1075,8 @@ function renderList(main,cur){
   const ul=el("ul");
   cur.items.forEach((it,i)=>{
     const kids=cur.items[i+1]&&cur.items[i+1].indent>it.indent;
-    const li=el("li",{"class":(it.done?(logi()?"sel ":"done "):"")+(kids?"head":""),"data-id":it.id,"data-indent":it.indent});
+    const tsel=todo()&&ui.tsel;
+    const li=el("li",{"class":(it.done?(logi()?"sel ":"done "):"")+(kids?"head":"")+(tsel&&ui.tsel.has(it.id)?" tsel":""),"data-id":it.id,"data-indent":it.indent});
     li.style.paddingLeft=(14+it.indent*STEP)+"px";
     const grip=el("button",{"class":"grip",type:"button","aria-label":"Raahaa järjestääksesi tai sisentääksesi: "+it.text});
     grip.innerHTML=GRIP;
@@ -912,10 +1093,16 @@ function renderList(main,cur){
         items[k].done=all;
       }
       save();render();
+      if(todo()&&cb.checked)scheduleArchive();
     };
+    if(tsel){cb.checked=ui.tsel.has(it.id);cb.setAttribute("aria-label","Valitse "+it.text);cb.onchange=()=>{if(cb.checked)ui.tsel.add(it.id);else ui.tsel.delete(it.id);render()}}
     const t=el("span",{},it.text);
-    if(ideas())t.onclick=()=>openIdea(it,false);else inlineEdit(t,it.text,n=>{it.text=n});
+    if(ideas())t.onclick=()=>openIdea(it,false);else if(tsel)t.onclick=()=>{if(ui.tsel.has(it.id))ui.tsel.delete(it.id);else ui.tsel.add(it.id);render()};else inlineEdit(t,it.text,n=>{it.text=n});
     li.append(grip,t);
+    if(todo()){
+      if(it.dl){const d=btn(dlText(it.dl),"dl "+dlState(it.dl),()=>{ui.qopen="trow-"+it.id;ui.qsub={key:"trow-"+it.id,v:"dl"};render()});d.title="Muuta deadlinea";li.appendChild(d)}
+      if(!tsel)li.appendChild(todoRowMenu(it,cur));
+    }
     if(ideas()){
       const sl=sks(it);
       if(sl.length){
@@ -1289,6 +1476,7 @@ async function exportAll(){
     add("data/"+fname(f.name)+".xlsx",new Uint8Array(await exportXlsx(f,true).arrayBuffer()));
   }
   // plans
+  if(state.tdone.length)add("todo/Tehdyt.csv",csvText([["done","task","list","under","deadline"]].concat(state.tdone.map(d=>[new Date(d.at).toISOString(),d.text,d.list||"",d.p||"",d.dl||""]))));
   for(const b of state.blists)add("budget/"+fname(b.name)+".csv",csvText([["type","name","amount","per","per month"]].concat(b.items.map(r=>[{i:"income",e:"expense",s:"investment"}[r.k],r.text,bnum(r.a),{m:"month",w:"week",y:"year"}[r.f||"m"],Math.round(bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0]*100)/100]))));
   for(const p of state.plists){
     if(!p.x)continue;
@@ -1366,9 +1554,18 @@ function bforecast(b){
   for(let m=1;m<=12;m++){cash+=S.left;held=held*(1+r)+S.inv;put+=S.inv;out.push({m,cash,held,gain:held-put})}
   return out;
 }
-const BEXAMPLE=[["i","Palkka (netto)",2600],["e","Vuokra",850],["e","Ruoka",400],["e","Sähkö ja vesi",70],["e","Liikenne",120],["e","Puhelin ja netti",35],["e","Vakuutukset",480,"y"],["s","Indeksirahasto",250]];
+const BEXAMPLE=[["i","Palkka (netto)",2600],["e","Vuokra",850,0,"Asuminen"],["e","Ruoka",400,0,"Ruoka"],["e","Sähkö ja vesi",70,0,"Asuminen"],["e","Liikenne",120,0,"Liikenne"],["e","Puhelin ja netti",35,0,"Asuminen"],["e","Vakuutukset",480,"y","Vakuutukset"],["e","Harrastukset",60,0,"Vapaa-aika"],["s","Indeksirahasto",250]];
+// expense groups: these, the budget's own (x.groups) and any a row already has
+const BGROUPS=["Asuminen","Ruoka","Liikenne","Vakuutukset","Terveys","Vapaa-aika","Lainat","Muut"];
+const bgroups=b=>{const a=BGROUPS.concat((b.x&&b.x.groups)||[]);b.items.forEach(r=>{if(r.k==="e"&&r.g&&a.indexOf(r.g)<0)a.push(r.g)});return a};
+const bmon=r=>bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0];
+// expense totals per group, biggest first; rows with no group come last as "Ilman ryhmää"
+function bgsum(b){
+  const m=new Map();b.items.filter(r=>r.k==="e").forEach(r=>{const g=r.g||"";m.set(g,(m.get(g)||0)+bmon(r))});
+  return [...m.entries()].sort((x,y)=>(x[0]===""?1:0)-(y[0]===""?1:0)||y[1]-x[1]).map(([g,v])=>({g,v}));
+}
 function newBudget(name,example){
-  const b={id:uid(),name:name,items:example?BEXAMPLE.map(([k,t,a,f])=>Object.assign({id:uid(),k:k,text:t,a:a},f?{f:f}:{})):[],x:{kind:"budget",cash:example?1500:0,held:0,ret:5}};
+  const b={id:uid(),name:name,items:example?BEXAMPLE.map(([k,t,a,f,g])=>Object.assign({id:uid(),k:k,text:t,a:a},f?{f:f}:{},g?{g:g}:{})):[],x:{kind:"budget",cash:example?1500:0,held:0,ret:5}};
   state.blists.push(b);state.bactive=b.id;save();render();
 }
 // each kind's rows, the biggest monthly sum first (rows still without a sum stay last, in the order they were added)
@@ -1393,7 +1590,7 @@ function renderBudTabs(){
   const tabs=$("tabs"),cur=bcur(),sl=tabs.scrollLeft;tabs.textContent="";
   state.blists.forEach(b=>{
     const t=el("button",{"class":"tab",role:"tab","aria-selected":String(!!cur&&b.id===cur.id)},b.name);
-    t.onclick=()=>{state.bactive=b.id;save();render()};tabs.appendChild(t);
+    t.onclick=()=>{state.bactive=b.id;nav();render()};tabs.appendChild(t);
   });
   tabs.appendChild(menuBtn("+ Uusi budjetti \u25BE","tab new","list",m=>savedNamesMenu(m,"budget",{none:"Ei vielä tallennettuja nimiä",ph:"Uuden budjetin nimi",field:"Uuden budjetin nimi",make:n=>newBudget(n,false)})));
   if(cur)tabArrows(tabs,state.blists,cur.id,sl);
@@ -1418,7 +1615,7 @@ function renderBudget(main){
   // the summary and the forecast are drawn again on every keystroke; the rows stay as they are, so typing isn't interrupted
   // sync can swap in fresh copies of the budget's rows at any moment, so everything looks them up by id when used
   const bid=b.id,B=()=>state.blists.find(x=>x.id===bid)||b;
-  const paint=()=>{top.textContent="";fore.textContent="";paintTop(top,B());paintForecast(fore,B());document.querySelectorAll(".bud [data-share]").forEach(n=>{const r=B().items.find(x=>x.id===n.dataset.share);if(r)shareBar(n,r)})};
+  const paint=()=>{top.textContent="";fore.textContent="";paintTop(top,B());paintForecast(fore,B());document.querySelectorAll(".bud [data-share]").forEach(n=>{const r=B().items.find(x=>x.id===n.dataset.share);if(r)shareBar(n,r)});const gs=bgsum(B());document.querySelectorAll(".bud [data-gsum]").forEach(n=>{const o=gs.find(x=>x.g===n.dataset.gsum);n.textContent=euro(o?o.v:0)+"/kk"})};
   const S0=()=>bsum(B());
   function shareBar(n,r){
     const S=S0(),m=bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],base=r.k==="i"?S.inc:S.inc||1,p=S.inc>0?m/base*100:0;n.textContent="";
@@ -1431,8 +1628,12 @@ function renderBudget(main){
     if(k!=="i"){const i=el("i");i.style.background="var("+(k==="e"?"--b-exp":"--b-inv")+")";h.appendChild(i)}
     h.appendChild(document.createTextNode(title));head.append(h,tot);card.appendChild(head);
     const setTot=()=>{const S=S0();tot.textContent=euro(k==="i"?S.inc:k==="e"?S.exp:S.inv)+"/kk"};setTot();
-    const rows=b.items.filter(r=>r.k===k);
+    let rows=b.items.filter(r=>r.k===k);
+    // expenses: grouped under their group's heading, the biggest group first
+    const grouped=k==="e"&&rows.some(r=>r.g),heads=new Set();
+    if(grouped){const order=bgsum(b).map(o=>o.g);rows=rows.slice().sort((x,y)=>order.indexOf(x.g||"")-order.indexOf(y.g||""))}
     rows.forEach(r=>{
+      if(grouped&&!heads.has(r.g||"")){heads.add(r.g||"");const gh=el("div",{"class":"bgh"});gh.append(el("span",{},r.g||"Ilman ryhmää"),el("span",{"data-gsum":r.g||""}));card.appendChild(gh)}
       const row=el("div",{"class":"brow"});
       const t=el("input",{type:"text",value:r.text||"",placeholder:ph,"aria-label":title+": nimi",enterkeyhint:"next"});
       const a=el("input",{type:"text",inputmode:"decimal","class":"bamt",value:r.a===""||r.a==null?"":String(r.a).replace(".",","),placeholder:"0","aria-label":(r.text||title)+": summa euroina"});
@@ -1449,7 +1650,17 @@ function renderBudget(main){
       x.onclick=()=>{const bb=B();bb.items=bb.items.filter(y=>y.id!==rid);save();render()};
       t.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();a.focus()}};
       a.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();a.blur()}};
-      row.append(t,a,fq,x,sh);card.appendChild(row);
+      const meta=el("div",{"class":"bmeta"});meta.appendChild(sh);
+      if(k==="e"){
+        const gsel=el("select",{"class":"bgs","aria-label":"Ryhmä: "+(r.text||"meno")});
+        [["","Ryhmä \u25BE"]].concat(bgroups(B()).map(g=>[g,g]),[["+","Uusi ryhmä\u2026"]]).forEach(([v,l])=>{const o=el("option",{value:v},l);if((r.g||"")===v)o.selected=true;gsel.appendChild(o)});
+        if(r.g)gsel.classList.add("on");
+        gsel.onchange=()=>{const q=RR();if(!q)return;
+          if(gsel.value==="+"){gsel.value=q.g||"";askText("Uuden ryhmän nimi:","",n=>{const bb=B();bb.x.groups=(bb.x.groups||[]).filter(x=>x!==n).concat(BGROUPS.indexOf(n)<0?[n]:[]);const q2=RR();if(q2)q2.g=n;save();render()});return}
+          if(gsel.value)q.g=gsel.value;else delete q.g;save();render()};
+        meta.appendChild(gsel);
+      }
+      row.append(t,a,fq,x,meta);card.appendChild(row);
     });
     const ad=el("button",{"class":"badd",type:"button"},"+ "+addTxt);
     ad.onclick=()=>{const bb=B(),r={id:uid(),k:k,text:"",a:""};const last=bb.items.map(y=>y.k).lastIndexOf(k);bb.items.splice(last<0?bb.items.length:last+1,0,r);ui.bfocus=r.id;save();render()};
@@ -1479,6 +1690,18 @@ function paintTop(top,b){
   }else card.appendChild(el("div",{"class":"bsub"},"Lisää tulot alle, niin näet, mihin rahat menevät.")).style.marginTop="8px";
   if(S.left<0)card.appendChild(el("div",{"class":"bwarn"},"\u26A0 Menot ja sijoitukset ovat "+euro(-S.left)+" kuukaudessa enemmän kuin tulot."));
   top.appendChild(card);
+  // expenses by group: one bar each, longest first, with the sum and its share of all expenses beside it
+  const G=bgsum(b);
+  if(S.exp>0&&G.some(o=>o.g)){
+    const gc=el("div",{"class":"bcard"}),hd=el("div",{"class":"bhead"});hd.append(el("h3",{},"Menot ryhmittäin"),el("span",{"class":"bsub"},"osuus menoista"));gc.appendChild(hd);
+    const mx=Math.max(...G.map(o=>o.v))||1;
+    G.forEach(o=>{
+      const r=el("div",{"class":"bgr",title:(o.g||"Ilman ryhmää")+": "+euro(o.v)+"/kk, "+pct(o.v/S.exp*100)+" menoista"+(S.inc>0?", "+pct(o.v/S.inc*100)+" tuloista":"")});
+      const tr=el("div",{"class":"bgt"}),bar=el("b");bar.style.width=(o.v/mx*100)+"%";tr.appendChild(bar);
+      r.append(el("span",{"class":"bgn"},o.g||"Ilman ryhmää"),tr,el("span",{"class":"bgv"},euro(o.v)),el("span",{"class":"bgp"},pct(o.v/S.exp*100)));gc.appendChild(r);
+    });
+    top.appendChild(gc);
+  }
 }
 // forecast: two lines over the next 12 months, a crosshair with the month's figures, and the same as a table
 function paintForecast(fore,b){
@@ -1538,7 +1761,7 @@ function renderPlanTabs(){
   const tabs=$("tabs"),cur=pcurrent(),sl=tabs.scrollLeft;tabs.textContent="";
   state.plists.forEach(p=>{
     const b=el("button",{"class":"tab",role:"tab","aria-selected":String(!!cur&&p.id===cur.id)},p.name);
-    b.onclick=()=>{state.pactive=p.id;ui.moreFor=null;ui.planEdit=null;save();render()};
+    b.onclick=()=>{state.pactive=p.id;ui.moreFor=null;ui.planEdit=null;nav();render()};
     tabs.appendChild(b);
   });
   tabs.appendChild(menuBtn("+ Uusi suunnitelma \u25BE","tab new","list",m=>savedNamesMenu(m,"planner",{none:"Ei vielä tallennettuja nimiä",ph:"Uusi suunnitelman nimi",field:"Uuden suunnitelman nimi",
@@ -2756,7 +2979,7 @@ function renderFormTabs(){
   const tabs=$("tabs"),cur=dcurrent(),sl=tabs.scrollLeft;tabs.textContent="";
   state.dlists.forEach(f=>{
     const b=el("button",{"class":"tab",role:"tab","aria-selected":String(!!cur&&f.id===cur.id)},f.name);
-    b.onclick=()=>{state.dactive=f.id;ui.dataEdit=false;ui.moreFor=null;save();render()};
+    b.onclick=()=>{state.dactive=f.id;ui.dataEdit=false;ui.moreFor=null;nav();render()};
     tabs.appendChild(b);
   });
   tabs.appendChild(menuBtn("+ Uusi lomake \u25BE","tab new","list",m=>savedNamesMenu(m,"data",{none:"Ei vielä tallennettuja nimiä",ph:"Uusi lomakkeen nimi",field:"Uuden lomakkeen nimi",
@@ -3697,7 +3920,7 @@ $("meals").onclick=()=>{ui.view="meals";render()};
   b.onclick=()=>{ui.qopen=ui.qopen===k?false:k;ui.qedit=false;if(k==="stock")ui.stockSel.clear();render()}});
 $("setb").onclick=()=>{ui.view="settings";render()};
 $("recipes").onclick=()=>{ui.view="recipes";render()};
-document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";ui.dataEdit=false;save();render()});
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";ui.dataEdit=false;nav();render()});
 $("add").onsubmit=e=>{
   e.preventDefault();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
@@ -3744,6 +3967,12 @@ if(vv){
 }
 
 undo.base=snapData();undo.nav=snapNav();
+// reopen the view the app was left on (a recipe, a meal, settings ...), if it still exists
+try{const v=JSON.parse(localStorage.getItem(VKEY));if(v&&v.view){
+  Object.assign(ui,{recipeId:v.recipeId||null,mealId:v.mealId||null,placeId:v.placeId||null});ui.view=v.view;
+  if(ui.view==="meal"&&!meal()||ui.view==="place"&&!place()||ui.view==="recipe"&&!recipe())ui.view="list";
+}}catch(e){}
+if(archiveDone()){persist()} // tasks ticked just before the app was closed
 $("undob").onclick=undoNow;$("redob").onclick=redoNow;undoBtn();imgGc();
 render();
 if("serviceWorker" in navigator){
