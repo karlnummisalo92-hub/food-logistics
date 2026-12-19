@@ -751,10 +751,11 @@ function dotsMenu(key,entries){
   const b=menuBtn("\u22EF","more",key,m=>{
     const sub=ui.qsub&&ui.qsub.key===key&&entries[ui.qsub.i];
     if(sub&&sub.confirm){confirmBox(m,sub.confirm,sub.yes,sub.go);return}
+    if(sub&&sub.build){sub.build(m);return}
     if(sub&&sub.rename!=null){m.classList.add("qwide");nameForm(m,{value:sub.rename,ph:"Uusi nimi",ok:"OK",focus:true,top:true,go:n=>{closeMenu();sub.go(n);save();render()}});return}
     m.setAttribute("role","menu");
     entries.forEach((e,i)=>{if(!e)return;
-      const it=btn(e.label,"qitem"+(e.del?" qdelitem":""),()=>{if(e.confirm||e.rename!=null){ui.qsub={key:key,i:i};render()}else{closeMenu();e.go()}});
+      const it=btn(e.label,"qitem"+(e.del?" qdelitem":""),()=>{if(e.confirm||e.rename!=null||e.build){ui.qsub={key:key,i:i};render()}else{closeMenu();e.go()}});
       it.setAttribute("role","menuitem");it.disabled=!!e.disabled;m.appendChild(it)});
   },{onOpen:()=>{ui.qsub=null}});
   b.setAttribute("aria-label","Lisää valintoja");b.title="Lisää valintoja";return b;
@@ -1052,6 +1053,7 @@ function renderList(main,cur){
   const ticked=cur.items.filter(i=>i.done).length;
   acts.appendChild(dotsMenu("dots-"+cur.id,[
     {label:"Nimeä",rename:cur.name,go:n=>{cur.name=n}},
+    state.mode==="food"&&{label:"Lisää ainesosiin\u2026",disabled:!cur.items.length,build:m=>ingPick(m,cur)},
     todo()?{label:"Valitse useita",disabled:!cur.items.length,go:()=>{ui.tsel=new Set();render()}}:
     logi()?{label:"Poista valinnat",disabled:!ticked,go:()=>{cur.items.forEach(i=>i.done=false);save();render()}}
           :{label:"Poista rastitetut"+(ticked?" ("+ticked+")":""),disabled:!ticked,go:()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}},
@@ -3942,6 +3944,25 @@ function openPasteIng(){
   if(!d.open)d.showModal();
 }
 // Ainesosat: your own ingredient menu. Tick what you need and tap a list; Muokkaa renames, links and removes.
+// Kauppalista ⋯ > Lisää ainesosiin: tick items of the list to keep them in Ainesosat (ones already there are left out)
+function ingPick(m,cur){
+  m.classList.add("qeditm");
+  const have=new Set(state.stock.map(t=>t.toLowerCase())),seen=new Set(),cand=[];
+  cur.items.forEach(i=>{const t=cap(String(i.text||"").trim()),k=t.toLowerCase();if(t&&!have.has(k)&&!seen.has(k)){seen.add(k);cand.push(t)}});
+  if(!ui.ingSel)ui.ingSel=new Set();
+  if(!cand.length){m.appendChild(el("div",{"class":"qnone"},"Kaikki listan kohteet ovat jo ainesosissa."));return}
+  m.appendChild(el("div",{"class":"qhead"},"Rastita, mitkä lisätään ainesosiin"));
+  const ch=el("div",{"class":"qpick"});
+  cand.forEach(t=>{const l=el("label",{"class":"qcheck"}),cb=el("input",{type:"checkbox"});cb.checked=ui.ingSel.has(t);
+    cb.onchange=()=>{if(cb.checked)ui.ingSel.add(t);else ui.ingSel.delete(t)};l.append(cb,el("span",{},t));ch.appendChild(l)});
+  m.appendChild(ch);
+  m.appendChild(btn("Valitse kaikki","qitem",()=>{cand.forEach(t=>ui.ingSel.add(t));m.querySelectorAll(".qpick input").forEach(c=>c.checked=true)}));
+  m.appendChild(btn("+ Lisää ainesosiin","qitem qedit",()=>{
+    const sel=cand.filter(t=>ui.ingSel.has(t));if(!sel.length){toast("Rastita ensin lisättävät");return}
+    sel.forEach(t=>state.stock.push(t));ui.ingSel=null;closeMenu();save();render();
+    toast(sel.length===1?"\""+sel[0]+"\" lisätty ainesosiin":sel.length+" lisätty ainesosiin");
+  }));
+}
 // Ateriat ▾: tick meals, then tap a list; each meal goes there with its ingredients under it
 function mealsMenu(m){
   m.classList.add("qeditm");
