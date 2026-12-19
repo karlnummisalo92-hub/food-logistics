@@ -109,6 +109,16 @@ body[data-v="settings"] main .note,body[data-v="settings"] main p.note{max-width
 .scald.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
 .sdlab{display:inline-flex;align-items:center;gap:6px}
 .sdate{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 12px;font-weight:600;cursor:pointer}
+.twheel{padding:4px 12px 8px}
+.twlab{font-size:.8rem;color:var(--muted);font-weight:600;padding-bottom:4px}
+.twrow{position:relative;display:flex;align-items:center;justify-content:center;gap:6px}
+.twrow::before{content:"";position:absolute;left:0;right:0;top:50%;height:36px;margin-top:-18px;border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.twsep{font-weight:700;font-size:1.2rem}
+.wheel{position:relative;width:70px;height:180px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);outline:none}
+.wheel::-webkit-scrollbar{display:none}
+.wpad{height:72px}
+.witem{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;font-size:1.05rem;color:var(--muted);cursor:pointer;font-variant-numeric:tabular-nums}
+.witem.on{color:var(--ink);font-weight:700;font-size:1.2rem}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.9rem;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
 .done-search{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:0 0 6px}
 .dday{font-weight:700;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:14px 2px 4px}
@@ -978,8 +988,8 @@ function dlForm(m,it,list){
   const f=el("form",{"class":"qform"}),cur=it.dl?String(it.dl).split("T"):[],today=new Date();
   const di={value:cur[0]||isoD(today),focus(){}},dl=scrollCal(di);m.classList.add("qcalm");
   const tc=el("label",{"class":"qcheck"}),cb=el("input",{type:"checkbox"});cb.checked=!!cur[1];tc.append(cb,el("span",{},"Lisää kellonaika"));
-  const tl=el("label",{"class":"qfld"}),ti=el("input",{type:"time"});ti.value=cur[1]||"12:00";tl.append(el("span",{},"Kello"),ti);tl.hidden=!cb.checked;
-  cb.onchange=()=>{tl.hidden=!cb.checked};
+  const ti={value:cur[1]||"12:00"},tl=timeWheels(ti);tl.hidden=!cb.checked;
+  cb.onchange=()=>{tl.hidden=!cb.checked;if(cb.checked)tl.center();const fl=m.closest(".qfloat");if(fl){m.style.maxHeight="";m.style.overflowY="";placeFloat(fl)}};
   f.append(dl,tc,tl);m.appendChild(f);
   const val=()=>di.value?di.value+(cb.checked&&ti.value?"T"+ti.value:""):null;
   const acts=el("div",{"class":"qacts"});
@@ -1026,6 +1036,31 @@ function scrollCal(box,onPick){
   w.append(top,wd,sc);showSel();
   setTimeout(()=>jump(box.value),0);
   return w;
+}
+// A rolling time picker: hours and minutes (every 5 minutes) as two wheels; the row in the middle band is the chosen one.
+// box.value is "HH:MM".
+function wheel(vals,cur,onSet,label){
+  const H=36,w=el("div",{"class":"wheel",role:"listbox","aria-label":label,tabindex:"0"}),items=[];
+  w.appendChild(el("div",{"class":"wpad"}));
+  vals.forEach((v,i)=>{const b=el("div",{"class":"witem",role:"option"},v);b.onclick=()=>w.scrollTo({top:i*H,behavior:"smooth"});items.push(b);w.appendChild(b)});
+  w.appendChild(el("div",{"class":"wpad"}));
+  let idx=Math.max(0,vals.indexOf(cur)),t=null;
+  const mark=()=>items.forEach((b,i)=>{b.classList.toggle("on",i===idx);b.setAttribute("aria-selected",String(i===idx))});
+  w.onscroll=()=>{const i=Math.max(0,Math.min(vals.length-1,Math.round(w.scrollTop/H)));if(i!==idx){idx=i;mark();onSet(vals[i])}clearTimeout(t);t=setTimeout(()=>{if(Math.abs(w.scrollTop-idx*H)>1)w.scrollTo({top:idx*H,behavior:"smooth"})},140)};
+  w.onkeydown=e=>{const d=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;if(d){e.preventDefault();w.scrollTo({top:Math.max(0,Math.min(vals.length-1,idx+d))*H,behavior:"smooth"})}};
+  w.center=()=>{w.scrollTop=idx*H};mark();
+  return w;
+}
+function timeWheels(box){
+  let [h,m]=String(box.value||"12:00").split(":");
+  const two=n=>String(n).padStart(2,"0"),hours=Array.from({length:24},(_,i)=>two(i)),mins=Array.from({length:12},(_,i)=>two(i*5));
+  if(mins.indexOf(m)<0){m=two(Math.round(+m/5)*5%60)}box.value=h+":"+m;
+  const out=el("div",{"class":"twheel"}),lab=el("div",{"class":"twlab"},"Kello");
+  const row=el("div",{"class":"twrow"});
+  const wh=wheel(hours,h,v=>{h=v;box.value=h+":"+m},"Tunnit"),wm=wheel(mins,m,v=>{m=v;box.value=h+":"+m},"Minuutit");
+  row.append(wh,el("div",{"class":"twsep"},":"),wm);out.append(lab,row);
+  out.center=()=>setTimeout(()=>{wh.center();wm.center()},0);out.center();
+  return out;
 }
 // ⋯ beside a task: deadline, quick picks, calendar
 function todoRowMenu(it,cur){
