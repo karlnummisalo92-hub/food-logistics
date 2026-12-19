@@ -286,6 +286,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud{--b-exp:#f47230;--b-inv:#257de0;--b-sav:#00b894;--b-neg:#B3382C}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bud{--b-exp:#e76624;--b-inv:#338ced;--b-sav:#00a888;--b-neg:#E8776C}}
 :root[data-theme="dark"] .bud{--b-exp:#e76624;--b-inv:#338ced;--b-sav:#00a888;--b-neg:#E8776C}
+.bud:focus-within{padding-bottom:50vh}
 .bud .bcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:0 0 12px}
 .bud .bhero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 14px}
 .bud .bbig{font-size:2.1rem;font-weight:750;letter-spacing:-.02em;line-height:1.05}
@@ -338,7 +339,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 </head>
 <body>
 <div id="sstat" role="status" aria-live="polite"></div>
-<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Ruoka</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button><button type="button" data-m="budget">Budjetti</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn hund" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn hund" id="redob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span id="redon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
+<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Kauppalista</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button><button type="button" data-m="budget">Budjetti</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn hund" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn hund" id="redob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span id="redon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Listasi"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -433,7 +434,7 @@ function logChange(src,a,b,what){
   else arr.push({at:now,src:src,what:what||"",lines:lines.slice(0,12)});
   try{localStorage.setItem(CKEY,JSON.stringify(arr.slice(-CMAX)))}catch(e){}
 }
-const SECNAME={lists:"Ruoka",tlists:"Todo",llists:"Logistiikka",ilists:"Ideat",dlists:"Data",plists:"Suunnittelu",blists:"Budjetti"};
+const SECNAME={lists:"Kauppalista",tlists:"Todo",llists:"Logistiikka",ilists:"Ideat",dlists:"Data",plists:"Suunnittelu",blists:"Budjetti"};
 function describeChanges(A,B){
   const out=[],q=t=>"\u201C"+String(t||"").slice(0,40)+"\u201D",byId=a=>{const m={};(a||[]).forEach(x=>{if(x&&x.id)m[x.id]=x});return m};
   for(const k in SECNAME){
@@ -926,13 +927,13 @@ function renderList(main,cur){
       if(nl||ni)li.appendChild(el("small",{"class":"tag"},[nl?nl+" linkki"+(nl>1?"ä":""):"",ni?ni+" kuva"+(ni>1?"a":""):""].filter(Boolean).join(", ")));
       li.appendChild(btn("Tiedot","sm",()=>openIdea(it,false)));
     }
-    // grocery lists: how many (\u2212 n +) and an amount you write yourself, like 400g
+    // grocery lists: how many (\u2212 n +) and an amount you write yourself, like 400g; both empty until you set them
     if(state.mode==="food"){
-      const q=el("div",{"class":"qty"}),n=it.q||1;
-      const minus=btn("\u2212","qb",()=>{if((it.q||1)>1){it.q=(it.q||1)-1;if(it.q===1)delete it.q;save();render()}});
-      minus.setAttribute("aria-label","Vähemmän: "+it.text);if(n<=1)minus.disabled=true;
-      const plus=btn("+","qb",()=>{it.q=(it.q||1)+1;save();render()});plus.setAttribute("aria-label","Enemmän: "+it.text);
-      q.append(minus,el("b",{"aria-label":"Määrä"},String(n)),plus);
+      const q=el("div",{"class":"qty"}),n=it.q||0;
+      const minus=btn("\u2212","qb",()=>{if(it.q>1)it.q--;else delete it.q;save();render()});
+      minus.setAttribute("aria-label","Vähemmän: "+it.text);if(!n)minus.disabled=true;
+      const plus=btn("+","qb",()=>{it.q=(it.q||0)+1;save();render()});plus.setAttribute("aria-label","Enemmän: "+it.text);
+      q.append(minus,el("b",{"aria-label":"Kappalemäärä"},n?String(n):""),plus);
       const amt=el("input",{type:"text","class":"amt",placeholder:"määrä","aria-label":"Määrä: "+it.text,maxlength:"12"});
       amt.value=it.amt||"";
       amt.onchange=()=>{const v=amt.value.trim();if(v)it.amt=v;else delete it.amt;save()};
@@ -1184,7 +1185,7 @@ async function exportJson(){
 }
 function exportCsv(){
   const rows=[["section","list","indent","status","text","note","links"]];
-  [["Ruoka",state.lists],["Todo",state.tlists],["Logistiikka",state.llists],["Ideat",state.ilists]].forEach(a=>a[1].forEach(l=>{
+  [["Kauppalista",state.lists],["Todo",state.tlists],["Logistiikka",state.llists],["Ideat",state.ilists]].forEach(a=>a[1].forEach(l=>{
     if(!l.items.length)rows.push([a[0],l.name,"","","","",""]);
     l.items.forEach(i=>rows.push([a[0],l.name,i.indent,i.done?"ticked":"",i.text,i.note||"",(i.links||[]).join(" ")]));
   }));
@@ -1259,8 +1260,8 @@ async function exportAll(){
       const md=["# "+l.name,""];
       for(const i of l.items){
         const im=(i.images||[]).map(id=>{imgs.push(id);return "images/"+id});
-        rows.push([l.name,i.indent|0,i.done?"yes":"",i.text].concat(food?[i.q||1,i.amt||""]:[]).concat([i.note||"",(i.links||[]).join(" ")]).concat(dir==="ideas"?[im.join(" ")]:[]));
-        md.push("  ".repeat(i.indent|0)+"- ["+(i.done?"x":" ")+"] "+i.text+(food&&((i.q||1)>1||i.amt)?" ("+[(i.q||1)>1?i.q+" x":"",i.amt||""].filter(Boolean).join(" ")+")":""));
+        rows.push([l.name,i.indent|0,i.done?"yes":"",i.text].concat(food?[i.q||"",i.amt||""]:[]).concat([i.note||"",(i.links||[]).join(" ")]).concat(dir==="ideas"?[im.join(" ")]:[]));
+        md.push("  ".repeat(i.indent|0)+"- ["+(i.done?"x":" ")+"] "+i.text+(food&&(i.q||i.amt)?" ("+[i.q?i.q+" x":"",i.amt||""].filter(Boolean).join(" ")+")":""));
         if(i.note)md.push("  ".repeat((i.indent|0)+1)+i.note.replace(/\n/g," "));
         (i.links||[]).forEach(u=>md.push("  ".repeat((i.indent|0)+1)+"<"+u+">"));
         im.forEach(u=>md.push("  ".repeat((i.indent|0)+1)+"![]("+u+")"));
@@ -1370,6 +1371,24 @@ function newBudget(name,example){
   const b={id:uid(),name:name,items:example?BEXAMPLE.map(([k,t,a,f])=>Object.assign({id:uid(),k:k,text:t,a:a},f?{f:f}:{})):[],x:{kind:"budget",cash:example?1500:0,held:0,ret:5}};
   state.blists.push(b);state.bactive=b.id;save();render();
 }
+// each kind's rows, the biggest monthly sum first (rows still without a sum stay last, in the order they were added)
+function bsort(b){
+  const m=r=>r.a===""||r.a==null?-Infinity:bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],idx=new Map(b.items.map((r,i)=>[r,i]));
+  b.items=BKINDS.flatMap(([k])=>b.items.filter(r=>r.k===k).sort((x,y)=>m(y)-m(x)||idx.get(x)-idx.get(y))).concat(b.items.filter(r=>!BKINDS.some(([k])=>k===r.k)));
+}
+// scroll a focused field into the part of the screen the keyboard leaves free (it opens a moment after the tap)
+function bVisible(n){
+  const go=()=>{if(document.activeElement!==n)return;const vv=window.visualViewport,h=vv?vv.height:innerHeight,top=vv?vv.offsetTop:0,r=n.getBoundingClientRect(),mid=top+h*0.4;
+    if(r.top<top+60||r.bottom>top+h-20){const m=$("main");m.scrollTop+=r.top-mid}};
+  setTimeout(go,120);setTimeout(go,450);
+}
+// draw again after a sum changed (rows may move), keeping the field that was tapped next in focus
+function bRedraw(){
+  setTimeout(()=>{
+    const ae=document.activeElement,row=ae&&ae.closest&&ae.closest(".bud .brow"),sh=row&&row.querySelector("[data-share]");
+    ui.bkeep=sh?{id:sh.dataset.share,f:ae.classList.contains("bamt")?".bamt":ae.tagName==="SELECT"?"select":"input"}:null;render();
+  },0);
+}
 function renderBudTabs(){
   const tabs=$("tabs"),cur=bcur(),sl=tabs.scrollLeft;tabs.textContent="";
   state.blists.forEach(b=>{
@@ -1422,8 +1441,11 @@ function renderBudget(main){
       const sh=el("div",{"class":"bbar","data-share":r.id});
       const rid=r.id,RR=()=>B().items.find(y=>y.id===rid);
       t.oninput=()=>{const q=RR();if(q)q.text=t.value};t.onchange=()=>{const q=RR();if(q){q.text=t.value.trim();save()}};
-      a.oninput=()=>{const q=RR();if(q)q.a=a.value.trim()===""?"":bnum(a.value);setTot();paint()};a.onchange=()=>{const q=RR();if(q){q.a=a.value.trim()===""?"":bnum(a.value);save()}setTot();paint()};
-      fq.onchange=()=>{const q=RR();if(q){if(fq.value==="m")delete q.f;else q.f=fq.value;save()}setTot();paint()};
+      a.oninput=()=>{const q=RR();if(q)q.a=a.value.trim()===""?"":bnum(a.value);setTot();paint()};a.onchange=()=>{const q=RR();if(q){q.a=a.value.trim()===""?"":bnum(a.value);bsort(B());save();bRedraw()}};
+      fq.onchange=()=>{const q=RR();if(q){if(fq.value==="m")delete q.f;else q.f=fq.value;bsort(B());save();bRedraw()}};
+      // a tap on the sum selects it all, so typing replaces it; the field is kept clear of the keyboard
+      a.onfocus=()=>{const v0=a.value;setTimeout(()=>{if(a.value===v0)try{a.select()}catch(e){}},0);bVisible(a)};t.onfocus=()=>bVisible(t);
+      a.onmouseup=e=>e.preventDefault();
       x.onclick=()=>{const bb=B();bb.items=bb.items.filter(y=>y.id!==rid);save();render()};
       t.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();a.focus()}};
       a.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();a.blur()}};
@@ -1435,6 +1457,7 @@ function renderBudget(main){
   });
   root.appendChild(fore);
   paint();
+  if(ui.bkeep){const k=ui.bkeep;ui.bkeep=null;const n=document.querySelector('.bud [data-share="'+k.id+'"]'),i=n&&n.parentNode.querySelector(k.f);if(i)i.focus({preventScroll:true})}
   if(ui.bfocus){const id=ui.bfocus;ui.bfocus=null;queueMicrotask(()=>{const n=document.querySelector('.bud [data-share="'+id+'"]');const i=n&&n.parentNode.querySelector("input");if(i){i.focus();i.scrollIntoView({block:"center"})}})}
 }
 // headline: what is left a month, the saving rate, and where each euro of income goes
