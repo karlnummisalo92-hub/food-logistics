@@ -79,7 +79,7 @@ body[data-v="settings"] main .btn.sec{background:var(--surface);color:var(--ink)
 body[data-v="settings"] main .note,body[data-v="settings"] main p.note{max-width:62ch}
 @media (min-width:760px){
   /* tablets and computers: the page keeps a readable width in the middle, except where it needs room (forms, plans) */
-  body:not([data-wide]) header,body:not([data-wide]) #tabs{width:100%;max-width:920px;margin-left:auto;margin-right:auto}
+  header,#tabs{width:100%;max-width:920px;margin-left:auto;margin-right:auto}
   body:not([data-wide]) main{padding-left:max(16px,calc((100% - 888px)/2));padding-right:max(16px,calc((100% - 888px)/2))}
   body:not([data-wide]) main>.btn{max-width:420px}
   body[data-v="settings"] main{padding-left:max(16px,calc((100% - 720px)/2));padding-right:max(16px,calc((100% - 720px)/2))}
@@ -121,6 +121,8 @@ body[data-v="settings"] main .note,body[data-v="settings"] main p.note{max-width
 .witem.on{color:var(--ink);font-weight:700;font-size:1.2rem}
 .qunit{align-self:center;color:var(--muted);font-weight:600;padding:0 2px}
 .farrow{cursor:pointer}
+.sseg{display:inline-flex;flex-wrap:wrap}
+.sseg button{font-size:.82rem;padding:5px 9px}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.9rem;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
 .done-search{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:0 0 6px}
 .dday{font-weight:700;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:14px 2px 4px}
@@ -1541,7 +1543,7 @@ function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100%
   s+='</g>\n<g id="furniture" fill="#EEF5F3" stroke="#7A8584" stroke-width="0.3">';
   p.items.filter(i=>i.t==="f").forEach(i=>{const b=furnBox(i),L=furnLabel(i);s+='<rect x="'+b[0]+'" y="'+b[1]+'" width="'+i.w+'" height="'+i.h+'"/>';if(i.text)s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+L.size*0.35)+'" font-size="'+L.size+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'});
   s+='</g>\n<g id="stairs" fill="none" stroke="#4B5563" stroke-width="0.3">';
-  p.items.filter(i=>i.t==="s").forEach(i=>{const G=stairGeom(i);s+='<path d="M'+G.c.map(q=>q[0]+" "+q[1]).join(" L")+' Z" fill="#F3F4F6"/>';G.tr.concat([G.arrow],G.head).forEach(([a,b])=>s+=L(a,b,"#4B5563",0.3))});
+  p.items.filter(i=>i.t==="s").forEach(i=>{const G=stairGeom(i);G.polys.forEach(P=>s+='<path d="M'+P.map(q=>q[0]+" "+q[1]).join(" L")+' Z" fill="#F3F4F6"/>');G.tr.concat(G.arr).forEach(([a,b])=>s+=L(a,b,"#4B5563",0.3))});
   s+='</g>\n<g id="walls">';p.items.filter(i=>i.t==="w").forEach(i=>s+=L(i.a,i.b,"#1A1F1F",2,' stroke-linecap="square"'));
   s+='</g>\n<g id="doors-windows">';
   p.items.filter(i=>i.t==="d"||i.t==="n").forEach(i=>{
@@ -1558,7 +1560,7 @@ function floorDxf(p){ // AutoCAD R12 text format, in metres, on layers WALLS, DO
   p.items.forEach(i=>{
     if(i.t==="f"){const b=furnBox(i),c=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]];c.forEach((q,k)=>{const r=c[(k+1)%4];o.push("0","LINE","8","FURNITURE","10",m(q[0]),"20",m(-q[1]),"30","0","11",m(r[0]),"21",m(-r[1]),"31","0")});
       if(i.text)o.push("0","TEXT","8","FURNITURE","10",m(i.a[0]),"20",m(-i.a[1]),"30","0","40",m(furnLabel(i).size),"1",i.text,"72","1","11",m(i.a[0]),"21",m(-i.a[1]),"31","0");return}
-    if(i.t==="s"){const G=stairGeom(i),seg=(a,b)=>o.push("0","LINE","8","STAIRS","10",m(a[0]),"20",m(-a[1]),"30","0","11",m(b[0]),"21",m(-b[1]),"31","0");G.c.forEach((q,k)=>seg(q,G.c[(k+1)%4]));G.tr.concat([G.arrow],G.head).forEach(([a,b])=>seg(a,b));return}
+    if(i.t==="s"){const G=stairGeom(i),seg=(a,b)=>o.push("0","LINE","8","STAIRS","10",m(a[0]),"20",m(-a[1]),"30","0","11",m(b[0]),"21",m(-b[1]),"31","0");G.polys.forEach(P=>P.forEach((q,k)=>seg(q,P[(k+1)%P.length])));G.tr.concat(G.arr).forEach(([a,b])=>seg(a,b));return}
     if(i.t==="r"){if(i.text)o.push("0","TEXT","8","ROOMS","10",m(i.a[0]),"20",m(-i.a[1]),"30","0","40","0.36","1",i.text,"72","1","11",m(i.a[0]),"21",m(-i.a[1]),"31","0");return}
     o.push("0","LINE","8",{w:"WALLS",d:"DOORS",n:"WINDOWS"}[i.t],"10",m(i.a[0]),"20",m(-i.a[1]),"30","0","11",m(i.b[0]),"21",m(-i.b[1]),"31","0");
   });
@@ -2387,12 +2389,20 @@ function renderFloor(main,p,edit){
     const L=Math.hypot(it.b[0]-it.a[0],it.b[1]-it.a[1])||1;
     m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Portaat \u00B7 "+stairGeom(it).steps+" askelmaa"));
     const f=el("form",{"class":"qform"}),row=(t,val)=>{const l=el("label",{"class":"qfld"}),i=el("input",{type:"text",inputmode:"decimal"});i.value=String(Math.round(val*10));l.append(el("span",{},t),i);f.appendChild(l);return i};
-    const iw=row("Leveys (cm)",it.w||9),il=row("Pituus (cm)",L);m.appendChild(f);
-    const go=()=>{const w=parseFloat(iw.value.replace(",","."))/10,l=parseFloat(il.value.replace(",","."))/10;if(!(w>=3&&w<500)){iw.focus();return}if(!(l>=4&&l<2000)){il.focus();return}
-      keep();const u=[(it.b[0]-it.a[0])/L,(it.b[1]-it.a[1])/L];it.w=w;it.b=[Math.round((it.a[0]+u[0]*l)*100)/100,Math.round((it.a[1]+u[1]*l)*100)/100];closeMenu();save();render()};
+    // shape: straight, a quarter turn (L) or a half turn (U), to the left or right
+    const seg=(name,opts,cur,on)=>{const l=el("div",{"class":"qfld"}),g=el("div",{"class":"useg sseg",role:"group","aria-label":name});l.append(el("span",{},name),g);
+      opts.forEach(([k,t])=>{const b=btn(t,"",()=>{on(k);g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});b.setAttribute("aria-pressed",String(k===cur));g.appendChild(b)});f.appendChild(l);return l};
+    let K=it.k||"",D=it.d===-1?-1:1;
+    seg("Malli",[["","Suora"],["L","L, \u00BC käännös"],["U","U, \u00BD käännös"]],K,k=>{K=k;tside.hidden=tl2.hidden=!K});
+    const iw=row("Leveys (cm)",it.w||9),il=row("1. osan pituus (cm)",L);
+    const tside=seg("Kääntyy",[[1,"Vasemmalle"],[-1,"Oikealle"]],D,d=>{D=d}),il2=row("2. osan pituus (cm)",it.l2||L),tl2=il2.parentNode;tside.hidden=tl2.hidden=!K;
+    m.appendChild(f);
+    const go=()=>{const w=parseFloat(iw.value.replace(",","."))/10,l=parseFloat(il.value.replace(",","."))/10,l2=parseFloat(il2.value.replace(",","."))/10;if(!(w>=3&&w<500)){iw.focus();return}if(!(l>=2&&l<2000)){il.focus();return}if(K&&!(l2>=2&&l2<2000)){il2.focus();return}
+      keep();const u=[(it.b[0]-it.a[0])/L,(it.b[1]-it.a[1])/L];it.w=w;it.b=[Math.round((it.a[0]+u[0]*l)*100)/100,Math.round((it.a[1]+u[1]*l)*100)/100];
+      if(K){it.k=K;it.d=D;it.l2=Math.round(l2*100)/100}else{delete it.k;delete it.d;delete it.l2}closeMenu();save();render()};
     f.onsubmit=e=>{e.preventDefault();go()};const sb=btn("","",null);sb.type="submit";sb.hidden=true;f.appendChild(sb);
     const acts=el("div",{"class":"qacts"});
-    acts.append(btn("Tallenna","pri",go),btn("Käännä suunta","",()=>{keep();const a=it.a;it.a=it.b;it.b=a;closeMenu();save();render()}),btn("Poista portaat","dang",()=>{keep();p.items=p.items.filter(x=>x!==it);closeMenu();save();render()}));
+    acts.append(btn("Tallenna","pri",go),...(it.k?[]:[btn("Käännä ylös/alas","",()=>{keep();const a=it.a;it.a=it.b;it.b=a;closeMenu();save();render()})]),btn("Kierrä 90\u00B0","",()=>{keep();const dx=it.b[0]-it.a[0],dy=it.b[1]-it.a[1];it.b=[Math.round((it.a[0]-dy)*100)/100,Math.round((it.a[1]+dx)*100)/100];closeMenu();save();render()}),btn("Poista portaat","dang",()=>{keep();p.items=p.items.filter(x=>x!==it);closeMenu();save();render()}));
     m.appendChild(acts);
   }
   function wallLenForm(m,w){
@@ -2416,9 +2426,9 @@ function renderFloor(main,p,edit){
     }
     else if(it.t==="s"){
       const G=stairGeom(it),sw=0.3;
-      g.appendChild(sv("path",{d:"M"+G.c.map(q=>q[0]+" "+q[1]).join(" L")+" Z",fill:"var(--surface)",stroke:"var(--muted)","stroke-width":sw}));
+      G.polys.forEach(P=>g.appendChild(sv("path",{d:"M"+P.map(q=>q[0]+" "+q[1]).join(" L")+" Z",fill:"var(--surface)",stroke:"var(--muted)","stroke-width":sw})));
       G.tr.forEach(([a,b])=>g.appendChild(sv("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"var(--muted)","stroke-width":sw})));
-      [G.arrow].concat(G.head).forEach(([a,b])=>g.appendChild(sv("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"var(--ink)","stroke-width":sw*1.4,"stroke-linecap":"round"})));
+      G.arr.forEach(([a,b])=>g.appendChild(sv("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"var(--ink)","stroke-width":sw*1.4,"stroke-linecap":"round"})));
     }
     else if(it.t==="w"){
       g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"var(--ink)","stroke-width":2,"stroke-linecap":"square"}));
@@ -3222,17 +3232,35 @@ function renderDrawing(main,p,edit){
 }
 // ---- floor plan PDF, drawn to scale with vector lines (print at 100 % / actual size to keep the scale)
 const PAPER={A4:[210,297],A3:[297,420]},SCALES=[50,100,200];
-// stairs: {t:"s", a: foot, b: top (the run, a to b), w: width (dm)}; treads about every 25 cm, an arrow pointing up the stairs
+// stairs: {t:"s", a: foot, b: end of the first flight, w: width (dm), k: "L" quarter turn / "U" half turn (none = straight),
+//   d: the side it turns to (1 = left as you walk up, -1 = right), l2: the second flight's length (dm)}
+// treads about every 25 cm; one arrow runs from the foot up to the top, round the landing
 function stairGeom(i){
-  const [ax,ay]=i.a,[bx,by]=i.b,L=Math.hypot(bx-ax,by-ay)||1,u=[(bx-ax)/L,(by-ay)/L],n=[-u[1],u[0]],h=(i.w||9)/2;
-  const P=(x,y,k)=>[x+n[0]*h*k,y+n[1]*h*k];
-  const c=[P(ax,ay,1),P(bx,by,1),P(bx,by,-1),P(ax,ay,-1)],steps=Math.max(2,Math.round(L/2.5)),tr=[];
-  for(let k=1;k<steps;k++){const x=ax+u[0]*L*k/steps,y=ay+u[1]*L*k/steps;tr.push([P(x,y,1),P(x,y,-1)])}
-  const s0=[ax+u[0]*L*0.08,ay+u[1]*L*0.08],s1=[bx-u[0]*L*0.06,by-u[1]*L*0.06],hl=Math.min(h*0.7,L*0.15);
-  const head=[[[s1[0]-u[0]*hl+n[0]*hl*0.7,s1[1]-u[1]*hl+n[1]*hl*0.7],s1],[[s1[0]-u[0]*hl-n[0]*hl*0.7,s1[1]-u[1]*hl-n[1]*hl*0.7],s1]];
-  return {c,tr,arrow:[s0,s1],head,steps,L};
+  const W=i.w||9,h=W/2,[ax,ay]=i.a,[bx,by]=i.b,L=Math.hypot(bx-ax,by-ay)||1,u=[(bx-ax)/L,(by-ay)/L],n=[u[1],-u[0]];
+  const add=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k];
+  const polys=[],tr=[];let steps=0;
+  // a flight from p along direction dv, length len: its outline and treads
+  const flight=(p,dv,len)=>{const nv=[-dv[1],dv[0]],q=add(p,dv,len);polys.push([add(p,nv,h),add(q,nv,h),add(q,nv,-h),add(p,nv,-h)]);
+    const k=Math.max(2,Math.round(len/2.5));steps+=k;for(let j=1;j<k;j++){const c=add(p,dv,len*j/k);tr.push([add(c,nv,h),add(c,nv,-h)])}};
+  flight(i.a,u,L);
+  const path=[add(i.a,u,Math.min(1.5,L*0.15))];
+  if(i.k==="L"||i.k==="U"){
+    const sd=i.d===-1?-1:1,side=[n[0]*sd,n[1]*sd],l2=Math.max(2,i.l2||L);
+    if(i.k==="L"){ // a square landing, then a flight to the side
+      const C=add(i.b,u,h);polys.push([add(i.b,side,h),add(add(i.b,u,W),side,h),add(add(i.b,u,W),side,-h),add(i.b,side,-h)]);
+      const S=add(C,side,h);flight(S,side,l2);path.push(C,add(S,side,l2-Math.min(1.5,l2*0.12)));
+    }else{ // a landing twice as wide, then a flight back beside the first
+      const B2=add(i.b,side,W);polys.push([add(i.b,side,-h),add(add(i.b,u,W),side,-h),add(add(B2,u,W),side,h),add(B2,side,h)]);
+      const back=[-u[0],-u[1]];flight(B2,back,l2);path.push(add(i.b,u,h),add(add(B2,u,h),u,0),add(B2,back,l2-Math.min(1.5,l2*0.12)));
+    }
+  }else path.push(add(i.b,u,-Math.min(1.2,L*0.08)));
+  const arr=[];for(let j=1;j<path.length;j++)arr.push([path[j-1],path[j]]);
+  const e=path[path.length-1],pv=path[path.length-2],dl=Math.hypot(e[0]-pv[0],e[1]-pv[1])||1,dv=[(e[0]-pv[0])/dl,(e[1]-pv[1])/dl],hn=[-dv[1],dv[0]],hl=Math.min(h*0.7,2.2);
+  arr.push([add(add(e,dv,-hl),hn,hl*0.7),e],[add(add(e,dv,-hl),hn,-hl*0.7),e]);
+  return {polys,tr,arr,steps,c:[].concat(...polys)};
 }
-const stairHit=(i,q,pad)=>{const [d,t]=fdist(q,i.a,i.b);return d<=(i.w||9)/2+(pad||0)&&t>0&&t<1||d<=(pad||0)};
+const inPoly=(q,P)=>{let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)o=!o}return o};
+const stairHit=(i,q,pad)=>stairGeom(i).polys.some(P=>inPoly(q,P))||(pad?stairGeom(i).polys.some(P=>P.some((c,k)=>fdist(q,c,P[(k+1)%P.length])[0]<=pad)):false);
 function floorBox(p){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   p.items.forEach(i=>{
@@ -3300,8 +3328,8 @@ function floorPdf(p,paper,D,ret){
     if(i.text&&!fHide()){const L=furnLabel(i),sz=Math.min(8,L.size*k*MM);s.push("0.07 0.07 0.07 rg");if(L.turn)txt(i.text,X(i.a[0])+sz*0.35,Y(i.a[1]),sz,Math.PI/2,true);else txt(i.text,X(i.a[0]),Y(i.a[1])-sz*0.35,sz,0,true)}
   });
   p.items.filter(i=>i.t==="s").forEach(i=>{const G=stairGeom(i);
-    s.push("0.95 0.96 0.96 rg 0.29 0.33 0.39 RG 0.6 w "+n(X(G.c[0][0]))+" "+n(Y(G.c[0][1]))+" m "+G.c.slice(1).map(q=>n(X(q[0]))+" "+n(Y(q[1]))+" l").join(" ")+" h B");
-    G.tr.concat([G.arrow],G.head).forEach(([a,b])=>line(a,b,0.5,"0.29 0.33 0.39"))});
+    G.polys.forEach(P=>s.push("0.95 0.96 0.96 rg 0.29 0.33 0.39 RG 0.6 w "+n(X(P[0][0]))+" "+n(Y(P[0][1]))+" m "+P.slice(1).map(q=>n(X(q[0]))+" "+n(Y(q[1]))+" l").join(" ")+" h B"));
+    G.tr.concat(G.arr).forEach(([a,b])=>line(a,b,0.5,"0.29 0.33 0.39"))});
   p.items.filter(i=>i.t==="w").forEach(i=>line(i.a,i.b,wallW,"0.1 0.12 0.12",2));
   p.items.filter(i=>i.t==="d"||i.t==="n").forEach(i=>{
     line(i.a,i.b,wallW*1.3,"1 1 1");
