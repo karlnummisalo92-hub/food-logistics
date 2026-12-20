@@ -760,19 +760,19 @@ function openFloat(anchor,build){
 // below the button, or above it when there's no room below; never past the screen's right edge
 function placeFloat(w){
   const a=w._anchor;if(!a||!a.isConnected){w.remove();return}
-  const r=a.getBoundingClientRect(),m=w.firstChild,vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
+  const vv=window.visualViewport,r=a.getBoundingClientRect(),m=w.firstChild,vt=vv?vv.offsetTop:0,vh=(vv?vv.height:window.innerHeight)+vt;
   m.style.left="0";w.style.left=Math.max(8,r.left)+"px";
-  const h=m.offsetHeight,up=r.bottom+4+h>vh-8&&r.top-4-h>8;
+  const h=m.offsetHeight,up=r.bottom+4+h>vh-8&&r.top-4-h>vt+8;
   let top=up?r.top-4-h:r.bottom+4;
-  // too tall for either side: slide it up so its bottom stays on screen (scrolls inside if taller than the screen)
-  if(!up&&top+h>vh-8){if(h>vh-16){m.style.maxHeight=(vh-16)+"px";m.style.overflowY="auto";top=8}else top=Math.max(8,vh-8-h)}
+  // too tall for either side: slide it up so its bottom stays in the visible area, above the keyboard (scrolls inside if taller)
+  if(!up&&top+h>vh-8){if(h>vh-vt-16){m.style.maxHeight=(vh-vt-16)+"px";m.style.overflowY="auto";top=vt+8}else top=Math.max(vt+8,vh-8-h)}
   w.style.top=top+"px";
   const mr=m.getBoundingClientRect(),over=mr.right-(document.documentElement.clientWidth-8);
   if(over>0)m.style.left=-Math.min(over,mr.left-8)+"px";
 }
 const refloat=()=>{document.querySelectorAll(".qfloat").forEach(placeFloat);placeIpop()};
 $("main").addEventListener("scroll",refloat,{passive:true});window.addEventListener("resize",refloat);
-if(window.visualViewport)window.visualViewport.addEventListener("resize",refloat);
+if(window.visualViewport){window.visualViewport.addEventListener("resize",refloat);window.visualViewport.addEventListener("scroll",refloat)}
 // keep an inline menu on screen: shift it left if it would run past the right edge
 function fitMenu(m){setTimeout(()=>{const r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-8);if(over>0)m.style.left=-Math.min(over,r.left-8)+"px"},0)}
 // a one-line name field with its button; top = at the top of the menu, else at the bottom
@@ -2369,8 +2369,11 @@ function renderFloor(main,p,edit){
   function tapWall(q){
     let hit=null,hd=tol();walls().forEach(w=>{const [dd]=fdist(q,w.a,w.b);if(dd<hd){hd=dd;hit=w}});
     if(!hit)return false;
-    const c=[(hit.a[0]+hit.b[0])/2,(hit.a[1]+hit.b[1])/2];v.x=c[0]-v.w/2;v.y=c[1]-v.w*H*0.42;draw();
-    const r=svg.getBoundingClientRect();ui.qopen="wlen";popAt(r.left+8,r.top+4,m=>wallLenForm(m,hit));return true;
+    // the view stays put: the form opens beside the wall, and placeFloat keeps it inside the visible area (also above the keyboard)
+    const m=svg.getScreenCTM(),sp=P=>m?new DOMPoint(P[0],P[1]).matrixTransform(m):{x:0,y:0},A=sp(hit.a),B=sp(hit.b);
+    const vw=document.documentElement.clientWidth,vv=window.visualViewport,vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
+    const x=Math.min(Math.max(Math.min(A.x,B.x),8),vw-8),y0=Math.min(Math.max(Math.min(A.y,B.y),vt),vt+vh),y1=Math.min(Math.max(Math.max(A.y,B.y),vt),vt+vh);
+    ui.qopen="wlen";popAt(x,y0,m=>wallLenForm(m,hit),Math.max(1,y1-y0));return true;
   }
   const cmIn=(m,head,val,ok)=>{
     m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},head));
@@ -2437,7 +2440,7 @@ function renderFloor(main,p,edit){
         let ang=Math.atan2(by-ay,bx-ax)*180/Math.PI;if(ang>90)ang-=180;else if(ang<=-90)ang+=180;
         const rad=ang*Math.PI/180,nx=Math.sin(rad),ny=-Math.cos(rad),mx=(ax+bx)/2+nx*fs*0.8,my=(ay+by)/2+ny*fs*0.8;
         const t=sv("text",{x:mx,y:my+fs*0.35,"font-size":fs,"text-anchor":"middle",fill:"var(--muted)",transform:"rotate("+ang+" "+mx+" "+my+")"});
-        t.textContent=(L/10).toFixed(1).replace(".",",")+" m";labels.push(t);
+        t.textContent=(L/10).toFixed(2).replace(".",",")+" m";labels.push(t);
       }
     }else{
       g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"var(--surface)","stroke-width":2.6}));
@@ -2581,7 +2584,7 @@ function renderFloor(main,p,edit){
     }
     drag.b=b;drag.ln.setAttribute("x2",b[0]);drag.ln.setAttribute("y2",b[1]);
     const L=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    drag.lab.setAttribute("x",(a[0]+b[0])/2);drag.lab.setAttribute("y",(a[1]+b[1])/2-v.w/40);drag.lab.textContent=(L/10).toFixed(1).replace(".",",")+" m";
+    drag.lab.setAttribute("x",(a[0]+b[0])/2);drag.lab.setAttribute("y",(a[1]+b[1])/2-v.w/40);drag.lab.textContent=(L/10).toFixed(2).replace(".",",")+" m";
   };
   svg.onpointerup=svg.onpointercancel=e=>{
     touches.delete(e.pointerId);
@@ -2874,9 +2877,9 @@ function openDrawPdf(p,chosen){
   if(!d.open)d.showModal();
 }
 // a small menu at a point on the screen (used by the drawing for text and for a chosen shape)
-function popAt(x,y,build){
+function popAt(x,y,build,h){
   document.querySelectorAll(".qtmp").forEach(n=>n.remove());
-  const a=el("span",{"class":"qtmp"});a.style.cssText="position:fixed;left:"+x+"px;top:"+y+"px;width:1px;height:1px;pointer-events:none";
+  const a=el("span",{"class":"qtmp"});a.style.cssText="position:fixed;left:"+x+"px;top:"+y+"px;width:1px;height:"+(h||1)+"px;pointer-events:none";
   document.body.appendChild(a);openFloat(a,build);
 }
 // tool icons for the drawing (24×24, drawn with the button's text colour)
