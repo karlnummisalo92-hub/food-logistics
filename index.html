@@ -210,6 +210,9 @@ dialog{max-height:78vh;overflow-y:auto}
 .chl{font-size:.88rem;overflow-wrap:anywhere}
 .qform{padding:4px 10px 0}
 .qfld{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;font-size:.85rem;color:var(--muted)}
+.qfld input[type=range]{flex:1;max-width:55%;accent-color:var(--accent)}
+.qfld.qchk{justify-content:flex-start;color:var(--ink)}
+.qfld.qchk input{width:auto;padding:0}
 .qfld input{width:9ch;font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;text-align:right}
 .qfld input[type=text]{width:16ch;text-align:left}
 .qseg{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 2px}
@@ -1538,21 +1541,21 @@ function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100%
   const b=floorBox(p)||[0,0,10,10],w=b[2]-b[0],h=b[3]-b[1],e=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const L=(a,c,col,wd,extra)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+c[0]+'" y2="'+c[1]+'" stroke="'+col+'" stroke-width="'+wd+'"'+(extra||"")+'/>';
   let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'mm" height="'+h+'mm" viewBox="'+b.join(" ").replace(/(\S+) (\S+) (\S+) (\S+)/,(m,a,c,d,f)=>a+" "+c+" "+w+" "+h)+'" font-family="Helvetica,Arial,sans-serif">\n<title>'+e(p.name)+'</title>\n<g stroke="#E1E3E5" stroke-width="0.1">';
-  for(let x=Math.ceil(b[0]/10)*10;x<=b[2];x+=10)s+=L([x,b[1]],[x,b[3]],"#E1E3E5",0.1);
-  for(let y=Math.ceil(b[1]/10)*10;y<=b[3];y+=10)s+=L([b[0],y],[b[2],y],"#E1E3E5",0.1);
+  if(fSet().grid){for(let x=Math.ceil(b[0]/10)*10;x<=b[2];x+=10)s+=L([x,b[1]],[x,b[3]],"#E1E3E5",0.1);
+  for(let y=Math.ceil(b[1]/10)*10;y<=b[3];y+=10)s+=L([b[0],y],[b[2],y],"#E1E3E5",0.1)}
   s+='</g>\n<g id="furniture" fill="#EEF5F3" stroke="#7A8584" stroke-width="0.3">';
   p.items.filter(i=>i.t==="f").forEach(i=>{const b=furnBox(i),L=furnLabel(i);s+='<rect x="'+b[0]+'" y="'+b[1]+'" width="'+i.w+'" height="'+i.h+'"/>';if(i.text)s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+L.size*0.35)+'" font-size="'+L.size+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'});
   s+='</g>\n<g id="stairs" fill="none" stroke="#4B5563" stroke-width="0.3">';
   p.items.filter(i=>i.t==="s").forEach(i=>{const G=stairGeom(i);G.polys.forEach(P=>s+='<path d="M'+P.map(q=>q[0]+" "+q[1]).join(" L")+' Z" fill="#F3F4F6"/>');G.tr.concat(G.arr).forEach(([a,b])=>s+=L(a,b,"#4B5563",0.3))});
-  s+='</g>\n<g id="walls">';p.items.filter(i=>i.t==="w").forEach(i=>s+=L(i.a,i.b,"#1A1F1F",2,' stroke-linecap="square"'));
+  s+='</g>\n<g id="walls">';p.items.filter(i=>i.t==="w").forEach(i=>s+=L(i.a,i.b,"#1A1F1F",fSet().wt,' stroke-linecap="square"'));
   s+='</g>\n<g id="doors-windows">';
   p.items.filter(i=>i.t==="d"||i.t==="n").forEach(i=>{
-    const [ax,ay]=i.a,[bx,by]=i.b;s+=L(i.a,i.b,"#fff",2.6);
+    const [ax,ay]=i.a,[bx,by]=i.b;s+=L(i.a,i.b,"#fff",fSet().wt*1.3);
     if(i.t==="n")s+=L(i.a,i.b,"#3B82F6",0.5);
     else{const sg=i.s?-1:1,ux=-(by-ay)*sg,uy=(bx-ax)*sg,r=Math.hypot(ux,uy);s+=L([ax,ay],[ax+ux,ay+uy],"#0D7D66",0.4)+'<path d="M'+(ax+ux)+" "+(ay+uy)+" A"+r+" "+r+" 0 0 "+(i.s?0:1)+" "+bx+" "+by+'" fill="none" stroke="#0D7D66" stroke-width="0.3" stroke-dasharray="1 0.8"/>'}
   });
-  s+='</g>\n<g id="rooms" font-size="3.6" font-weight="600" text-anchor="middle" fill="#1A1F1F">';
-  p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+1.3)+'">'+e(i.text)+'</text>');
+  const ns=3.6*fSet().ns/100;s+='</g>\n<g id="rooms" font-size="'+ns+'" font-weight="600" text-anchor="middle" fill="#1A1F1F">';
+  p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+ns*0.36)+'">'+e(i.text)+'</text>');
   return s+'</g>\n</svg>\n';
 }
 function floorDxf(p){ // AutoCAD R12 text format, in metres, on layers WALLS, DOORS, WINDOWS, ROOMS, FURNITURE
@@ -2208,6 +2211,9 @@ function furnLabel(it){ // {size, turn}: turn = written upwards along a tall, na
 const cmTxt=dm=>String(Math.round(dm*10));
 // whether room and furniture names are hidden (this device only)
 function fHideLen(v){if(v!=null){try{localStorage.setItem("fl-flen-v1",v?"1":"")}catch(e){}}try{return !!localStorage.getItem("fl-flen-v1")}catch(e){return false}}
+// floor plan look (this device only): wall thickness in dm, sizes of lengths and room names in %, grid on or off
+const FSET0={wt:1,ls:100,ns:100,grid:1};
+function fSet(v){if(v){try{localStorage.setItem("fl-fset-v1",JSON.stringify(v))}catch(e){}}let o={};try{o=JSON.parse(localStorage.getItem("fl-fset-v1")||"{}")||{}}catch(e){}return Object.assign({},FSET0,o)}
 // floor plan tool icons (24×24, drawn with the button's text colour)
 const FICONS={
   w:'<path d="M3 20V5h18" stroke-width="4" stroke-linecap="square"/>',
@@ -2220,6 +2226,7 @@ const FICONS={
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   list:'<rect x="3.5" y="9" width="11" height="6" rx="1.5"/><path d="M17 7h4M17 12h4M17 17h4"/>',
   txt:'<path d="M5 6V4.5h11V6M10.5 4.5V17M8 17h5"/><path d="M3 21 21 3" class="sl"/>',
+  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   len:'<path d="M3 15.5 15.5 3 21 8.5 8.5 21Z"/><path d="M7.5 11l2 2M10.5 8l2 2M13.5 5l2 2"/><path d="M3 3l18 18" class="sl"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/>'
 };
@@ -2297,6 +2304,7 @@ function renderFloor(main,p,edit){
   // names and wall lengths on or off (also in the PDF)
   const hb=ib("txt",fHide()?"Näytä tekstit":"Piilota tekstit","Huoneiden ja huonekalujen nimet.",()=>{fHide(!fHide());render()},fHide()?"off":"");hb.setAttribute("aria-pressed",String(fHide()));tt.appendChild(hb);
   const lb=ib("len",fHideLen()?"Näytä pituudet":"Piilota pituudet","Seinien pituudet.",()=>{fHideLen(!fHideLen());render()},fHideLen()?"off":"");lb.setAttribute("aria-pressed",String(fHideLen()));tt.appendChild(lb);
+  const sb=ib("set","Piirroksen asetukset","Seinien paksuus, mittojen ja nimien koko, ruudukko.",()=>openFloat(sb,fSetForm));tt.appendChild(sb);
   const qb=ib("help",help?"Piilota selitykset":"Näytä selitykset","Työkalujen nimet ja käyttö.",()=>{ui.fhelp=!ui.fhelp;render();if(pal)requestAnimationFrame(()=>{const n=document.querySelector(".fpal");if(n)dPalPlace(n,fPal())})});qb.setAttribute("aria-pressed",String(help));tt.appendChild(qb);
   if(edit){const pb=ib(pal?"dock":"float",pal?"Palauta riville":"Irrota paneeliksi",pal?"Työkalut takaisin piirroksen yläpuolelle.":"Työkalut siirrettävään paneeliin.",()=>{const P=fPal();P.on=!P.on;fPalSave();render()});tt.appendChild(pb)}
   if(pal){document.body.appendChild(tt);const P=fPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,P)}
@@ -2305,9 +2313,23 @@ function renderFloor(main,p,edit){
   main.appendChild(svg);
   main.appendChild(el("div",{"class":"note"},{w:"Piirrä seinä raahaamalla. Päät tarttuvat seinien päihin ja seiniin; irtonainen pää näkyy punaisena renkaana. Napauta seinää muuttaaksesi sen pituutta.",d:"Lisää ovi raahaamalla seinää pitkin. Nuolista valitset saranan puolen ja suunnan, johon ovi aukeaa; hyväksy \u2713-napista. Siirrä ovea raahaamalla sitä seinää pitkin, napauta muuttaaksesi leveyttä.",n:"Lisää ikkuna raahaamalla seinää pitkin. Siirrä ikkunaa raahaamalla sitä, napauta muuttaaksesi leveyttä.",v:"Tartu seinän päähän ja raahaa: seinä pitenee tai lyhenee, ja siihen liittyvät seinät seuraavat. Napauta seinää syöttääksesi pituuden.",s:"Piirrä portaat raahaamalla alimmalta askelmalta ylös. Napauta portaita muuttaaksesi leveyttä, pituutta tai suuntaa.",e:"Poista seinä, ovi, ikkuna, huoneen nimi tai huonekalu napauttamalla sitä.",r:"Napauta kohtaa, johon huoneen nimi tulee. Nimeä uudelleen napauttamalla nimeä, siirrä raahaamalla.",f:"Siirrä huonekalua raahaamalla. Napauta huonekalua muuttaaksesi nimeä tai mittoja tai kääntääksesi sitä, tai tyhjää kohtaa lisätäksesi uuden.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirrosta Muokkaa-painikkeella."}[tool]+" Yksi ruutu on 1 m."));
   const walls=()=>FI().filter(i=>i.t==="w");
+  let FS=fSet();
+  // the look settings: each change shows at once, and in the PDF and SVG
+  function fSetForm(m){
+    m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Pohjapiirroksen asetukset"));
+    const f=el("div",{"class":"qform"}),S=fSet(),put=()=>{fSet(S);draw()};
+    const rng=(t,k,min,max,step,show)=>{const l=el("label",{"class":"qfld"}),sp=el("span",{}),i=el("input",{type:"range",min:String(min),max:String(max),step:String(step)});
+      i.value=String(S[k]);const lab=()=>{sp.textContent=t+": "+show(S[k])};lab();i.oninput=()=>{S[k]=parseFloat(i.value);lab();put()};l.append(sp,i);f.appendChild(l)};
+    rng("Seinät","wt",0.3,3,0.1,x=>Math.round(x*10)+" cm");
+    rng("Mitat","ls",50,250,10,x=>x+" %");
+    rng("Huoneiden nimet","ns",50,250,10,x=>x+" %");
+    const gl=el("label",{"class":"qfld qchk"}),gc=el("input",{type:"checkbox"});gc.checked=!!S.grid;gc.onchange=()=>{S.grid=gc.checked?1:0;put()};gl.append(gc,el("span",{}," Näytä ruudukko"));f.appendChild(gl);
+    m.appendChild(f);
+    m.appendChild(btn("Palauta oletukset","qitem",()=>{Object.assign(S,FSET0);put();openFloat(sb,fSetForm)}));
+  }
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
-    const g=sv("g",{stroke:"currentColor","stroke-width":v.w/600,opacity:".15"});
+    FS=fSet();const g=sv("g",{stroke:"currentColor","stroke-width":v.w/600,opacity:FS.grid?".15":"0"});
     for(let gx=Math.ceil(v.x/10)*10;gx<v.x+v.w;gx+=10)g.appendChild(sv("line",{x1:gx,y1:v.y,x2:gx,y2:v.y+v.w*H}));
     for(let gy=Math.ceil(v.y/10)*10;gy<v.y+v.w*H;gy+=10)g.appendChild(sv("line",{x1:v.x,y1:gy,x2:v.x+v.w,y2:gy}));
     svg.appendChild(g);
@@ -2432,7 +2454,7 @@ function renderFloor(main,p,edit){
   }
   function shape(it,fs,labels){
     const [ax,ay]=it.a,[bx,by]=it.b||it.a,g=sv("g",{}); // room names have only one point
-    if(it.t==="r"){if(!fHide()){const t=sv("text",{x:it.a[0],y:it.a[1]+1.3,"font-size":3.6,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)"});t.textContent=it.text||"";g.appendChild(t)}}
+    if(it.t==="r"){if(!fHide()){const ns=3.6*FS.ns/100,t=sv("text",{x:it.a[0],y:it.a[1]+ns*0.36,"font-size":ns,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)"});t.textContent=it.text||"";g.appendChild(t)}}
     else if(it.t==="f"){
       const b=furnBox(it),on=ui.fsel===it.id;
       g.appendChild(sv("rect",{x:b[0],y:b[1],width:it.w,height:it.h,rx:Math.min(0.6,it.w/8,it.h/8),fill:"var(--accent)","fill-opacity":on?".22":".09",stroke:on?"var(--accent)":"var(--muted)","stroke-width":on?0.5:0.3}));
@@ -2448,16 +2470,16 @@ function renderFloor(main,p,edit){
       G.arr.forEach(([a,b])=>g.appendChild(sv("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"var(--ink)","stroke-width":sw*1.4,"stroke-linecap":"round"})));
     }
     else if(it.t==="w"){
-      g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"var(--ink)","stroke-width":2,"stroke-linecap":"square"}));
+      g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"var(--ink)","stroke-width":FS.wt,"stroke-linecap":"square"}));
       const L=Math.hypot(bx-ax,by-ay);
       if(L>=8&&!fHideLen()){ // the length, written along the wall just beside it
         let ang=Math.atan2(by-ay,bx-ax)*180/Math.PI;if(ang>90)ang-=180;else if(ang<=-90)ang+=180;
-        const rad=ang*Math.PI/180,nx=Math.sin(rad),ny=-Math.cos(rad),mx=(ax+bx)/2+nx*fs*0.8,my=(ay+by)/2+ny*fs*0.8;
-        const t=sv("text",{x:mx,y:my+fs*0.35,"font-size":fs,"text-anchor":"middle",fill:"var(--muted)",transform:"rotate("+ang+" "+mx+" "+my+")"});
+        const lf=fs*FS.ls/100,off=FS.wt/2+lf*0.55,rad=ang*Math.PI/180,nx=Math.sin(rad),ny=-Math.cos(rad),mx=(ax+bx)/2+nx*off,my=(ay+by)/2+ny*off;
+        const t=sv("text",{x:mx,y:my+lf*0.35,"font-size":lf,"text-anchor":"middle",fill:"var(--muted)",transform:"rotate("+ang+" "+mx+" "+my+")"});
         t.textContent=(L/10).toFixed(2).replace(".",",")+" m";labels.push(t);
       }
     }else{
-      g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"var(--surface)","stroke-width":2.6}));
+      g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"var(--surface)","stroke-width":FS.wt*1.3}));
       if(it.t==="n"){
         g.appendChild(sv("line",{x1:ax,y1:ay,x2:bx,y2:by,stroke:"#3B82F6","stroke-width":0.7}));
         const L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/L,ny=(bx-ax)/L;
@@ -2554,7 +2576,7 @@ function renderFloor(main,p,edit){
       if(!wall)return;
       const t=fdist(q,wall.a,wall.b)[1];a=[wall.a[0]+(wall.b[0]-wall.a[0])*t,wall.a[1]+(wall.b[1]-wall.a[1])*t];
     }
-    const ln=sv("line",{x1:a[0],y1:a[1],x2:a[0],y2:a[1],stroke:tool==="w"?"var(--ink)":tool==="d"?"var(--accent)":tool==="s"?"var(--muted)":"#3B82F6","stroke-width":tool==="w"?2:tool==="s"?9:1.2,"stroke-linecap":tool==="s"?"butt":"square",opacity:tool==="s"?".35":".7"});
+    const ln=sv("line",{x1:a[0],y1:a[1],x2:a[0],y2:a[1],stroke:tool==="w"?"var(--ink)":tool==="d"?"var(--accent)":tool==="s"?"var(--muted)":"#3B82F6","stroke-width":tool==="w"?FS.wt:tool==="s"?9:1.2,"stroke-linecap":tool==="s"?"butt":"square",opacity:tool==="s"?".35":".7"});
     const lab=sv("text",{"font-size":Math.max(2.2,v.w/32),fill:"var(--ink)","text-anchor":"middle"});
     const ring=sv("circle",{r:Math.max(0.9,v.w/110),fill:"none",stroke:"var(--accent)","stroke-width":Math.max(0.35,v.w/300),opacity:"0"});
     svg.append(ln,lab,ring);drag={a:a,b:a,ln:ln,lab:lab,wall:wall,q0:q,ring:ring};
@@ -3359,9 +3381,10 @@ function floorPdf(p,paper,D,ret){
   s.push("0.07 0.07 0.07 rg");txt(p.name,M*MM,(H-M-5)*MM,13);
   s.push("0.45 0.47 0.5 rg");txt("Mittakaava 1:"+D+", "+paper+"  ·  yksi ruutu = 1 m = "+(k>=1?k+" cm":k*10+" mm")+"  ·  "+new Date().toLocaleDateString("fi-FI"),M*MM,(H-M-11)*MM,8);
   // 1 m grid
-  for(let gx=Math.ceil(b[0]/10)*10;gx<=b[2];gx+=10)line([gx,b[1]],[gx,b[3]],0.3,"0.86 0.87 0.88");
-  for(let gy=Math.ceil(b[1]/10)*10;gy<=b[3];gy+=10)line([b[0],gy],[b[2],gy],0.3,"0.86 0.87 0.88");
-  const wallW=2*k*MM; // walls are 20 cm thick, to scale
+  const FS=fSet();
+  if(FS.grid){for(let gx=Math.ceil(b[0]/10)*10;gx<=b[2];gx+=10)line([gx,b[1]],[gx,b[3]],0.3,"0.86 0.87 0.88");
+  for(let gy=Math.ceil(b[1]/10)*10;gy<=b[3];gy+=10)line([b[0],gy],[b[2],gy],0.3,"0.86 0.87 0.88")}
+  const wallW=FS.wt*k*MM; // walls to scale, as thick as set
   p.items.filter(i=>i.t==="f").forEach(i=>{
     const b=furnBox(i);s.push("0.93 0.96 0.95 rg 0.48 0.52 0.52 RG 0.5 w "+n(X(b[0]))+" "+n(Y(b[3]))+" "+n(i.w*k*MM)+" "+n(i.h*k*MM)+" re B");
     if(i.text&&!fHide()){const L=furnLabel(i),sz=Math.min(8,L.size*k*MM);s.push("0.07 0.07 0.07 rg");if(L.turn)txt(i.text,X(i.a[0])+sz*0.35,Y(i.a[1]),sz,Math.PI/2,true);else txt(i.text,X(i.a[0]),Y(i.a[1])-sz*0.35,sz,0,true)}
@@ -3388,12 +3411,12 @@ function floorPdf(p,paper,D,ret){
   if(!fHideLen())p.items.filter(i=>i.t==="w").forEach(i=>{
     const [ax,ay]=i.a,[bx,by]=i.b,L=Math.hypot(bx-ax,by-ay);if(L<8)return;
     let ang=Math.atan2(-(by-ay),bx-ax);if(ang>Math.PI/2)ang-=Math.PI;else if(ang<=-Math.PI/2)ang+=Math.PI;
-    const off=wallW/2+3,mx=(X(ax)+X(bx))/2-Math.sin(ang)*off,my=(Y(ay)+Y(by))/2+Math.cos(ang)*off;
-    txt((L/10).toFixed(2).replace(".",",")+" m",mx,my,7,ang,true);
+    const ls=7*FS.ls/100,off=wallW/2+ls*0.45,mx=(X(ax)+X(bx))/2-Math.sin(ang)*off,my=(Y(ay)+Y(by))/2+Math.cos(ang)*off;
+    txt((L/10).toFixed(2).replace(".",",")+" m",mx,my,ls,ang,true);
   });
   // room names
   s.push("0.07 0.07 0.07 rg");
-  if(!fHide())p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>txt(i.text,X(i.a[0]),Y(i.a[1])-3,9,0,true));
+  if(!fHide())p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>txt(i.text,X(i.a[0]),Y(i.a[1])-3*FS.ns/100,9*FS.ns/100,0,true));
   // a 0–5 m scale bar, to check the print with a ruler
   const sb=Math.min(5,Math.floor((W-2*M)/k/10/2)||1),y0=(M-4)*MM,x0=M*MM;
   s.push("0.1 0.1 0.1 RG 0.6 w "+n(x0)+" "+n(y0)+" m "+n(x0+sb*10*k*MM)+" "+n(y0)+" l S");
