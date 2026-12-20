@@ -119,6 +119,8 @@ body[data-v="settings"] main .note,body[data-v="settings"] main p.note{max-width
 .wpad{height:72px}
 .witem{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;font-size:1.05rem;color:var(--muted);cursor:pointer;font-variant-numeric:tabular-nums}
 .witem.on{color:var(--ink);font-weight:700;font-size:1.2rem}
+.qunit{align-self:center;color:var(--muted);font-weight:600;padding:0 2px}
+.farrow{cursor:pointer}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.9rem;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
 .done-search{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:0 0 6px}
 .dday{font-weight:700;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:14px 2px 4px}
@@ -1531,7 +1533,7 @@ function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100%
   p.items.filter(i=>i.t==="d"||i.t==="n").forEach(i=>{
     const [ax,ay]=i.a,[bx,by]=i.b;s+=L(i.a,i.b,"#fff",2.6);
     if(i.t==="n")s+=L(i.a,i.b,"#3B82F6",0.5);
-    else{const ux=-(by-ay),uy=bx-ax,r=Math.hypot(ux,uy);s+=L([ax,ay],[ax+ux,ay+uy],"#0D7D66",0.4)+'<path d="M'+(ax+ux)+" "+(ay+uy)+" A"+r+" "+r+" 0 0 1 "+bx+" "+by+'" fill="none" stroke="#0D7D66" stroke-width="0.3" stroke-dasharray="1 0.8"/>'}
+    else{const sg=i.s?-1:1,ux=-(by-ay)*sg,uy=(bx-ax)*sg,r=Math.hypot(ux,uy);s+=L([ax,ay],[ax+ux,ay+uy],"#0D7D66",0.4)+'<path d="M'+(ax+ux)+" "+(ay+uy)+" A"+r+" "+r+" 0 0 "+(i.s?0:1)+" "+bx+" "+by+'" fill="none" stroke="#0D7D66" stroke-width="0.3" stroke-dasharray="1 0.8"/>'}
   });
   s+='</g>\n<g id="rooms" font-size="3.6" font-weight="600" text-anchor="middle" fill="#1A1F1F">';
   p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+1.3)+'">'+e(i.text)+'</text>');
@@ -2022,6 +2024,18 @@ function renderPlan(main){
   acts.appendChild(dotsMenu("dots-"+p.id,[
     {label:"Nimeä",rename:p.name,go:n=>{p.name=n}},
     fl2&&{label:"Nimeä kerros",rename:f.name,go:n=>{f.name=n}},
+    p.x&&p.x.kind==="floor"&&{label:"Kopioi kerros…",build:m=>{
+      m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Kopioi kerros: seinät, ovet ja ikkunat sekä"));
+      const opt=(t,on)=>{const l=el("label",{"class":"qcheck"}),c=el("input",{type:"checkbox"});c.checked=on;l.append(c,el("span",{},t));m.appendChild(l);return c};
+      const cr=opt("Huoneiden nimet",true),cf=opt("Huonekalut",false);
+      m.appendChild(btn("Kopioi","qitem qedit",()=>{
+        const was=curFloor(p);
+        if(!Array.isArray(p.x.floors)||!p.x.floors.length)p.x.floors=[{id:uid(),name:"Kerros 1"}];
+        const src=pfloors(p).find(x=>x.id===was)||p.x.floors[0],nf={id:uid(),name:src.name+" (kopio)"};
+        const copies=p.items.filter(it=>onFloor(p,it,src.id)&&(it.t==="w"||it.t==="d"||it.t==="n"||(it.t==="r"&&cr.checked)||(it.t==="f"&&cf.checked))).map(it=>Object.assign(JSON.parse(JSON.stringify(it)),{id:uid(),f:nf.id}));
+        p.x.floors.splice(p.x.floors.indexOf(src)+1,0,nf);p.items=p.items.concat(copies);ui.floor[p.id]=nf.id;closeMenu();save();render();toast("Kerros kopioitu: "+nf.name);
+      }));
+    }},
     fl2&&{label:"Poista kerros",del:true,confirm:"Poistetaanko kerros \""+f.name+"\" ja kaikki siihen piirretty?",go:()=>{
       p.items=p.items.filter(it=>!onFloor(p,it,fid));p.x.floors=p.x.floors.filter(x=>x.id!==fid);
       if(p.x.floors.length===1){p.items.forEach(it=>{delete it.f});delete p.x.floors}
@@ -2204,7 +2218,7 @@ function renderFloor(main,p,edit){
   const keep=()=>{undo.push(JSON.stringify(p.items));if(undo.length>40)undo.shift()};
   const tb=el("div",{"class":"ftools"});
   if(edit)[["w","Seinä"],["d","Ovi"],["n","Ikkuna"],["r","Huone"],["f","Huonekalu"],["e","Pyyhi"],["m","Siirrä"]].forEach(([k,t])=>{
-    const b=btn(t,"",()=>{ui.ftool=k;render()});b.setAttribute("aria-pressed",String(tool===k));tb.appendChild(b);
+    const b=btn(t,"",()=>{ui.ftool=k;ui.farrow=null;render()});b.setAttribute("aria-pressed",String(tool===k));tb.appendChild(b);
   });
   const zoom=f=>{const cx=v.x+v.w/2,cy=v.y+v.w*H/2;v.w=Math.max(30,Math.min(800,v.w*f));v.x=cx-v.w/2;v.y=cy-v.w*H/2;draw()};
   const zo=btn("−","z",()=>zoom(1/0.75)),zi=btn("+","z",()=>zoom(0.75));zo.setAttribute("aria-label","Loitonna");zi.setAttribute("aria-label","Lähennä");
@@ -2235,7 +2249,7 @@ function renderFloor(main,p,edit){
   main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Pohjapiirros: "+p.name});
   main.appendChild(svg);
-  main.appendChild(el("div",{"class":"note"},{w:"Piirrä seinä raahaamalla. Päät tarttuvat muihin seiniin ja suoriin linjoihin.",d:"Lisää ovi raahaamalla seinää pitkin.",n:"Lisää ikkuna raahaamalla seinää pitkin.",e:"Poista seinä, ovi, ikkuna, huoneen nimi tai huonekalu napauttamalla sitä.",r:"Napauta kohtaa, johon huoneen nimi tulee. Nimeä uudelleen napauttamalla nimeä, siirrä raahaamalla.",f:"Siirrä huonekalua raahaamalla. Napauta huonekalua muuttaaksesi nimeä tai mittoja tai kääntääksesi sitä, tai tyhjää kohtaa lisätäksesi uuden.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirrosta Muokkaa-painikkeella."}[tool]+" Yksi ruutu on 1 m."));
+  main.appendChild(el("div",{"class":"note"},{w:"Piirrä seinä raahaamalla. Päät tarttuvat seinien päihin ja seiniin; irtonainen pää näkyy punaisena renkaana. Napauta seinää muuttaaksesi sen pituutta.",d:"Lisää ovi raahaamalla seinää pitkin. Nuolista valitset saranan puolen ja suunnan, johon ovi aukeaa.",n:"Lisää ikkuna raahaamalla seinää pitkin.",e:"Poista seinä, ovi, ikkuna, huoneen nimi tai huonekalu napauttamalla sitä.",r:"Napauta kohtaa, johon huoneen nimi tulee. Nimeä uudelleen napauttamalla nimeä, siirrä raahaamalla.",f:"Siirrä huonekalua raahaamalla. Napauta huonekalua muuttaaksesi nimeä tai mittoja tai kääntääksesi sitä, tai tyhjää kohtaa lisätäksesi uuden.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirrosta Muokkaa-painikkeella."}[tool]+" Yksi ruutu on 1 m."));
   const walls=()=>FI().filter(i=>i.t==="w");
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
@@ -2247,6 +2261,63 @@ function renderFloor(main,p,edit){
     const labels=[];draw.labels=labels;
     ["f","w","n","d","r"].forEach(t=>FI().filter(i=>i.t===t).forEach(it=>svg.appendChild(shape(it,fs,labels))));
     labels.forEach(t=>svg.appendChild(t));
+    if(edit){ // a wall end that is joined to nothing: a red ring, so a gap hidden under the thick line shows
+      const rr=Math.max(0.7,v.w/150);
+      walls().forEach(w=>[w.a,w.b].forEach(P=>{if(!attachedAt(w,P).length)svg.appendChild(sv("circle",{cx:P[0],cy:P[1],r:rr,fill:"var(--surface)",stroke:"var(--danger)","stroke-width":rr/2.5}))}));
+    }
+    arrows().forEach(A=>{ // tappable arrows: which end of a wall grows, or how a new door turns
+      const s=A.s,[x,y]=A.at,[ux,uy]=A.d,px=-uy,py=ux,tip=[x+ux*s,y+uy*s],tail=[x-ux*s,y-uy*s];
+      const g=sv("g",{"class":"farrow"});
+      g.appendChild(sv("circle",{cx:x,cy:y,r:s*1.25,fill:"var(--accent)","fill-opacity":".14",stroke:"var(--accent)","stroke-width":s/10}));
+      g.appendChild(sv("path",{d:"M"+tail[0]+" "+tail[1]+" L"+tip[0]+" "+tip[1]+" M"+(tip[0]-ux*s*0.6+px*s*0.5)+" "+(tip[1]-uy*s*0.6+py*s*0.5)+" L"+tip[0]+" "+tip[1]+" L"+(tip[0]-ux*s*0.6-px*s*0.5)+" "+(tip[1]-uy*s*0.6-py*s*0.5),fill:"none",stroke:"var(--accent)","stroke-width":s/4,"stroke-linecap":"round","stroke-linejoin":"round"}));
+      svg.appendChild(g);
+    });
+  }
+  // the arrows on show: ui.farrow = {id, kind:"wall", L: the new length} or {id, kind:"door"}
+  function arrows(){
+    const f=ui.farrow;if(!f||!edit)return [];
+    const it=FI().find(i=>i.id===f.id);if(!it){ui.farrow=null;return []}
+    const [ax,ay]=it.a,[bx,by]=it.b,L=Math.hypot(bx-ax,by-ay)||1,u=[(bx-ax)/L,(by-ay)/L],n=[-u[1],u[0]],m=[(ax+bx)/2,(ay+by)/2],s=Math.max(1.6,v.w/45);
+    if(f.kind==="wall")return [ // beside the wall, pointing to each end
+      {at:[m[0]+n[0]*s*2.4-u[0]*s*1.6,m[1]+n[1]*s*2.4-u[1]*s*1.6],d:[-u[0],-u[1]],s,go:()=>moveEnd(it,"a",f.L)},
+      {at:[m[0]+n[0]*s*2.4+u[0]*s*1.6,m[1]+n[1]*s*2.4+u[1]*s*1.6],d:u,s,go:()=>moveEnd(it,"b",f.L)}];
+    const sg=it.s?-1:1,side=[n[0]*sg,n[1]*sg];
+    return [ // along the door: the hinge goes to that end; across it: the door opens to that side
+      {at:[ax-u[0]*s*1.8,ay-u[1]*s*1.8],d:[-u[0],-u[1]],s,go:()=>{}},
+      {at:[bx+u[0]*s*1.8,by+u[1]*s*1.8],d:u,s,go:()=>{keep();const a=it.a;it.a=it.b;it.b=a;it.s=!it.s?1:0;if(!it.s)delete it.s;save()}},
+      {at:[m[0]+side[0]*s*2.2,m[1]+side[1]*s*2.2],d:side,s,go:()=>{}},
+      {at:[m[0]-side[0]*s*2.2,m[1]-side[1]*s*2.2],d:[-side[0],-side[1]],s,go:()=>{keep();if(it.s)delete it.s;else it.s=1;save()}}];
+  }
+  // which walls a point of wall w touches: another wall's end, or a point along another wall
+  const EPS=0.15;
+  function attachedAt(w,P){return walls().filter(o=>o!==w&&(Math.hypot(o.a[0]-P[0],o.a[1]-P[1])<EPS||Math.hypot(o.b[0]-P[0],o.b[1]-P[1])<EPS||fdist(P,o.a,o.b)[0]<EPS))}
+  // a new length for wall w (dm): one end moves along the wall. Walls joined at that end move with it,
+  // and the walls joined to those stretch, so a room keeps its shape (a rectangle stays a rectangle)
+  function moveEnd(w,end,Ln){
+    const r=n=>Math.round(n*100)/100,P=w[end],F=end==="a"?w.b:w.a,L=Math.hypot(P[0]-F[0],P[1]-F[1])||1;
+    const NP=[r(F[0]+(P[0]-F[0])/L*Ln),r(F[1]+(P[1]-F[1])/L*Ln)],dx=NP[0]-P[0],dy=NP[1]-P[1];
+    keep();
+    const same=(A,B)=>Math.hypot(A[0]-B[0],A[1]-B[1])<EPS,mv=A=>{A[0]=r(A[0]+dx);A[1]=r(A[1]+dy)};
+    const movers=attachedAt(w,P),stretch=[],onWall=[];
+    movers.forEach(o=>{
+      [o.a,o.b].forEach(Q=>walls().forEach(z=>{if(z===o||z===w||movers.indexOf(z)>=0)return;[z.a,z.b].forEach(Z=>{if(same(Z,Q)&&stretch.indexOf(Z)<0)stretch.push(Z)})}));
+      FI().forEach(d=>{if((d.t==="d"||d.t==="n")&&fdist(d.a,o.a,o.b)[0]<EPS&&fdist(d.b,o.a,o.b)[0]<EPS&&onWall.indexOf(d)<0)onWall.push(d)});
+    });
+    movers.forEach(o=>{mv(o.a);mv(o.b)});stretch.forEach(mv);onWall.forEach(d=>{mv(d.a);mv(d.b)});
+    w[end]=NP;ui.farrow=null;save();render();
+  }
+  function setLength(w,Ln){
+    const aa=attachedAt(w,w.a).length,bb=attachedAt(w,w.b).length;
+    if(aa&&bb){ui.farrow={id:w.id,kind:"wall",L:Ln};closeMenu();render();toast("Napauta nuolta: kumpi pää seinästä pitenee");return}
+    closeMenu();moveEnd(w,aa?"b":bb?"a":"b",Ln);
+  }
+  function wallLenForm(m,w){
+    m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Seinän pituus"));
+    const f=el("form",{"class":"qrow qadd"}),inp=el("input",{type:"text",inputmode:"decimal","class":"qtext","aria-label":"Pituus metreinä","data-focus":"1"});
+    inp.value=(Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1])/10).toFixed(2).replace(".",",");
+    const ok=btn("OK","qx qplus",null);ok.type="submit";f.append(inp,el("span",{"class":"qunit"},"m"),ok);m.appendChild(f);
+    f.onsubmit=e=>{e.preventDefault();const L=parseFloat(inp.value.replace(",",".").replace(/\s/g,""))*10;if(!(L>=1&&L<10000)){inp.focus();return}setLength(w,L)};
+    m.appendChild(btn("Poista seinä","qitem qdanger",()=>{keep();p.items=p.items.filter(x=>x!==w);closeMenu();save();render()}));
   }
   function shape(it,fs,labels){
     const [ax,ay]=it.a,[bx,by]=it.b||it.a,g=sv("g",{}); // room names have only one point
@@ -2275,20 +2346,34 @@ function renderFloor(main,p,edit){
         const L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/L,ny=(bx-ax)/L;
         [[ax,ay],[bx,by]].forEach(([x,y])=>g.appendChild(sv("line",{x1:x-nx,y1:y-ny,x2:x+nx,y2:y+ny,stroke:"#3B82F6","stroke-width":0.5})));
       }else{
-        const L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay),ny=bx-ax; // the door opens to one side, hinged at its start
+        const sg=it.s?-1:1,L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)*sg,ny=(bx-ax)*sg; // hinged at its start a; s flips the side it opens to
         g.appendChild(sv("line",{x1:ax,y1:ay,x2:ax+nx,y2:ay+ny,stroke:"var(--accent)","stroke-width":0.6}));
-        g.appendChild(sv("path",{d:"M"+(ax+nx)+" "+(ay+ny)+" A"+L+" "+L+" 0 0 0 "+bx+" "+by,fill:"none",stroke:"var(--accent)","stroke-width":0.4,"stroke-dasharray":"1.2 1"}));
+        g.appendChild(sv("path",{d:"M"+(ax+nx)+" "+(ay+ny)+" A"+L+" "+L+" 0 0 "+(it.s?1:0)+" "+bx+" "+by,fill:"none",stroke:"var(--accent)","stroke-width":0.4,"stroke-dasharray":"1.2 1"}));
       }
     }
     return g;
   }
   const toPt=e=>{const m=svg.getScreenCTM();if(!m)return [0,0];const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return [q.x,q.y]};
   const tol=()=>Math.max(3,v.w/30);
-  // snap to the nearest wall end, else to whole decimetres
-  function snapPt(q){
+  // snap: to the nearest wall end, else onto a wall nearby (where a straight line meets it), else to whole decimetres.
+  // a = the start of the wall being drawn: a nearly straight wall becomes straight. Returns {p, k:"end"|"wall"|null}
+  function snapPt(q,a){
     let best=null,bd=tol();
     walls().forEach(w=>[w.a,w.b].forEach(e=>{const d=Math.hypot(e[0]-q[0],e[1]-q[1]);if(d<bd){bd=d;best=e}}));
-    return best?[best[0],best[1]]:[Math.round(q[0]),Math.round(q[1])];
+    if(best)return {p:[best[0],best[1]],k:"end"};
+    let b=[q[0],q[1]],st=0;
+    if(a){const dx=b[0]-a[0],dy=b[1]-a[1];if(Math.abs(dy)<=Math.abs(dx)*0.18){b=[b[0],a[1]];st=1}else if(Math.abs(dx)<=Math.abs(dy)*0.18){b=[a[0],b[1]];st=2}}
+    let ww=null,wd=tol()*0.8;
+    walls().forEach(w=>{if(a&&fdist(a,w.a,w.b)[0]<EPS)return;const [d]=fdist(b,w.a,w.b);if(d<wd){wd=d;ww=w}});
+    if(ww){
+      let P=null;const [A,B]=[ww.a,ww.b];
+      if(st===1&&(A[1]-b[1])*(B[1]-b[1])<=0&&A[1]!==B[1]){const t=(b[1]-A[1])/(B[1]-A[1]);P=[A[0]+(B[0]-A[0])*t,b[1]]}
+      if(st===2&&(A[0]-b[0])*(B[0]-b[0])<=0&&A[0]!==B[0]){const t=(b[0]-A[0])/(B[0]-A[0]);P=[b[0],A[1]+(B[1]-A[1])*t]}
+      if(P&&Math.hypot(P[0]-b[0],P[1]-b[1])>tol())P=null;
+      if(!P){const t=fdist(b,A,B)[1];P=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]}
+      return {p:[Math.round(P[0]*100)/100,Math.round(P[1]*100)/100],k:"wall"};
+    }
+    return {p:a?[st===2?a[0]:Math.round(b[0]),st===1?a[1]:Math.round(b[1])]:[Math.round(b[0]),Math.round(b[1])],k:null};
   }
   // a piece of furniture tapped with the Huonekalu tool: its form at the tapped spot; an empty spot: a new one there
   function furnPop(it,m){
@@ -2316,6 +2401,9 @@ function renderFloor(main,p,edit){
     if(touches.size===2){startPinch();return}
     if(touches.size>2||(drag&&drag.pinch))return;
     const q=toPt(e);
+    {const hit=arrows().find(A=>Math.hypot(A.at[0]-q[0],A.at[1]-q[1])<A.s*1.8);
+      if(hit){touches.delete(e.pointerId);const keepOn=ui.farrow&&ui.farrow.kind==="door";hit.go();if(!keepOn)ui.farrow=null;render();return}
+      if(ui.farrow){ui.farrow=null;draw()}}
     if(tool==="m"){drag={m:1,cx:e.clientX,cy:e.clientY,x:v.x,y:v.y,k:v.w/svg.getBoundingClientRect().width};return}
     if(tool==="f"){const hit=furn().reverse().find(it=>furnHit(it,q,0.5));drag={fur:hit,q0:q,a0:hit&&hit.a.slice(),c0:[e.clientX,e.clientY],moved:false};return}
     if(tool==="r"){ // room names: tap an empty spot to add one, tap a name to rename it, drag a name to move it
@@ -2329,7 +2417,7 @@ function renderFloor(main,p,edit){
       if(hit){keep();p.items=p.items.filter(i=>i!==hit);save();render()}
       return;
     }
-    let a=snapPt(q),wall=null;
+    let a=snapPt(q).p,wall=null;
     if(tool!=="w"){ // doors and windows sit on the nearest wall
       let wd=tol();walls().forEach(w=>{const [d]=fdist(q,w.a,w.b);if(d<wd){wd=d;wall=w}});
       if(!wall)return;
@@ -2337,7 +2425,8 @@ function renderFloor(main,p,edit){
     }
     const ln=sv("line",{x1:a[0],y1:a[1],x2:a[0],y2:a[1],stroke:tool==="w"?"var(--ink)":tool==="d"?"var(--accent)":"#3B82F6","stroke-width":tool==="w"?2:1.2,"stroke-linecap":"square",opacity:".7"});
     const lab=sv("text",{"font-size":Math.max(2.2,v.w/32),fill:"var(--ink)","text-anchor":"middle"});
-    svg.append(ln,lab);drag={a:a,b:a,ln:ln,lab:lab,wall:wall};
+    const ring=sv("circle",{r:Math.max(0.9,v.w/110),fill:"none",stroke:"var(--accent)","stroke-width":Math.max(0.35,v.w/300),opacity:"0"});
+    svg.append(ln,lab,ring);drag={a:a,b:a,ln:ln,lab:lab,wall:wall,q0:q,ring:ring};
   };
   svg.onpointermove=e=>{
     if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2364,9 +2453,8 @@ function renderFloor(main,p,edit){
     const q=toPt(e),a=drag.a;let b;
     if(drag.wall){const w=drag.wall,t=fdist(q,w.a,w.b)[1];b=[w.a[0]+(w.b[0]-w.a[0])*t,w.a[1]+(w.b[1]-w.a[1])*t]}
     else{
-      b=snapPt(q);
-      const dx=b[0]-a[0],dy=b[1]-a[1];
-      if(Math.abs(dy)<=Math.abs(dx)*0.18)b=[b[0],a[1]];else if(Math.abs(dx)<=Math.abs(dy)*0.18)b=[a[0],b[1]]; // nearly straight: make it straight
+      const S=snapPt(q,a);b=S.p; // the ring shows where the end joins a wall
+      drag.ring.setAttribute("cx",b[0]);drag.ring.setAttribute("cy",b[1]);drag.ring.setAttribute("opacity",S.k?"1":"0");
     }
     drag.b=b;drag.ln.setAttribute("x2",b[0]);drag.ln.setAttribute("y2",b[1]);
     const L=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -2389,8 +2477,12 @@ function renderFloor(main,p,edit){
       return;
     }
     if(d.m)return;
-    const r=n=>Math.round(n*10)/10,L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);
-    if(L>=2){keep();p.items.push(tag({id:uid(),t:tool,a:[r(d.a[0]),r(d.a[1])],b:[r(d.b[0]),r(d.b[1])]}));save()}
+    const r=n=>Math.round(n*100)/100,L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);
+    if(L>=2){keep();const it=tag({id:uid(),t:tool,a:[r(d.a[0]),r(d.a[1])],b:[r(d.b[0]),r(d.b[1])]});p.items.push(it);if(tool==="d")ui.farrow={id:it.id,kind:"door"};save()}
+    else if(tool==="w"&&e.type!=="pointercancel"){ // a tap on a wall: change its length
+      let hit=null,hd=tol();walls().forEach(w=>{const [dd]=fdist(d.q0,w.a,w.b);if(dd<hd){hd=dd;hit=w}});
+      if(hit){d.ln.remove();d.lab.remove();d.ring.remove();ui.qopen="wlen";popAt(e.clientX,e.clientY,m=>wallLenForm(m,hit));return}
+    }
     render();
   };
   svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15)};
@@ -3084,7 +3176,7 @@ function floorPdf(p,paper,D,ret){
       line(i.a,i.b,0.8,"0.23 0.51 0.96");
       const nx=-(by-ay)/L,ny=(bx-ax)/L;[[ax,ay],[bx,by]].forEach(([x,y])=>line([x-nx,y-ny],[x+nx,y+ny],0.6,"0.23 0.51 0.96"));
     }else{
-      const ux=-(by-ay),uy=bx-ax,vx=bx-ax,vy=by-ay,q=0.5523; // door leaf and a quarter-circle swing
+      const sg=i.s?-1:1,ux=-(by-ay)*sg,uy=(bx-ax)*sg,vx=bx-ax,vy=by-ay,q=0.5523; // door leaf and a quarter-circle swing
       line([ax,ay],[ax+ux,ay+uy],0.8,"0.05 0.49 0.4");
       s.push("0.05 0.49 0.4 RG 0.5 w [2 1.5] 0 d "+n(X(ax+ux))+" "+n(Y(ay+uy))+" m "+
         n(X(ax+ux+q*vx))+" "+n(Y(ay+uy+q*vy))+" "+n(X(bx+q*ux))+" "+n(Y(by+q*uy))+" "+n(X(bx))+" "+n(Y(by))+" c S [] 0 d");
