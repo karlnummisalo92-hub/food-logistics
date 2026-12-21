@@ -415,7 +415,9 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud .bstart{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
 .dpal{position:fixed;z-index:20;display:grid;grid-template-columns:repeat(2,42px);gap:5px;margin:0;padding:0 6px 6px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
 .dpal .ico.wide{grid-column:1/-1;width:auto}
-.ftools .fi .fl{display:none}
+.ftools .fi .fl,.fsetb .fl{display:none}
+.bar .fsetb{width:38px;height:34px;margin-left:6px;padding:0;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.bar .fsetb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ftools .fi .fn{font-size:.78rem;font-weight:700}
 .ftools .fi svg .sl{stroke-width:1.8}
 .ftools .fi:not(.off) svg .sl{display:none}
@@ -2049,7 +2051,7 @@ function renderPlan(main){
       const f={id:uid(),name:n};p.x.floors.push(f);ui.floor[p.id]=f.id;save();render();
     }));
   }
-  const sum=el("span",{},!p.x?"Uusi suunnitelma":p.x.kind==="schedule"?schedSummary(p):p.x.kind==="drawing"?"Piirustus (mm)":pfloors(p).length>1?"":"Pohjapiirros");sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
+  const sum=el("span",{},!p.x?"Uusi suunnitelma":p.x.kind==="schedule"?schedSummary(p):p.x.kind==="drawing"?"Piirustus (mm)":pfloors(p).length>1?"":"Pohjapiirros");sum.className="psum";sum.style.marginRight="auto";sum.style.marginLeft="10px";bar.appendChild(sum);
   const acts=el("div");
   if(p.x&&!edit&&p.x.kind==="drawing"){
     // SVG prints at 1:1 (100 %); DXF opens in CAD programs, in millimetres
@@ -2343,7 +2345,9 @@ function renderFloor(main,p,edit){
   // names and wall lengths on or off (also in the PDF)
   const hb=ib("txt",fHide()?"Näytä tekstit":"Piilota tekstit","Huoneiden ja huonekalujen nimet.",()=>{fHide(!fHide());render()},fHide()?"off":"");hb.setAttribute("aria-pressed",String(fHide()));tt.appendChild(hb);
   const lb=ib("len",fHideLen()?"Näytä pituudet":"Piilota pituudet","Seinien pituudet.",()=>{fHideLen(!fHideLen());render()},fHideLen()?"off":"");lb.setAttribute("aria-pressed",String(fHideLen()));tt.appendChild(lb);
-  const sb=ib("set","Piirroksen asetukset","Seinien paksuus, mittojen ja nimien koko, ruudukko.",()=>openFloat(sb,fSetForm));tt.appendChild(sb);
+  // the look settings: beside the floor choice; in full screen, where that row is hidden, on the palette
+  const sb=ib("set","Piirroksen asetukset","Värit, seinien paksuus, mittojen ja nimien koko, ruudukko.",()=>openFloat(sb,fSetForm));
+  {const row=main.querySelector(".bar"),at=row&&row.querySelector(".psum");if(at&&!full){sb.classList.add("fsetb");row.insertBefore(sb,at)}else tt.appendChild(sb)}
   const qb=ib("help",help?"Piilota selitykset":"Näytä selitykset","Työkalujen nimet ja käyttö.",()=>{ui.fhelp=!ui.fhelp;render();if(pal)requestAnimationFrame(()=>{const n=document.querySelector(".fpal");if(n)dPalPlace(n,ui.fhelp?Object.assign({},fPal()):fPal())})});qb.setAttribute("aria-pressed",String(help));tt.appendChild(qb);
   if(!full)tt.appendChild(ib("full","Koko näyttö","Piirros koko näytölle.",()=>fullOn(true)));
   if(edit&&!full){const pb=ib(pal?"dock":"float",pal?"Palauta riville":"Irrota paneeliksi",pal?"Työkalut takaisin piirroksen yläpuolelle.":"Työkalut siirrettävään paneeliin.",()=>{const P=fPal();P.on=!P.on;fPalSave();render()});tt.appendChild(pb)}
