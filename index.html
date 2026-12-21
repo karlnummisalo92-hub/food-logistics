@@ -768,7 +768,9 @@ function placeFloat(w){
   const h=m.offsetHeight,up=r.bottom+4+h>vh-8&&r.top-4-h>vt+8;
   let top=up?r.top-4-h:r.bottom+4;
   // too tall for either side: slide it up so its bottom stays in the visible area, above the keyboard (scrolls inside if taller)
-  if(!up&&top+h>vh-8){if(h>vh-vt-16){m.style.maxHeight=(vh-vt-16)+"px";m.style.overflowY="auto";top=vt+8}else top=Math.max(vt+8,vh-8-h)}
+  if(top+h>vh-8){if(h>vh-vt-16){m.style.maxHeight=(vh-vt-16)+"px";m.style.overflowY="auto";top=vt+8}else top=Math.max(vt+8,vh-8-h)}
+  // an anchor under the keyboard: lift the menu above it even when it opened upwards
+  if(top<vt+8)top=vt+8;
   w.style.top=top+"px";
   const mr=m.getBoundingClientRect(),over=mr.right-(document.documentElement.clientWidth-8);
   if(over>0)m.style.left=-Math.min(over,mr.left-8)+"px";
@@ -2305,9 +2307,9 @@ function renderFloor(main,p,edit){
   const hb=ib("txt",fHide()?"Näytä tekstit":"Piilota tekstit","Huoneiden ja huonekalujen nimet.",()=>{fHide(!fHide());render()},fHide()?"off":"");hb.setAttribute("aria-pressed",String(fHide()));tt.appendChild(hb);
   const lb=ib("len",fHideLen()?"Näytä pituudet":"Piilota pituudet","Seinien pituudet.",()=>{fHideLen(!fHideLen());render()},fHideLen()?"off":"");lb.setAttribute("aria-pressed",String(fHideLen()));tt.appendChild(lb);
   const sb=ib("set","Piirroksen asetukset","Seinien paksuus, mittojen ja nimien koko, ruudukko.",()=>openFloat(sb,fSetForm));tt.appendChild(sb);
-  const qb=ib("help",help?"Piilota selitykset":"Näytä selitykset","Työkalujen nimet ja käyttö.",()=>{ui.fhelp=!ui.fhelp;render();if(pal)requestAnimationFrame(()=>{const n=document.querySelector(".fpal");if(n)dPalPlace(n,fPal())})});qb.setAttribute("aria-pressed",String(help));tt.appendChild(qb);
+  const qb=ib("help",help?"Piilota selitykset":"Näytä selitykset","Työkalujen nimet ja käyttö.",()=>{ui.fhelp=!ui.fhelp;render();if(pal)requestAnimationFrame(()=>{const n=document.querySelector(".fpal");if(n)dPalPlace(n,ui.fhelp?Object.assign({},fPal()):fPal())})});qb.setAttribute("aria-pressed",String(help));tt.appendChild(qb);
   if(edit){const pb=ib(pal?"dock":"float",pal?"Palauta riville":"Irrota paneeliksi",pal?"Työkalut takaisin piirroksen yläpuolelle.":"Työkalut siirrettävään paneeliin.",()=>{const P=fPal();P.on=!P.on;fPalSave();render()});tt.appendChild(pb)}
-  if(pal){document.body.appendChild(tt);const P=fPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,P)}
+  if(pal){document.body.appendChild(tt);const P=fPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,help?Object.assign({},P):P)}
   if(tb.childNodes.length)main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Pohjapiirros: "+p.name});
   main.appendChild(svg);
@@ -2487,6 +2489,12 @@ function renderFloor(main,p,edit){
       }else{
         const sg=it.s?-1:1,L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)*sg,ny=(bx-ax)*sg; // hinged at its start a; s flips the side it opens to
         g.appendChild(sv("line",{x1:ax,y1:ay,x2:ax+nx,y2:ay+ny,stroke:"var(--accent)","stroke-width":0.6}));
+        if(!fHideLen()){ // the width, along the leaf on its outer side, smaller than the wall lengths
+          const lf=fs*FS.ls/100*0.72,ux=nx/L,uy=ny/L,ox=-(bx-ax)/L,oy=-(by-ay)/L,mx=ax+nx/2+ox*lf*0.75,my=ay+ny/2+oy*lf*0.75;
+          let ang=Math.atan2(uy,ux)*180/Math.PI;if(ang>90)ang-=180;else if(ang<=-90)ang+=180;
+          const t=sv("text",{x:mx,y:my+lf*0.35,"font-size":lf,"text-anchor":"middle",fill:"var(--accent)",transform:"rotate("+ang+" "+mx+" "+my+")"});
+          t.textContent=Math.round(L*10)+" cm";labels.push(t);
+        }
         g.appendChild(sv("path",{d:"M"+(ax+nx)+" "+(ay+ny)+" A"+L+" "+L+" 0 0 "+(it.s?1:0)+" "+bx+" "+by,fill:"none",stroke:"var(--accent)","stroke-width":0.4,"stroke-dasharray":"1.2 1"}));
       }
     }
@@ -3404,6 +3412,8 @@ function floorPdf(p,paper,D,ret){
     }else{
       const sg=i.s?-1:1,ux=-(by-ay)*sg,uy=(bx-ax)*sg,vx=bx-ax,vy=by-ay,q=0.5523; // door leaf and a quarter-circle swing
       line([ax,ay],[ax+ux,ay+uy],0.8,"0.05 0.49 0.4");
+      if(!fHideLen()){const lw=5*FS.ls/100,ox=-(bx-ax)/L,oy=-(by-ay)/L;let ang=Math.atan2(-uy,ux);if(ang>Math.PI/2)ang-=Math.PI;else if(ang<=-Math.PI/2)ang+=Math.PI;
+        const mx=X(ax+ux/2)+ox*lw*0.8,my=Y(ay+uy/2)-oy*lw*0.8;s.push("0.05 0.49 0.4 rg");txt(Math.round(L*10)+" cm",mx,my,lw,ang,true)}
       s.push("0.05 0.49 0.4 RG 0.5 w [2 1.5] 0 d "+n(X(ax+ux))+" "+n(Y(ay+uy))+" m "+
         n(X(ax+ux+q*vx))+" "+n(Y(ay+uy+q*vy))+" "+n(X(bx+q*ux))+" "+n(Y(by+q*uy))+" "+n(X(bx))+" "+n(Y(by))+" c S [] 0 d");
     }
