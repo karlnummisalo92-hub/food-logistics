@@ -936,7 +936,8 @@ function qDrag(e,row,rows,src){
 // a tap anywhere outside an open menu closes it
 document.addEventListener("pointerdown",e=>{if(ui.qopen&&e.target.isConnected&&!(e.target.closest&&e.target.closest(".qwrap,.qanchor,dialog[open]"))){
   const a=document.activeElement;if(a&&a.closest&&a.closest(".qmenu"))a.blur(); // saves a rename still being typed
-  closeMenu();render()}});
+  closeMenu();render()}
+  else if(!ui.qopen&&document.querySelector(".qfloat")&&!(e.target.closest&&e.target.closest(".qwrap,.qanchor,dialog[open]")))document.querySelectorAll(".qfloat,.qtmp").forEach(n=>n.remove())});
 // Tap a row's text to edit it right there: Enter or tapping elsewhere keeps the change, Esc cancels
 function inlineEdit(span,text,commit){
   span.classList.add("iedit");
@@ -2487,22 +2488,23 @@ function renderFloor(main,p,edit){
     const f=el("form",{"class":"qform"}),row=(t,val)=>{const l=el("label",{"class":"qfld"}),i=el("input",{type:"text",inputmode:"decimal"});i.value=String(Math.round(val*10));l.append(el("span",{},t),i);f.appendChild(l);return i};
     const seg=(name,opts,cur,on)=>{const l=el("div",{"class":"qfld"}),g=el("div",{"class":"useg sseg",role:"group","aria-label":name});l.append(el("span",{},name),g);
       opts.forEach(([k,t])=>{const b=btn(t,"",()=>{on(k);g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});b.setAttribute("aria-pressed",String(k===cur));g.appendChild(b)});f.appendChild(l);return l};
-    let K=it.k||"",D=it.d===-1?-1:1,A=it.ang||270;
-    const vis=()=>{iw.parentNode.hidden=il.parentNode.hidden=K==="C";tside.hidden=!K;il2.parentNode.hidden=!(K==="L"||K==="U");idia.parentNode.hidden=tang.hidden=K!=="C"};
+    let K=it.k||"",D=it.d===-1?-1:1,A=it.ang||270,WD=it.wd?1:0;
+    const vis=()=>{iw.parentNode.hidden=il.parentNode.hidden=K==="C";tside.hidden=!K;il2.parentNode.hidden=twd.hidden=!(K==="L"||K==="U");idia.parentNode.hidden=tang.hidden=K!=="C"};
     seg("Malli",[["","Suora"],["L","L \u00BC"],["U","U \u00BD"],["C","Kierre"]],K,k=>{K=k;vis()});
     const iw=row("Leveys (cm)",it.w||9),il=row("1. osan pituus (cm)",L);
     const tside=seg("Kääntyy",[[1,"Vasemmalle"],[-1,"Oikealle"]],D,d=>{D=d});
+    const twd=seg("Käännös",[[0,"Tasanne"],[1,"Kiertyvät askelmat"]],WD,w=>{WD=w});
     const il2=row("2. osan pituus (cm)",it.l2||L),idia=row("Halkaisija (cm)",it.k==="C"?L*2:Math.max(14,(it.w||9)*2.2));
     const tang=seg("Kierros",[[180,"\u00BD"],[270,"\u00BE"],[360,"1 kierros"]],A,a=>{A=a});
     vis();m.appendChild(f);
     const num=i=>parseFloat(i.value.replace(",","."))/10;
     const go=()=>{
       const u=[(it.b[0]-it.a[0])/L,(it.b[1]-it.a[1])/L],put=l=>{it.b=[Math.round((it.a[0]+u[0]*l)*100)/100,Math.round((it.a[1]+u[1]*l)*100)/100]};
-      if(K==="C"){const d=num(idia);if(!(d>=6&&d<1000)){idia.focus();return}keep();put(d/2);it.k="C";it.d=D;it.ang=A;delete it.l2}
+      if(K==="C"){const d=num(idia);if(!(d>=6&&d<1000)){idia.focus();return}keep();put(d/2);it.k="C";it.d=D;it.ang=A;delete it.l2;delete it.wd}
       else{
         const w=num(iw),l=num(il),l2=num(il2);if(!(w>=3&&w<500)){iw.focus();return}if(!(l>=2&&l<2000)){il.focus();return}if(K&&!(l2>=2&&l2<2000)){il2.focus();return}
         keep();it.w=w;put(l);delete it.ang;
-        if(K){it.k=K;it.d=D;it.l2=Math.round(l2*100)/100}else{delete it.k;delete it.d;delete it.l2}
+        if(K){it.k=K;it.d=D;it.l2=Math.round(l2*100)/100;if(WD)it.wd=1;else delete it.wd}else{delete it.k;delete it.d;delete it.l2;delete it.wd}
       }
       closeMenu();save();render()};
     f.onsubmit=e=>{e.preventDefault();go()};const sb=btn("","",null);sb.type="submit";sb.hidden=true;f.appendChild(sb);
@@ -2641,6 +2643,8 @@ function renderFloor(main,p,edit){
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(touches.size===2){startPinch();return}
     if(touches.size>2||(drag&&drag.pinch))return;
+    // a tap that closes a menu does nothing else on the plan
+    if(touches.size===1&&document.querySelector(".qfloat")){touches.delete(e.pointerId);if(!ui.qopen)document.querySelectorAll(".qfloat,.qtmp").forEach(n=>n.remove());return}
     const q=toPt(e);
     {const hit=arrows().find(A=>Math.hypot(A.at[0]-q[0],A.at[1]-q[1])<A.s*1.4);
       if(hit){touches.delete(e.pointerId);hit.go();render();return}}
@@ -3447,11 +3451,18 @@ function stairGeom(i){
   const path=[add(i.a,u,Math.min(1.5,L*0.15))];
   if(i.k==="L"||i.k==="U"){
     const sd=i.d===-1?-1:1,side=[n[0]*sd,n[1]*sd],l2=Math.max(2,i.l2||L);
-    if(i.k==="L"){ // a square landing, then a flight to the side
-      const C=add(i.b,u,h);polys.push([add(i.b,side,h),add(add(i.b,u,W),side,h),add(add(i.b,u,W),side,-h),add(i.b,side,-h)]);
+    // winders: the turn as wedge-shaped steps round the inner corner P, in place of a landing. In P's own axes
+    // (X back across the first flight, Y up the stairs) the turn fills x in [x0,x1], y in [0,W]; deg is the turn
+    const wind=(P,x0,x1,deg,k)=>{const X=[-side[0],-side[1]],to=(x,y)=>[P[0]+X[0]*x+u[0]*y,P[1]+X[1]*x+u[1]*y];
+      const hit=f=>{const c=Math.cos(f),sn=Math.sin(f);let t=1e9;if(c>1e-9)t=Math.min(t,x1/c);if(c<-1e-9)t=Math.min(t,x0/c);if(sn>1e-9)t=Math.min(t,W/sn);return [c*t,sn*t]};
+      const cs=[[x1,W],[x0,W]].map(q=>({q,f:Math.atan2(q[1],q[0])}));
+      for(let j=0;j<k;j++){const f1=deg*j/k*Math.PI/180,f2=deg*(j+1)/k*Math.PI/180,P2=[[0,0],hit(f1)];cs.forEach(c=>{if(c.f>f1+1e-6&&c.f<f2-1e-6)P2.push(c.q)});P2.push(hit(f2));polys.push(P2.map(q=>to(q[0],q[1])))}
+      steps+=k};
+    if(i.k==="L"){ // a square landing (or winders), then a flight to the side
+      const C=add(i.b,u,h);if(i.wd)wind(add(i.b,side,h),0,W,90,3);else polys.push([add(i.b,side,h),add(add(i.b,u,W),side,h),add(add(i.b,u,W),side,-h),add(i.b,side,-h)]);
       const S=add(C,side,h);flight(S,side,l2);path.push(C,add(S,side,l2-Math.min(1.5,l2*0.12)));hd.push({p:add(S,side,l2),dir:side,key:"l2"});
     }else{ // a landing twice as wide, then a flight back beside the first
-      const B2=add(i.b,side,W);polys.push([add(i.b,side,-h),add(add(i.b,u,W),side,-h),add(add(B2,u,W),side,h),add(B2,side,h)]);
+      const B2=add(i.b,side,W);if(i.wd)wind(add(i.b,side,h),-W,W,180,6);else polys.push([add(i.b,side,-h),add(add(i.b,u,W),side,-h),add(add(B2,u,W),side,h),add(B2,side,h)]);
       const back=[-u[0],-u[1]];flight(B2,back,l2);path.push(add(i.b,u,h),add(add(B2,u,h),u,0),add(B2,back,l2-Math.min(1.5,l2*0.12)));hd.push({p:add(B2,back,l2),dir:back,key:"l2"});
     }
   }else path.push(add(i.b,u,-Math.min(1.2,L*0.08)));
