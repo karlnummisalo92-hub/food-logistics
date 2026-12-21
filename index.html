@@ -1298,8 +1298,10 @@ function startDrag(e,li,ul,cur,item){
   const grab=e.clientY-li.getBoundingClientRect().top;
   const idx=cur.items.indexOf(item),base=item.indent,kids=[];
   for(let j=idx+1;j<cur.items.length&&cur.items[j].indent>base;j++){
+    // the indented rows under it go with it: they leave the list while it moves (hidden rows left in place
+    // measured as height 0 and blocked the moving row), and come back under it when it is dropped
     kids.push(cur.items[j].id);
-    const k=ul.querySelector('[data-id="'+cur.items[j].id+'"]');if(k)k.style.display="none";
+    const k=ul.querySelector('[data-id="'+cur.items[j].id+'"]');if(k)k.remove();
   }
   li.classList.add("dragging");document.body.classList.add("is-dragging");
   try{handle.setPointerCapture(e.pointerId)}catch(err){}
