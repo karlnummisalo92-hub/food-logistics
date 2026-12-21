@@ -2566,8 +2566,10 @@ function renderFloor(main,p,edit){
     }
     let a=tool==="s"?[Math.round(q[0]),Math.round(q[1])]:snapPt(q).p,wall=null;
     if(tool==="d"||tool==="n"){ // press on a door or window and drag: it slides along its wall
-      let oh=null,od=tol()*0.8;FI().filter(i=>i.t===tool).forEach(i=>{const [dd]=fdist(q,i.a,i.b);if(dd<od){od=dd;oh=i}});
-      const ow=oh&&walls().find(w=>fdist(oh.a,w.a,w.b)[0]<0.3&&fdist(oh.b,w.a,w.b)[0]<0.3);
+      let oh=null,od=tol();FI().filter(i=>i.t===tool).forEach(i=>{const [dd]=fdist(q,i.a,i.b);if(dd<od){od=dd;oh=i}});
+      // its wall: the one nearest to the door's middle (a wall moved since may have left the door slightly off it)
+      let ow=null,wd=Math.max(2,tol()*0.6);
+      if(oh){const mid=[(oh.a[0]+oh.b[0])/2,(oh.a[1]+oh.b[1])/2];walls().forEach(w=>{const [dd]=fdist(mid,w.a,w.b);if(dd<wd){wd=dd;ow=w}})}
       if(oh&&ow){const mk=()=>sv("text",{"font-size":Math.max(2.2,v.w/32),fill:"var(--accent)","text-anchor":"middle"});
         drag={open:oh,wall:ow,q0:q,ta:fdist(oh.a,ow.a,ow.b)[1],tb:fdist(oh.b,ow.a,ow.b)[1],t0:fdist(q,ow.a,ow.b)[1],moved:false,l1:mk(),l2:mk(),c0:[e.clientX,e.clientY]};return}
     }
