@@ -1328,10 +1328,17 @@ function startDrag(e,li,ul,cur,item){
     li.style.paddingLeft=(14+lvlFor(ev.clientX)*STEP)+"px";
     li.style.transform="translateY("+(y-grab-li.getBoundingClientRect().top)+"px)";
   }
+  // the finger is followed on the whole page: moving the row up re-inserts it in the list, and the browser may then
+  // drop the grip's pointer capture, so the lift never reached the grip and the row stayed hanging mid-drag
+  let done=false;
+  const pid=e.pointerId,mine=ev=>ev.pointerId===pid;
+  function onMove(ev){if(mine(ev))move(ev)}
+  function onEnd(ev){if(mine(ev))end(ev)}
   function end(ev){
-    handle.removeEventListener("pointermove",move);
-    handle.removeEventListener("pointerup",end);
-    handle.removeEventListener("pointercancel",end);
+    if(done)return;done=true;
+    document.removeEventListener("pointermove",onMove);
+    document.removeEventListener("pointerup",onEnd);
+    document.removeEventListener("pointercancel",onEnd);
     const level=ev.type==="pointerup"?lvlFor(ev.clientX):base;
     const byId={};cur.items.forEach(o=>byId[o.id]=o);
     const order=[].map.call(ul.children,n=>n.getAttribute("data-id")).filter(id=>kids.indexOf(id)<0);
@@ -1343,9 +1350,9 @@ function startDrag(e,li,ul,cur,item){
     document.body.classList.remove("is-dragging");
     save();render();
   }
-  handle.addEventListener("pointermove",move);
-  handle.addEventListener("pointerup",end);
-  handle.addEventListener("pointercancel",end);
+  document.addEventListener("pointermove",onMove);
+  document.addEventListener("pointerup",onEnd);
+  document.addEventListener("pointercancel",onEnd);
 }
 let _db;
 function idb(){return _db||(_db=new Promise((res,rej)=>{const r=indexedDB.open("fl-img",1);r.onupgradeneeded=()=>r.result.createObjectStore("img");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
