@@ -212,7 +212,7 @@ dialog{max-height:78vh;overflow-y:auto}
 .qfld{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;font-size:.85rem;color:var(--muted)}
 .qfld input[type=range]{flex:1;max-width:55%;accent-color:var(--accent)}
 .qfld.qchk{justify-content:flex-start;color:var(--ink)}
-.qfld.qchk input{width:auto;padding:0}
+.qfld.qchk input{width:auto;padding:0;accent-color:var(--accent)}
 .qfld input{width:9ch;font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;text-align:right}
 .qfld input[type=text]{width:16ch;text-align:left}
 .qseg{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 2px}
@@ -2343,11 +2343,9 @@ function renderFloor(main,p,edit){
     m.appendChild(btn("+ Lisää huonekalu","qitem",()=>{ui.qsub={key:FK,add:1};render()}));
   },{onOpen:()=>{ui.qsub=null}});
   fb.innerHTML=fIcon("list")+'<span class="fn">'+furn().length+'</span><span class="fl"><b>Huonekalut \u25BE</b><small>Lista tämän kerroksen huonekaluista.</small></span>';fb.setAttribute("aria-label","Huonekalut ("+furn().length+")");fb.title="Huonekalut";tt.appendChild(fb)}
-  // names and wall lengths on or off (also in the PDF)
-  const hb=ib("txt",fHide()?"Näytä tekstit":"Piilota tekstit","Huoneiden ja huonekalujen nimet.",()=>{fHide(!fHide());render()},fHide()?"off":"");hb.setAttribute("aria-pressed",String(fHide()));tt.appendChild(hb);
-  const lb=ib("len",fHideLen()?"Näytä pituudet":"Piilota pituudet","Seinien pituudet.",()=>{fHideLen(!fHideLen());render()},fHideLen()?"off":"");lb.setAttribute("aria-pressed",String(fHideLen()));tt.appendChild(lb);
+
   // the look settings: beside the floor choice; in full screen, where that row is hidden, on the palette
-  const sb=ib("set","Piirroksen asetukset","Värit, seinien paksuus, mittojen ja nimien koko, ruudukko.",()=>openFloat(sb,fSetForm));
+  const sb=ib("set","Piirroksen asetukset","Värit, nimet ja mitat näkyviin tai piiloon, seinien paksuus, ruudukko.",()=>openFloat(sb,fSetForm));
   {const row=main.querySelector(".bar"),at=row&&row.querySelector(".psum");if(at&&!full){sb.classList.add("fsetb");row.insertBefore(sb,at)}else tt.appendChild(sb)}
   const qb=ib("help",help?"Piilota selitykset":"Näytä selitykset","Työkalujen nimet ja käyttö.",()=>{ui.fhelp=!ui.fhelp;render();if(pal)requestAnimationFrame(()=>{const n=document.querySelector(".fpal");if(n)dPalPlace(n,ui.fhelp?Object.assign({},fPal()):fPal())})});qb.setAttribute("aria-pressed",String(help));tt.appendChild(qb);
   if(!full)tt.appendChild(ib("full","Koko näyttö","Piirros koko näytölle.",()=>fullOn(true)));
@@ -2379,6 +2377,10 @@ function renderFloor(main,p,edit){
       const l=el("div",{"class":"qfld"}),g=el("div",{"class":"useg sseg",role:"group","aria-label":"Värit"});l.append(el("span",{},"Värit"),g);
       [["app","Sovelluksen"],["bw","Mustavalko"]].forEach(([k,t])=>{const b=btn(t,"",()=>{S.col=k;g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fSet(S);svg.classList.toggle("bw",k==="bw");draw()});b.setAttribute("aria-pressed",String(S.col===k));g.appendChild(b)});f.appendChild(l);
     }
+    // names and lengths on or off (also in the PDF and SVG)
+    const chk=(t,on,set)=>{const l=el("label",{"class":"qfld qchk"}),c=el("input",{type:"checkbox"});c.checked=on;c.onchange=()=>{set(c.checked);draw()};l.append(c,el("span",{}," "+t));f.appendChild(l)};
+    chk("Näytä nimet",!fHide(),v=>fHide(!v));
+    chk("Näytä mitat",!fHideLen(),v=>fHideLen(!v));
     const gl=el("label",{"class":"qfld qchk"}),gc=el("input",{type:"checkbox"});gc.checked=!!S.grid;gc.onchange=()=>{S.grid=gc.checked?1:0;put()};gl.append(gc,el("span",{}," Näytä ruudukko"));f.appendChild(gl);
     m.appendChild(f);
     m.appendChild(btn("Palauta oletukset","qitem",()=>{Object.assign(S,FSET0);put();svg.classList.remove("bw");openFloat(sb,fSetForm)}));
