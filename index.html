@@ -758,12 +758,23 @@ function openFloat(anchor,build){
   document.querySelectorAll(".qfloat").forEach(n=>n.remove());
   const m=el("div",{"class":"qmenu"}),w=el("span",{"class":"qwrap qfloat"});
   build(m);w.appendChild(m);document.body.appendChild(w);w._anchor=anchor;placeFloat(w);
-  const f=m.querySelector("[data-focus]");if(f){f.focus();if(f.select)f.select()}
+  const f=m.querySelector("[data-focus]");if(f){f.focus();if(f.select)f.select();placeFloat(w);setTimeout(()=>{if(w.isConnected)placeFloat(w)},350)}
 }
 // below the button, or above it when there's no room below; never past the screen's right edge
+// the bottom of the visible area above the keyboard. The app lets the keyboard overlay the page (virtualKeyboard.overlaysContent),
+// so the visual viewport may not shrink: the keyboard's own rectangle tells its height. Where neither tells, a menu with a text
+// field on a touch screen keeps to the upper half, where a keyboard does not reach.
+function kbTop(m){
+  const vv=window.visualViewport,vt=vv?vv.offsetTop:0;let b=(vv?vv.height:window.innerHeight)+vt;
+  const vk=navigator.virtualKeyboard,kr=vk&&vk.boundingRect;
+  if(kr&&kr.height>0)return Math.min(b,kr.top||window.innerHeight-kr.height);
+  const ae=document.activeElement,typing=m&&ae&&m.contains(ae)&&ae.matches("input[type=text],input:not([type]),textarea,input[type=number]");
+  if(typing&&matchMedia("(pointer:coarse)").matches&&b>window.innerHeight*0.8)b=vt+(b-vt)*0.5;
+  return b;
+}
 function placeFloat(w){
   const a=w._anchor;if(!a||!a.isConnected){w.remove();return}
-  const vv=window.visualViewport,r=a.getBoundingClientRect(),m=w.firstChild,vt=vv?vv.offsetTop:0,vh=(vv?vv.height:window.innerHeight)+vt;
+  const vv=window.visualViewport,r=a.getBoundingClientRect(),m=w.firstChild,vt=vv?vv.offsetTop:0,vh=kbTop(m);
   m.style.left="0";w.style.left=Math.max(8,r.left)+"px";
   const h=m.offsetHeight,up=r.bottom+4+h>vh-8&&r.top-4-h>vt+8;
   let top=up?r.top-4-h:r.bottom+4;
@@ -778,6 +789,7 @@ function placeFloat(w){
 const refloat=()=>{document.querySelectorAll(".qfloat").forEach(placeFloat);placeIpop()};
 $("main").addEventListener("scroll",refloat,{passive:true});window.addEventListener("resize",refloat);
 if(window.visualViewport){window.visualViewport.addEventListener("resize",refloat);window.visualViewport.addEventListener("scroll",refloat)}
+if(navigator.virtualKeyboard)navigator.virtualKeyboard.addEventListener("geometrychange",()=>setTimeout(refloat,0));
 // keep an inline menu on screen: shift it left if it would run past the right edge
 function fitMenu(m){setTimeout(()=>{const r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-8);if(over>0)m.style.left=-Math.min(over,r.left-8)+"px"},0)}
 // a one-line name field with its button; top = at the top of the menu, else at the bottom
