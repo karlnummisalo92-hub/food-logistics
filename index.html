@@ -433,6 +433,13 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .ftools button:disabled{opacity:.4;cursor:default}
 .fsel{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 10px;font-weight:600;margin-left:8px;max-width:40vw}
 .fadd{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;margin-left:8px}
+body.ffull{overflow:hidden}
+.fcan.ffcan{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;aspect-ratio:auto;border:0;border-radius:0;z-index:15}
+.ffbar{position:fixed;z-index:22;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));display:flex;gap:6px}
+.ffb{min-width:42px;height:42px;padding:0 12px;border-radius:21px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+.ffb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ffb:disabled{opacity:.4}
+.fcan.bw{--accent:#000;--muted:#333;--ink:#000;--surface:#fff;color:#000;filter:grayscale(1)}
 .fcan{display:block;width:100%;aspect-ratio:1/1.15;max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:12px;touch-action:none;color:var(--ink);user-select:none}
 </style>
 </head>
@@ -669,7 +676,7 @@ const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r=
 
 function render(){
   if(ui.view==="recipe"&&!recipe())ui.view="recipes";
-  document.querySelectorAll(".qfloat,.qtmp,.dpal").forEach(n=>n.remove());
+  document.querySelectorAll(".qfloat,.qtmp,.dpal,.ffbar").forEach(n=>n.remove());document.body.classList.remove("ffull");
   const v=ui.view,cur=current(),main=$("main");
   const lv=v==="list";
   $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;$("setb").hidden=!lv;
@@ -1570,7 +1577,7 @@ function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100%
   });
   const ns=3.6*fSet().ns/100;s+='</g>\n<g id="rooms" font-size="'+ns+'" font-weight="600" text-anchor="middle" fill="#1A1F1F">';
   p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+ns*0.36)+'">'+e(i.text)+'</text>');
-  return s+'</g>\n</svg>\n';
+  s+='</g>\n</svg>\n';return fSet().col==="bw"?bwSvg(s):s;
 }
 function floorDxf(p){ // AutoCAD R12 text format, in metres, on layers WALLS, DOORS, WINDOWS, ROOMS, FURNITURE
   const o=["0","SECTION","2","ENTITIES"],m=v=>String(Math.round(v*10)/100); // dm -> m, to the cm (y flipped: DXF's y runs up)
@@ -2231,7 +2238,7 @@ const cmTxt=dm=>String(Math.round(dm*10));
 // whether room and furniture names are hidden (this device only)
 function fHideLen(v){if(v!=null){try{localStorage.setItem("fl-flen-v1",v?"1":"")}catch(e){}}try{return !!localStorage.getItem("fl-flen-v1")}catch(e){return false}}
 // floor plan look (this device only): wall thickness in dm, sizes of lengths and room names in %, grid on or off
-const FSET0={wt:1,ls:100,ns:100,grid:1};
+const FSET0={wt:1,ls:100,ns:100,grid:1,col:"app"};
 function fSet(v){if(v){try{localStorage.setItem("fl-fset-v1",JSON.stringify(v))}catch(e){}}let o={};try{o=JSON.parse(localStorage.getItem("fl-fset-v1")||"{}")||{}}catch(e){}return Object.assign({},FSET0,o)}
 // floor plan tool icons (24×24, drawn with the button's text colour)
 const FICONS={
@@ -2245,6 +2252,7 @@ const FICONS={
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   list:'<rect x="3.5" y="9" width="11" height="6" rx="1.5"/><path d="M17 7h4M17 12h4M17 17h4"/>',
   txt:'<path d="M5 6V4.5h11V6M10.5 4.5V17M8 17h5"/><path d="M3 21 21 3" class="sl"/>',
+  full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   o:'<circle cx="12" cy="9" r="6"/><path d="M12 15v6M8 21h8"/>',
   set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   len:'<path d="M3 15.5 15.5 3 21 8.5 8.5 21Z"/><path d="M7.5 11l2 2M10.5 8l2 2M13.5 5l2 2"/><path d="M3 3l18 18" class="sl"/>',
@@ -2272,15 +2280,26 @@ function furnForm(m,o){
   };
   m.appendChild(f);
 }
+// the floor plan's full-screen mode; the browser's own full screen too where it has one (not on iPhone)
+function fullOn(on){
+  ui.ffull=on;const d=document,de=d.documentElement;
+  try{if(on&&de.requestFullscreen&&!d.fullscreenElement)de.requestFullscreen().catch(()=>{});else if(!on&&d.fullscreenElement)d.exitFullscreen().catch(()=>{})}catch(e){}
+  render();
+}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&ui.ffull){ui.ffull=false;render()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ui.ffull&&!document.querySelector(".qfloat")){ui.ffull=false;render()}});
+window.addEventListener("resize",()=>{if(ui.ffull&&document.body.classList.contains("ffull")&&!document.querySelector(".qfloat"))render()});
 function renderFloor(main,p,edit){
   const FL=curFloor(p),FI=()=>p.items.filter(it=>onFloor(p,it,FL)),tag=o=>(pfloors(p).length>1&&FL!==pfloors(p)[0].id?Object.assign(o,{f:FL}):o);
   const tool=edit?(ui.ftool||"w"):"m"; // viewing: one finger only moves the plan
   if(!ui.fview||ui.fview.id!==p.id)ui.fview={id:p.id,x:-10,y:-10,w:140};
-  const v=ui.fview,H=1.15;
+  // full screen: the plan fills the screen, the tools on the palette, a few buttons in the corner
+  const full=!!ui.ffull;if(full)document.body.classList.add("ffull");
+  const v=ui.fview,H=full?Math.max(0.3,window.innerHeight/Math.max(1,window.innerWidth)):1.15;
   const undo=(ui.fundo=ui.fundo||{})[p.id]=(ui.fundo[p.id]||[]);
   const keep=()=>{undo.push(JSON.stringify(p.items));if(undo.length>40)undo.shift()};
   // the tools as icons, in a row or on a palette that can be dragged anywhere; "?" shows each tool's name and use
-  const pal=edit&&fPal().on,help=!!ui.fhelp,tb=el("div",{"class":"ftools"+(help?" fhelp":"")});
+  const pal=edit&&(fPal().on||full),help=!!ui.fhelp,tb=el("div",{"class":"ftools"+(help?" fhelp":"")});
   const tt=pal?el("div",{"class":"ftools dpal fpal"+(help?" fhelp":""),role:"toolbar","aria-label":"Pohjapiirroksen työkalut"}):tb;
   const ib=(icon,name,desc,go,cls)=>{const b=btn("","ico fi"+(cls?" "+cls:""),go);b.innerHTML=fIcon(icon)+'<span class="fl"><b></b><small></small></span>';b.querySelector("b").textContent=name;b.querySelector("small").textContent=desc||"";b.setAttribute("aria-label",name);b.title=name+(desc?": "+desc:"");return b};
   if(pal){
@@ -2326,10 +2345,18 @@ function renderFloor(main,p,edit){
   const lb=ib("len",fHideLen()?"Näytä pituudet":"Piilota pituudet","Seinien pituudet.",()=>{fHideLen(!fHideLen());render()},fHideLen()?"off":"");lb.setAttribute("aria-pressed",String(fHideLen()));tt.appendChild(lb);
   const sb=ib("set","Piirroksen asetukset","Seinien paksuus, mittojen ja nimien koko, ruudukko.",()=>openFloat(sb,fSetForm));tt.appendChild(sb);
   const qb=ib("help",help?"Piilota selitykset":"Näytä selitykset","Työkalujen nimet ja käyttö.",()=>{ui.fhelp=!ui.fhelp;render();if(pal)requestAnimationFrame(()=>{const n=document.querySelector(".fpal");if(n)dPalPlace(n,ui.fhelp?Object.assign({},fPal()):fPal())})});qb.setAttribute("aria-pressed",String(help));tt.appendChild(qb);
-  if(edit){const pb=ib(pal?"dock":"float",pal?"Palauta riville":"Irrota paneeliksi",pal?"Työkalut takaisin piirroksen yläpuolelle.":"Työkalut siirrettävään paneeliin.",()=>{const P=fPal();P.on=!P.on;fPalSave();render()});tt.appendChild(pb)}
+  if(!full)tt.appendChild(ib("full","Koko näyttö","Piirros koko näytölle.",()=>fullOn(true)));
+  if(edit&&!full){const pb=ib(pal?"dock":"float",pal?"Palauta riville":"Irrota paneeliksi",pal?"Työkalut takaisin piirroksen yläpuolelle.":"Työkalut siirrettävään paneeliin.",()=>{const P=fPal();P.on=!P.on;fPalSave();render()});tt.appendChild(pb)}
   if(pal){document.body.appendChild(tt);const P=fPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,help?Object.assign({},P):P)}
   if(tb.childNodes.length)main.appendChild(tb);
-  const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Pohjapiirros: "+p.name});
+  const svg=sv("svg",{"class":"fcan"+(full?" ffcan":"")+(fSet().col==="bw"?" bw":""),role:"img","aria-label":"Pohjapiirros: "+p.name});
+  if(full){ // the corner buttons: leave, edit or done, and while editing undo; zoom by pinching or with − and +
+    const bar=el("div",{"class":"ffbar"}),fb=(t,lab,go,cls)=>{const b=btn(t,"ffb"+(cls?" "+cls:""),go);b.setAttribute("aria-label",lab);b.title=lab;bar.appendChild(b);return b};
+    fb(edit?"Valmis":"Muokkaa",edit?"Lopeta muokkaus":"Muokkaa piirrosta",()=>{ui.planEdit=edit?null:p.id;render()},edit?"on":"");
+    if(!edit){fb("\u2212","Loitonna",()=>zoom(1/0.75));fb("+","Lähennä",()=>zoom(0.75))} // while editing these are on the palette
+    fb("\u2715","Poistu koko näytöstä",()=>fullOn(false));
+    document.body.appendChild(bar);
+  }
   main.appendChild(svg);
   main.appendChild(el("div",{"class":"note"},{w:"Piirrä seinä raahaamalla. Päät tarttuvat seinien päihin ja seiniin; irtonainen pää näkyy punaisena renkaana. Napauta seinää muuttaaksesi sen pituutta.",d:"Lisää ovi raahaamalla seinää pitkin. Nuolista valitset saranan puolen ja suunnan, johon ovi aukeaa; hyväksy \u2713-napista. Siirrä ovea raahaamalla sitä seinää pitkin, napauta muuttaaksesi leveyttä.",n:"Lisää ikkuna raahaamalla seinää pitkin. Siirrä ikkunaa raahaamalla sitä, napauta muuttaaksesi leveyttä.",v:"Tartu seinän päähän ja raahaa: seinä pitenee tai lyhenee, ja siihen liittyvät seinät seuraavat. Napauta seinää syöttääksesi pituuden.",s:"Piirrä portaat raahaamalla alimmalta askelmalta ylös. Raahaa portaita siirtääksesi, renkaista muutat pituutta ja leveyttä. Napauta portaita: malli (suora, L, U, kierre), suunta ja mitat.",e:"Poista seinä, ovi, ikkuna, huoneen nimi tai huonekalu napauttamalla sitä.",r:"Napauta kohtaa, johon huoneen nimi tulee. Nimeä uudelleen napauttamalla nimeä, siirrä raahaamalla.",o:"Napauta tyhjää kohtaa lisätäksesi terassin, istutuksen, kasvin tai muun pihan asian. Siirrä raahaamalla, napauta muuttaaksesi nimeä tai mittoja.",f:"Siirrä huonekalua raahaamalla. Napauta huonekalua muuttaaksesi nimeä tai mittoja tai kääntääksesi sitä, tai tyhjää kohtaa lisätäksesi uuden.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirrosta Muokkaa-painikkeella."}[tool]+" Yksi ruutu on 1 m."));
   const walls=()=>FI().filter(i=>i.t==="w");
@@ -2343,9 +2370,13 @@ function renderFloor(main,p,edit){
     rng("Seinät","wt",0.3,3,0.1,x=>Math.round(x*10)+" cm");
     rng("Mitat","ls",50,250,10,x=>x+" %");
     rng("Huoneiden nimet","ns",50,250,10,x=>x+" %");
+    { // colours: the app's own or black and white (also in the PDF and SVG)
+      const l=el("div",{"class":"qfld"}),g=el("div",{"class":"useg sseg",role:"group","aria-label":"Värit"});l.append(el("span",{},"Värit"),g);
+      [["app","Sovelluksen"],["bw","Mustavalko"]].forEach(([k,t])=>{const b=btn(t,"",()=>{S.col=k;g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fSet(S);svg.classList.toggle("bw",k==="bw");draw()});b.setAttribute("aria-pressed",String(S.col===k));g.appendChild(b)});f.appendChild(l);
+    }
     const gl=el("label",{"class":"qfld qchk"}),gc=el("input",{type:"checkbox"});gc.checked=!!S.grid;gc.onchange=()=>{S.grid=gc.checked?1:0;put()};gl.append(gc,el("span",{}," Näytä ruudukko"));f.appendChild(gl);
     m.appendChild(f);
-    m.appendChild(btn("Palauta oletukset","qitem",()=>{Object.assign(S,FSET0);put();openFloat(sb,fSetForm)}));
+    m.appendChild(btn("Palauta oletukset","qitem",()=>{Object.assign(S,FSET0);put();svg.classList.remove("bw");openFloat(sb,fSetForm)}));
   }
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
@@ -3473,6 +3504,10 @@ function openFloorPdf(p,chosen){
   box.append(go,btn("Peruuta","btn",()=>d.close()));
   if(!d.open)d.showModal();
 }
+// black and white: colours to greys; lines and text go black, light fills stay light grey
+const bwLum=(r,g,b)=>0.3*r+0.59*g+0.11*b;
+function bwPdf(body){return body.replace(/(\d*\.?\d+) (\d*\.?\d+) (\d*\.?\d+) (rg|RG)\b/g,(m,r,g,b,op)=>{let l=bwLum(+r,+g,+b);if(op==="RG"?l<0.8:l<0.55)l=0;return l.toFixed(3)+(op==="RG"?" G":" g")})}
+function bwSvg(t){return t.replace(/#([0-9a-fA-F]{6})\b/g,(m,h)=>{let l=bwLum(...[0,2,4].map(j=>parseInt(h.substr(j,2),16)/255));if(l<0.55)l=0;const v=Math.round(l*255).toString(16).padStart(2,"0");return "#"+v+v+v})}
 function floorPdf(p,paper,D,ret){
   const f=floorFit(p,paper,D);if(!f)return;
   const MM=72/25.4,{W,H,M,TOP,w,h,b}=f;
@@ -3535,7 +3570,9 @@ function floorPdf(p,paper,D,ret){
   const sb=Math.min(5,Math.floor((W-2*M)/k/10/2)||1),y0=(M-4)*MM,x0=M*MM;
   s.push("0.1 0.1 0.1 RG 0.6 w "+n(x0)+" "+n(y0)+" m "+n(x0+sb*10*k*MM)+" "+n(y0)+" l S");
   for(let m=0;m<=sb;m++){s.push(n(x0+m*10*k*MM)+" "+n(y0)+" m "+n(x0+m*10*k*MM)+" "+n(y0+4)+" l S");s.push("0.1 0.1 0.1 rg");txt(m+(m===sb?" m":""),x0+m*10*k*MM-2,y0+6,6)}
-  const body=s.join("\n"),bytes=new Uint8Array(body.length);for(let i=0;i<body.length;i++)bytes[i]=body.charCodeAt(i)&255;
+  let body=s.join("\n");
+  if(FS.col==="bw")body=bwPdf(body);
+  const bytes=new Uint8Array(body.length);for(let i=0;i<body.length;i++)bytes[i]=body.charCodeAt(i)&255;
   const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
   const put=x=>{const bb=typeof x==="string"?enc.encode(x):x;chunks.push(bb);len+=bb.length};
   const obj=(i,parts)=>{offs[i]=len;put(i+" 0 obj\n");parts.forEach(put);put("\nendobj\n")};
