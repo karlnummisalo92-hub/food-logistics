@@ -2641,7 +2641,7 @@ function renderFloor(main,p,edit){
     m.appendChild(f);
     if(isA){let a=0;for(let k=0;k<it.v.length;k++){const P=it.v[k],Q=it.v[(k+1)%it.v.length];a+=P[0]*Q[1]-Q[0]*P[1]}m.appendChild(el("div",{"class":"note"},"Pinta-ala "+(Math.abs(a)/200).toFixed(1).replace(".",",")+" m\u00B2"))}
     const acts=el("div",{"class":"qacts"});
-    acts.append(btn("Valmis","pri",()=>{clearTimeout(st);ui.gsel=null;closeMenu();save();render()}),btn(isA?"Poista alue":"Poista polku","dang",()=>{keep();p.items=p.items.filter(x=>x!==it);ui.gsel=null;closeMenu();save();render()}));
+    acts.append(btn("Valmis","pri",()=>{clearTimeout(st);ui.gsel=null;closeMenu();save();render()}),btn("Luo kopio","",()=>{clearTimeout(st);keep();const c=JSON.parse(JSON.stringify(it)),xs=it.v.map(q=>q[0]),dx=Math.max(...xs)-Math.min(...xs)+(isA?0:(it.w||10));c.id=uid();c.v=it.v.map(q=>[q[0]+(dx||10),q[1]]);p.items.push(c);ui.gsel=null;closeMenu();save();render()}),btn(isA?"Poista alue":"Poista polku","dang",()=>{keep();p.items=p.items.filter(x=>x!==it);ui.gsel=null;closeMenu();save();render()}));
     m.appendChild(acts);
   }
   function shape(it,fs,labels){
@@ -2744,7 +2744,8 @@ function renderFloor(main,p,edit){
     if(!it){furnForm(m,{head:"Uusi huonekalu",ok:"Lisää",go:(t,w,h)=>{keep();p.items.push(tag({id:uid(),t:"f",a:ui.fpt[2],w,h,text:t}));closeMenu();save();render()}});return}
     furnForm(m,{head:it.o?(OUTK[it.o]||["Ulkoalue"])[0]:"Huonekalu",it,extra:[
       btn("Poista","qx qdel",()=>{keep();p.items=p.items.filter(x=>x!==it);ui.fsel=null;closeMenu();save();render()}),
-      btn("Käännä 90°","qx",()=>{keep();const w=it.w;it.w=it.h;it.h=w;save();render()})],
+      btn("Käännä 90°","qx",()=>{keep();const w=it.w;it.w=it.h;it.h=w;save();render()}),
+      btn("Luo kopio","qx",()=>{keep();const c=JSON.parse(JSON.stringify(it));c.id=uid();c.a=[it.a[0]+it.w,it.a[1]];p.items.push(c);ui.fsel=null;closeMenu();save();render()})],
       go:(t,w,h)=>{keep();it.text=t;it.w=w;it.h=h;ui.fsel=null;closeMenu();save();render()}});
   }
   if(ui.qopen==="fsel"&&ui.fpt){const it=ui.fsel&&FI().find(x=>x.id===ui.fsel);if(it||!ui.fsel)queueMicrotask(()=>popAt(ui.fpt[0],ui.fpt[1],m=>furnPop(it,m)));else closeMenu()}
