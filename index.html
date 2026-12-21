@@ -2486,10 +2486,10 @@ function renderFloor(main,p,edit){
   // stairs: the shape (straight, L, U or spiral), sizes in cm, the way up, turn round, remove
   function stairForm(m,it){
     const L=Math.hypot(it.b[0]-it.a[0],it.b[1]-it.a[1])||1;
-    m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Portaat \u00B7 "+stairGeom(it).steps+" askelmaa"));
+    m.classList.add("qwide");const hd=el("div",{"class":"qhead"},"Portaat \u00B7 "+stairGeom(it).steps+" askelmaa");m.appendChild(hd);
     const f=el("form",{"class":"qform"}),row=(t,val)=>{const l=el("label",{"class":"qfld"}),i=el("input",{type:"text",inputmode:"decimal"});i.value=String(Math.round(val*10));l.append(el("span",{},t),i);f.appendChild(l);return i};
     const seg=(name,opts,cur,on)=>{const l=el("div",{"class":"qfld"}),g=el("div",{"class":"useg sseg",role:"group","aria-label":name});l.append(el("span",{},name),g);
-      opts.forEach(([k,t])=>{const b=btn(t,"",()=>{on(k);g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});b.setAttribute("aria-pressed",String(k===cur));g.appendChild(b)});f.appendChild(l);return l};
+      opts.forEach(([k,t])=>{const b=btn(t,"",()=>{on(k);g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));live()});b.setAttribute("aria-pressed",String(k===cur));g.appendChild(b)});f.appendChild(l);return l};
     let K=it.k||"",D=it.d===-1?-1:1,A=it.ang||270,WD=it.wd?1:0;
     const vis=()=>{iw.parentNode.hidden=il.parentNode.hidden=K==="C";tside.hidden=!K;il2.parentNode.hidden=twd.hidden=!(K==="L"||K==="U");idia.parentNode.hidden=tang.hidden=K!=="C"};
     seg("Malli",[["","Suora"],["L","L \u00BC"],["U","U \u00BD"],["C","Kierre"]],K,k=>{K=k;vis()});
@@ -2500,15 +2500,21 @@ function renderFloor(main,p,edit){
     const tang=seg("Kierros",[[180,"\u00BD"],[270,"\u00BE"],[360,"1 kierros"]],A,a=>{A=a});
     vis();m.appendChild(f);
     const num=i=>parseFloat(i.value.replace(",","."))/10;
-    const go=()=>{
-      const u=[(it.b[0]-it.a[0])/L,(it.b[1]-it.a[1])/L],put=l=>{it.b=[Math.round((it.a[0]+u[0]*l)*100)/100,Math.round((it.a[1]+u[1]*l)*100)/100]};
-      if(K==="C"){const d=num(idia);if(!(d>=6&&d<1000)){idia.focus();return}keep();put(d/2);it.k="C";it.d=D;it.ang=A;delete it.l2;delete it.wd}
+    // every change shows on the plan at once; one undo step for the whole form; Tallenna closes it
+    let kept=false,st=0;
+    const apply=fin=>{
+      const L1=Math.hypot(it.b[0]-it.a[0],it.b[1]-it.a[1])||1,u=[(it.b[0]-it.a[0])/L1,(it.b[1]-it.a[1])/L1],put=l=>{it.b=[Math.round((it.a[0]+u[0]*l)*100)/100,Math.round((it.a[1]+u[1]*l)*100)/100]};
+      const bad=i=>{if(fin)i.focus();return false},once=()=>{if(!kept){keep();kept=true}};
+      if(K==="C"){const d=num(idia);if(!(d>=6&&d<1000))return bad(idia);once();put(d/2);it.k="C";it.d=D;it.ang=A;delete it.l2;delete it.wd}
       else{
-        const w=num(iw),l=num(il),l2=num(il2);if(!(w>=3&&w<500)){iw.focus();return}if(!(l>=2&&l<2000)){il.focus();return}if(K&&!(l2>=2&&l2<2000)){il2.focus();return}
-        keep();it.w=w;put(l);delete it.ang;
+        const w=num(iw),l=num(il),l2=num(il2);if(!(w>=3&&w<500))return bad(iw);if(!(l>=2&&l<2000))return bad(il);if(K&&!(l2>=2&&l2<2000))return bad(il2);
+        once();it.w=w;put(l);delete it.ang;
         if(K){it.k=K;it.d=D;it.l2=Math.round(l2*100)/100;if(WD)it.wd=1;else delete it.wd}else{delete it.k;delete it.d;delete it.l2;delete it.wd}
       }
-      closeMenu();save();render()};
+      return true};
+    function live(){if(!apply(false))return;draw();hd.textContent="Portaat \u00B7 "+stairGeom(it).steps+" askelmaa";clearTimeout(st);st=setTimeout(save,500)}
+    [iw,il,il2,idia].forEach(i=>i.addEventListener("input",live));
+    const go=()=>{if(!apply(true))return;clearTimeout(st);closeMenu();save();render()};
     f.onsubmit=e=>{e.preventDefault();go()};const sb=btn("","",null);sb.type="submit";sb.hidden=true;f.appendChild(sb);
     const acts=el("div",{"class":"qacts"});
     acts.append(btn("Tallenna","pri",go),
