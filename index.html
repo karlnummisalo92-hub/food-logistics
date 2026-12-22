@@ -699,6 +699,8 @@ function render(){
   {const sg=$("seg"),pb=sg.querySelector('[aria-pressed="true"]');if(pb&&lv){const l=pb.offsetLeft,r=l+pb.offsetWidth;if(l<sg.scrollLeft)sg.scrollLeft=l-8;else if(r>sg.scrollLeft+sg.clientWidth)sg.scrollLeft=r-sg.clientWidth+8}}$("tabs").hidden=v!=="list";
   $("add").hidden=!((v==="list"&&!isData()&&!isPlan()&&!isBud())||v==="meal"||v==="stock"||v==="place");
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
+  // redrawing the same view keeps where it was scrolled to (emptying main used to send it back to the top)
+  const sk=v+"|"+state.mode+"|"+(cur&&cur.id||"")+"|"+(ui.recipeId||"")+(ui.mealId||"")+(ui.placeId||""),keepTop=ui.sk===sk?main.scrollTop:0;ui.sk=sk;
   main.textContent="";
   if(v==="list"&&isData()){renderFormTabs();renderData(main)}
   else if(v==="list"&&isPlan()){renderPlanTabs();renderPlan(main)}
@@ -713,6 +715,7 @@ function render(){
   else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
   else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
   else{ui.view="list";render();return}
+  if(keepTop)main.scrollTop=keepTop;
   document.body.dataset.v=v;
   if(v==="list"&&(isData()||isPlan()))document.body.dataset.wide="1";else delete document.body.dataset.wide;
   keepView();
@@ -1320,13 +1323,14 @@ function startDrag(e,li,ul,cur,item){
   e.preventDefault();
   const handle=e.currentTarget,main=$("main"),startX=e.clientX;
   const grab=e.clientY-li.getBoundingClientRect().top;
-  const idx=cur.items.indexOf(item),base=item.indent,kids=[];
+  const idx=cur.items.indexOf(item),base=item.indent,kids=[];let gone=0;
   for(let j=idx+1;j<cur.items.length&&cur.items[j].indent>base;j++){
     // the indented rows under it go with it: they leave the list while it moves (hidden rows left in place
     // measured as height 0 and blocked the moving row), and come back under it when it is dropped
     kids.push(cur.items[j].id);
-    const k=ul.querySelector('[data-id="'+cur.items[j].id+'"]');if(k)k.remove();
+    const k=ul.querySelector('[data-id="'+cur.items[j].id+'"]');if(k){gone+=k.getBoundingClientRect().height;k.remove()}
   }
+  if(gone)ul.style.marginBottom=gone+"px"; // keeps the list as tall, so the view doesn't jump while they are away
   li.classList.add("dragging");document.body.classList.add("is-dragging");
   try{handle.setPointerCapture(e.pointerId)}catch(err){}
   const mid=n=>{const r=n.getBoundingClientRect();return r.top+r.height/2};
@@ -4860,8 +4864,15 @@ $("add").onsubmit=e=>{
   else if(ui.view==="place"){const p=place();if(p.items.indexOf(t)<0)p.items.push(t)}
   else if(ideas()&&isUrl){let host=raw;try{host=new URL(raw).hostname.replace(/^www\./,"")}catch(e){}current().items.push({id:uid(),text:host,done:false,indent:0,links:[raw],images:[],note:""})}
   else current().items.push({id:uid(),text:t,done:false,indent:0});
-  inp.value="";save();render();inp.focus();
+  inp.value="";save();render();inp.focus();showLast();
 };
+// after adding, the new row (the last one) stays in sight above the add field and the keyboard
+function showLast(){
+  const go=()=>{const main=$("main"),n=main.querySelector("ul > li:last-child")||main.lastElementChild;if(!n)return;
+    const add=$("add"),lim=(add&&!add.hidden?add.getBoundingClientRect().top:window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:innerHeight)-8,r=n.getBoundingClientRect(),top=main.getBoundingClientRect().top;
+    if(r.bottom>lim)main.scrollTop+=r.bottom-lim;else if(r.top<top)main.scrollTop-=top-r.top};
+  go();setTimeout(go,120);setTimeout(go,450);
+}
 function afterRemote(){
   if(!state.lists.length)state.lists.push({id:uid(),name:"Ostokset",items:[]});
   if(!state.llists.length)state.llists.push({id:uid(),name:"Mukaan",items:[]});
