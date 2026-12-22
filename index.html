@@ -3478,8 +3478,10 @@ function openDrawPdf(p,chosen){
 function popAt(x,y,build,h){
   document.querySelectorAll(".qtmp").forEach(n=>n.remove());
   const a=el("span",{"class":"qtmp"});a.style.cssText="position:fixed;left:"+x+"px;top:"+y+"px;width:1px;height:"+(h||1)+"px;pointer-events:none";
-  document.body.appendChild(a);openFloat(a,build);
+  document.body.appendChild(a);popAt.t=Date.now();openFloat(a,build);
 }
+// the menu opens where the finger lifted: the click that the same tap makes a moment later must not choose a row in it
+document.addEventListener("click",e=>{if(popAt.t&&Date.now()-popAt.t<350&&e.target.closest&&e.target.closest(".qfloat,.qmenu")){e.preventDefault();e.stopPropagation()}},true);
 // tool icons for the drawing (24×24, drawn with the button's text colour)
 // ---- trimming: the tapped part of a shape is cut away up to the nearest places where other shapes cross it.
 // A shape that nothing crosses goes whole. Rounded corners are left out of the crossings (the straight sides count).
