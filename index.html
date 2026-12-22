@@ -251,7 +251,10 @@ li .skrow{display:flex;flex-wrap:wrap;gap:4px;cursor:pointer}
 .tabs{padding-right:0}
 .tend{flex:none;width:8px}
 .tarr{position:sticky;right:0;margin-left:auto;display:flex;gap:4px;flex:none;padding:0 16px 0 8px;background:var(--bg);box-shadow:-10px 0 10px -6px var(--bg)}
-.tarr button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;width:34px;cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.tarr button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;width:34px;height:34px;cursor:pointer;line-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.tarr button:not(:disabled):hover{border-color:var(--accent);color:var(--accent)}
+.chev{width:18px;height:18px;display:block}
+.qarr{display:inline-flex;align-items:center;justify-content:center;line-height:0}.qarr .chev{width:16px;height:16px}
 .tarr button:disabled{opacity:.35;cursor:default}
 .skthumb path{stroke-width:10}
 .dwrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
@@ -269,7 +272,13 @@ li .skrow{display:flex;flex-wrap:wrap;gap:4px;cursor:pointer}
 .dt.edit td{padding:0}
 .dt input{display:block;width:100%;min-width:96px;border:0;background:none;padding:10px 12px;font:inherit;color:inherit;border-radius:0}
 .dt input:focus{outline:2px solid var(--accent);outline-offset:-2px}
-.dt .ctl td{text-align:center;background:none;font-weight:400}
+.dt .ctl td{text-align:center;background:none;font-weight:400;position:relative}
+.dt td.rx{position:relative}
+.dt .dins{position:absolute;z-index:2;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);font-weight:700;font-size:.95rem;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.75}
+.dt .dins:hover,.dt .dins:focus-visible{opacity:1;background:var(--accent);color:var(--accent-ink)}
+.dt .dinsc{right:-11px;top:50%;transform:translateY(-50%)}
+.dt .dinsr{bottom:-11px;right:2px}
+.dt tr:last-child .dinsr{bottom:1px}
 .dt td.rx{min-width:0;width:40px;text-align:center}
 .dt .x{background:none;border:0;color:var(--danger);font-size:1.2rem;cursor:pointer;padding:4px 10px}
 .dact .sm:disabled{opacity:.4;cursor:default}
@@ -309,6 +318,7 @@ li .qb:disabled{color:var(--line);cursor:default}
 li .amt{flex:none;width:64px;padding:6px 6px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:.9rem;background:var(--surface);color:var(--ink)}
 li.done .qty b,li.done .amt{color:var(--done)}
 li.head span{font-weight:700}
+li .ttop{font-weight:650}
 li.done span{color:var(--done);text-decoration:line-through}
 li .x{background:none;border:0;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:2px 8px}
 li .grip{flex:none;background:none;border:0;color:var(--muted);cursor:grab;touch-action:none;padding:8px 4px 8px 0;margin:-8px 0;line-height:0}
@@ -437,7 +447,10 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dpal .dgrip::before{content:"";width:28px;height:4px;border-radius:2px;background:var(--line)}
 .dpal .dsep{grid-column:1/-1;height:1px;background:var(--line);margin:1px 0}
 .ftools button:disabled{opacity:.4;cursor:default}
-.fsel{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 10px;font-weight:600;margin-left:8px;max-width:40vw}
+.fsel{border:1.5px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:5px 10px;font-weight:600;margin-left:8px;max-width:40vw}
+.dcan text{font-family:osifont,ISOCPEUR,"Arial Narrow","Roboto Condensed","sans-serif-condensed","Liberation Sans Narrow","Helvetica Neue",Arial,sans-serif;letter-spacing:.01em}
+.qsub{font-size:.78rem;font-weight:600;color:var(--muted);margin:4px 0 -2px}
+.fsel option{color:var(--ink);background:var(--surface)}
 .fadd{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;margin-left:8px}
 body.ffull{overflow:hidden}
 .fcan.ffcan{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;aspect-ratio:auto;border:0;border-radius:0;z-index:15}
@@ -685,6 +698,8 @@ function swatches(cur,onPick,def){
   COLORS.forEach(([n,c])=>{const b=btn("","sw",()=>onPick(c));b.style.background=c;b.title=n;b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",String(cur===c));row.appendChild(b)});
   return row;
 }
+// a clean chevron for the move buttons: l r u d
+const CHEV=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" class="chev"><path d="'+{l:"M14.5 6 8.5 12l6 6",r:"M9.5 6l6 6-6 6",u:"M6 14.5 12 8.5l6 6",d:"M6 9.5l6 6 6-6"}[d]+'" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="13" cy="4" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="13" cy="11" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></svg>';
 
 function render(){
@@ -898,8 +913,8 @@ function quickEditor(m,src){
     t.onkeydown=e=>{if(e.key==="Enter")t.blur()};
     const h=el("span",{"class":"qgrip","aria-hidden":"true"},"\u283F");h.onpointerdown=e=>qDrag(e,r,rows,src);
     const mv=d=>{const a=src.get();a.splice(i+d,0,a.splice(i,1)[0]);src.set(a);save();render()};
-    const up=btn("\u2191","qx",()=>mv(-1));up.disabled=i===0;up.setAttribute("aria-label","Siirrä ylös: "+q.text);
-    const dn=btn("\u2193","qx",()=>mv(1));dn.disabled=i===arr.length-1;dn.setAttribute("aria-label","Siirrä alas: "+q.text);
+    const up=btn("","qx qarr",()=>mv(-1));up.innerHTML=CHEV("u");up.disabled=i===0;up.setAttribute("aria-label","Siirrä ylös: "+q.text);
+    const dn=btn("","qx qarr",()=>mv(1));dn.innerHTML=CHEV("d");dn.disabled=i===arr.length-1;dn.setAttribute("aria-label","Siirrä alas: "+q.text);
     const x=btn("\u00D7","qx qdel",()=>{src.set(src.get().filter(o=>o.id!==q.id));save();render()});x.setAttribute("aria-label","Poista "+q.text);
     r.append(h,t,up,dn);
     // ⇄ shows the other tabs under the row; tap one to move the task there (or drag the ⠿ grip onto a tab)
@@ -980,7 +995,7 @@ function tabArrows(tabs,arr,curId,sl){
       const j=i+d;if(j<0||j>=arr.length)return;
       const x=arr.splice(i,1)[0];arr.splice(j,0,x);arr.forEach((l,k)=>{l.o=k});save();render();
     };
-    const g=el("span",{"class":"tarr"}),a=btn("‹","",()=>mv(-1)),b=btn("›","",()=>mv(1));
+    const g=el("span",{"class":"tarr"}),a=btn("","",()=>mv(-1)),b=btn("","",()=>mv(1));a.innerHTML=CHEV("l");b.innerHTML=CHEV("r");
     a.setAttribute("aria-label","Siirrä lista vasemmalle");b.setAttribute("aria-label","Siirrä lista oikealle");
     a.disabled=i===0;b.disabled=i===arr.length-1;g.append(a,b);tabs.appendChild(g);
   }else tabs.appendChild(el("span",{"class":"tend"}));
@@ -1287,7 +1302,7 @@ function renderList(main,cur){
       if(todo()&&cb.checked)scheduleArchive();
     };
     if(tsel){cb.checked=ui.tsel.has(it.id);cb.setAttribute("aria-label","Valitse "+it.text);cb.onchange=()=>{if(cb.checked)ui.tsel.add(it.id);else ui.tsel.delete(it.id);render()}}
-    const t=el("span",{},it.text);
+    const t=el("span",it.indent?{}:{"class":"ttop"},it.text);
     if(ideas())t.onclick=()=>openIdea(it,false);else if(tsel)t.onclick=()=>{if(ui.tsel.has(it.id))ui.tsel.delete(it.id);else ui.tsel.add(it.id);render()};else inlineEdit(t,it.text,n=>{it.text=n});
     li.append(grip,t);
     if(todo()){
@@ -2535,7 +2550,7 @@ function renderFloor(main,p,edit){
   qb.setAttribute("aria-pressed",String(help));qb.title=help?"Piilota työkalujen selitykset":"Näytä työkalujen nimet ja käyttö";qb.setAttribute("aria-label",help?"Piilota selitykset":"Näytä selitykset");
   if(!full)tt.appendChild(ib("full","Koko näyttö","Piirros koko näytölle.",()=>fullOn(true)));
   if(edit&&!full){const pb=ib(pal?"dock":"float",pal?"Palauta riville":"Irrota paneeliksi",pal?"Työkalut takaisin piirroksen yläpuolelle.":"Työkalut siirrettävään paneeliin.",()=>{const P=fPal();P.on=!P.on;fPalSave();render()});tt.appendChild(pb)}
-  tt.appendChild(qb);if(!pal)tt.classList.add("fhrow");
+  if(edit){tt.appendChild(qb);if(!pal)tt.classList.add("fhrow")}
   if(pal){document.body.appendChild(tt);const P=fPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,help?Object.assign({},P):P)}
   if(tb.childNodes.length)main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan"+(full?" ffcan":"")+(fSet().col==="bw"?" bw":""),role:"img","aria-label":"Pohjapiirros: "+p.name});
@@ -2575,8 +2590,9 @@ function renderFloor(main,p,edit){
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
     FS=fSet();const g=sv("g",{stroke:"currentColor","stroke-width":v.w/600,opacity:FS.grid?".15":"0"});
-    for(let gx=Math.ceil(v.x/10)*10;gx<v.x+v.w;gx+=10)g.appendChild(sv("line",{x1:gx,y1:v.y,x2:gx,y2:v.y+v.w*H}));
-    for(let gy=Math.ceil(v.y/10)*10;gy<v.y+v.w*H;gy+=10)g.appendChild(sv("line",{x1:v.x,y1:gy,x2:v.x+v.w,y2:gy}));
+    {const X0=v.x-v.w,X1=v.x+2*v.w,Y0=v.y-v.w*H,Y1=v.y+2*v.w*H; // the canvas may show more than the view box: the grid covers it all
+    for(let gx=Math.ceil(X0/10)*10;gx<X1;gx+=10)g.appendChild(sv("line",{x1:gx,y1:Y0,x2:gx,y2:Y1}));
+    for(let gy=Math.ceil(Y0/10)*10;gy<Y1;gy+=10)g.appendChild(sv("line",{x1:X0,y1:gy,x2:X1,y2:gy}))}
     svg.appendChild(g);
     const fs=Math.max(2.2,v.w/38);
     const labels=[];draw.labels=labels;
@@ -3251,6 +3267,8 @@ function renderFloor(main,p,edit){
 //      "p" polygon or open polyline (v the corners, a = v[0], z closed)
 //   rr: corner rounding radius for "r" and "p"
 //   s: line type "h" hidden (dashed) or "c" centre line (dash-dot); none = solid
+// lettering as on Finnish technical drawings: a narrow, even sans (ISO 3098 style) where the device has one
+const DFONT="osifont, ISOCPEUR, 'Arial Narrow', 'Roboto Condensed', 'sans-serif-condensed', 'Liberation Sans Narrow', 'Helvetica Neue', Arial, sans-serif";
 const DSTEPS=[0.5,1,2,5,10,20,50,100,200,500,1000,2000,5000];
 const dfile=n=>String(n||"piirustus").replace(/[\\\/:*?"<>|\x00-\x1F]+/g," ").trim().slice(0,60)||"piirustus";
 const dmm=v=>{const r=Math.round(v*10)/10;return String(r).replace(".",",")};
@@ -3261,10 +3279,28 @@ function dBox(items){
     if(it.t==="c"){const r=dLen(it);P(it.a[0]-r,it.a[1]-r);P(it.a[0]+r,it.a[1]+r)}
     else if(it.t==="a"){const A=dArc(it);for(let i=0;i<=32;i++){const q=A.P(A.t0+A.g*i/32);P(q[0],q[1])}}
     else if(it.t==="p")(it.v||[]).forEach(q=>P(q[0],q[1]));
-    else if(it.t==="x"){P(it.a[0],it.a[1]-(it.h||5));P(it.a[0]+(it.text||"").length*(it.h||5)*0.6,it.a[1])}
+    else if(it.t==="x"){P(it.a[0],it.a[1]-(it.h||5));P(it.a[0]+(it.text||"").length*(it.h||5)*0.6,it.a[1]);if(it.ld&&it.lp)P(it.lp[0],it.lp[1])}
     else{P(it.a[0],it.a[1]);P(it.b[0],it.b[1]);if(it.t==="d"){const n=dNorm(it);P(it.a[0]+n[0]*it.o,it.a[1]+n[1]*it.o);P(it.b[0]+n[0]*it.o,it.b[1]+n[1]*it.o)}}
   });
   return x1<x0?null:[x0,y0,x1,y1];
+}
+// whether a shape shows its sizes: as chosen (dm), else solid lines yes, dashed and centre lines no
+const dShowDim=it=>it.dm!=null?!!it.dm:!it.s;
+// a line's, rectangle's or polygon's sizes, drawn like the Mitta tool's dimensions: {t:"d"} pieces, off the outside
+function dAutoDims(it,fs){
+  if(!dShowDim(it))return [];const off=fs*1.6,out=[];
+  if(it.t==="l"){if(dLen(it)>fs*1.5)out.push({t:"d",a:it.a,b:it.b,o:off})}
+  else if(it.t==="r"){const [ax,ay]=it.a,[bx,by]=it.b,x=Math.min(ax,bx),y=Math.min(ay,by),w=Math.abs(bx-ax),h=Math.abs(by-ay);
+    if(w>fs)out.push({t:"d",a:[x,y],b:[x+w,y],o:off});if(h>fs)out.push({t:"d",a:[x,y+h],b:[x,y],o:off})}
+  else if(it.t==="p"){const v=it.v||[];let cx=0,cy=0;v.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=v.length||1;cy/=v.length||1;
+    v.forEach((q,i)=>{if(i===v.length-1&&!it.z)return;const r=v[(i+1)%v.length],d={t:"d",a:q,b:r,o:off};if(Math.hypot(r[0]-q[0],r[1]-q[1])<=fs*1.5)return;
+      const n=dNorm(d),mx=(q[0]+r[0])/2-cx,my=(q[1]+r[1])/2-cy;if(n[0]*mx+n[1]*my<0)d.o=-off;out.push(d)})}
+  return out;
+}
+// a text's pointer: from the side of the text nearest to the point it points at
+function dLeader(it){
+  if(!it.ld||!it.lp)return null;const h=it.h||5,w=(it.text||"").length*h*0.6,L=[it.a[0]-h*0.25,it.a[1]-h*0.35],Rr=[it.a[0]+w+h*0.15,it.a[1]-h*0.35];
+  const from=Math.hypot(it.lp[0]-L[0],it.lp[1]-L[1])<Math.hypot(it.lp[0]-Rr[0],it.lp[1]-Rr[1])?L:Rr;return {from,to:it.lp,k:it.ld,h};
 }
 function dNorm(it){const L=dLen(it)||1;return [(it.b[1]-it.a[1])/L,-(it.b[0]-it.a[0])/L]}
 // an arc's geometry: angles in radians, counted anticlockwise as on paper (the screen's y runs down)
@@ -3315,28 +3351,23 @@ function dShape(it,o){
   };
   if(it.t==="l"){
     g.appendChild(sv("line",Object.assign({x1:ax,y1:ay,x2:bx,y2:by},stroke)));
-    if(dLen(it)>o.fs*1.5&&!it.s)label(it.a,it.b,dmm(dLen(it)),o.fs*0.8);
   }else if(it.t==="r"){
     const x=Math.min(ax,bx),y=Math.min(ay,by),w=Math.abs(bx-ax),h=Math.abs(by-ay);
     g.appendChild(it.rr?sv("path",Object.assign({d:dPath(it)},stroke)):sv("rect",Object.assign({x:x,y:y,width:w,height:h},stroke)));
-    if(!it.s){if(w>o.fs)label([x,y],[x+w,y],dmm(w),o.fs*0.8);if(h>o.fs)label([x,y+h],[x,y],dmm(h),o.fs*0.8)}
-    if(it.rr&&!it.s){const t=sv("text",{x:x+w+o.fs*0.3,y:y-o.fs*0.3,"font-size":o.fs,fill:o.muted});t.textContent="R"+dmm(it.rr);o.labels.push(t)}
+    if(it.rr&&dShowDim(it)){const t=sv("text",{x:x+w+o.fs*0.3,y:y-o.fs*0.3,"font-size":o.fs,fill:o.accent});t.textContent="R"+dmm(it.rr);o.labels.push(t)}
   }else if(it.t==="p"){
     const v=it.v||[];g.appendChild(sv("path",Object.assign({d:dPath(it)},stroke,it.z?{"stroke-linejoin":"round"}:{})));
-    if(!it.s){
-      v.forEach((q,i)=>{if(i===v.length-1&&!it.z)return;const r=v[(i+1)%v.length],L=Math.hypot(r[0]-q[0],r[1]-q[1]);if(L>o.fs*1.5)label(q,r,dmm(L),o.fs*0.8)});
-      if(it.rr&&v.length>2){const b=dBox([it]),t=sv("text",{x:b[2]+o.fs*0.3,y:b[1]-o.fs*0.3,"font-size":o.fs,fill:o.muted});t.textContent="R"+dmm(it.rr);o.labels.push(t)}
-    }
+    if(dShowDim(it)&&it.rr&&v.length>2){const b=dBox([it]),t=sv("text",{x:b[2]+o.fs*0.3,y:b[1]-o.fs*0.3,"font-size":o.fs,fill:o.accent});t.textContent="R"+dmm(it.rr);o.labels.push(t)}
   }else if(it.t==="c"){
     const r=dLen(it);g.appendChild(sv("circle",Object.assign({cx:ax,cy:ay,r:r},stroke)));
     // a small cross at the centre
     const k=Math.min(r*0.25,o.fs*0.6);g.appendChild(sv("path",{d:"M"+(ax-k)+" "+ay+"H"+(ax+k)+"M"+ax+" "+(ay-k)+"V"+(ay+k),stroke:o.muted,"stroke-width":sw*0.5}));
-    if(!it.s){const t=sv("text",{x:ax+r*0.72+o.fs*0.2,y:ay-r*0.72-o.fs*0.2,"font-size":o.fs,fill:o.muted});t.textContent="\u00D8"+dmm(2*r);o.labels.push(t)}
+    if(dShowDim(it)){const t=sv("text",{x:ax+r*0.72+o.fs*0.2,y:ay-r*0.72-o.fs*0.2,"font-size":o.fs,fill:o.accent});t.textContent="\u00D8"+dmm(2*r);o.labels.push(t)}
   }else if(it.t==="a"){
     const A=dArc(it),s0=A.P(A.t0),s1=A.P(A.t0+A.g),full=Math.abs(A.g)>=2*Math.PI-1e-6;
     g.appendChild(full?sv("circle",Object.assign({cx:ax,cy:ay,r:A.r},stroke)):sv("path",Object.assign({d:"M"+s0[0]+" "+s0[1]+"A"+A.r+" "+A.r+" 0 "+(Math.abs(A.g)>Math.PI?1:0)+" "+(A.g>0?0:1)+" "+s1[0]+" "+s1[1]},stroke)));
     const k=Math.min(A.r*0.25,o.fs*0.6);g.appendChild(sv("path",{d:"M"+(ax-k)+" "+ay+"H"+(ax+k)+"M"+ax+" "+(ay-k)+"V"+(ay+k),stroke:o.muted,"stroke-width":sw*0.5}));
-    if(!it.s){const m=A.P(A.t0+A.g/2),u=[(m[0]-ax)/(A.r||1),(m[1]-ay)/(A.r||1)],t=sv("text",{x:m[0]+u[0]*o.fs*0.9,y:m[1]+u[1]*o.fs*0.9+o.fs*0.35,"font-size":o.fs,"text-anchor":"middle",fill:o.muted});t.textContent="R"+dmm(A.r);o.labels.push(t)}
+    if(dShowDim(it)){const m=A.P(A.t0+A.g/2),u=[(m[0]-ax)/(A.r||1),(m[1]-ay)/(A.r||1)],t=sv("text",{x:m[0]+u[0]*o.fs*0.9,y:m[1]+u[1]*o.fs*0.9+o.fs*0.35,"font-size":o.fs,"text-anchor":"middle",fill:o.accent});t.textContent="R"+dmm(A.r);o.labels.push(t)}
   }else if(it.t==="d"){
     const n=dNorm(it),off=it.o||0,p=[ax+n[0]*off,ay+n[1]*off],q=[bx+n[0]*off,by+n[1]*off],ext=Math.sign(off||1)*o.fs*0.4;
     const thin={stroke:o.accent,"stroke-width":sw*0.5,fill:"none"};
@@ -3349,13 +3380,18 @@ function dShape(it,o){
     const t0=o.labels.length;label(p,q,dmm(L),o.fs*0.55);const t=o.labels[t0];if(t)t.setAttribute("fill",o.accent);
   }else if(it.t==="x"){
     const t=sv("text",{x:ax,y:ay,"font-size":it.h||5,fill:o.ink});t.textContent=it.text||"";g.appendChild(t);
+    const Ld=dLeader(it);
+    if(Ld){const {from,to,h}=Ld,lw=Math.max(sw*0.6,h*0.06);g.appendChild(sv("line",{x1:from[0],y1:from[1],x2:to[0],y2:to[1],stroke:o.ink,"stroke-width":lw,"stroke-linecap":"round"}));
+      if(Ld.k==="a"){const L=Math.hypot(to[0]-from[0],to[1]-from[1])||1,ux=(to[0]-from[0])/L,uy=(to[1]-from[1])/L,A=h*0.7,W=h*0.22;g.appendChild(sv("path",{d:"M"+to[0]+" "+to[1]+"L"+(to[0]-ux*A+uy*W)+" "+(to[1]-uy*A-ux*W)+"L"+(to[0]-ux*A-uy*W)+" "+(to[1]-uy*A+ux*W)+"Z",fill:o.ink}))}
+      else if(Ld.k==="c")g.appendChild(sv("circle",{cx:to[0],cy:to[1],r:h*0.45,fill:"none",stroke:o.ink,"stroke-width":lw}))}
   }
+  if(it.t==="l"||it.t==="r"||it.t==="p")dAutoDims(it,o.fs).forEach(d=>{const gg=dShape(d,o);while(gg.firstChild)g.appendChild(gg.firstChild)});
   return g;
 }
 // a standalone SVG in millimetres: printed at 100 % it comes out at 1:1
 function drawingSvg(p){
   const b=dBox(p.items)||[0,0,100,100],M=10,x=b[0]-M,y=b[1]-M,w=b[2]-b[0]+2*M,h=b[3]-b[1]+2*M;
-  const svg=sv("svg",{xmlns:SVGNS,width:w+"mm",height:h+"mm",viewBox:x+" "+y+" "+w+" "+h,"font-family":"Arial, sans-serif"});
+  const svg=sv("svg",{xmlns:SVGNS,width:w+"mm",height:h+"mm",viewBox:x+" "+y+" "+w+" "+h,"font-family":DFONT});
   svg.appendChild(sv("rect",{x:x,y:y,width:w,height:h,fill:"#fff"}));
   const o={fs:3.5,sw:0.35,ink:"#000",muted:"#333",accent:"#000",labels:[]};
   p.items.forEach(it=>svg.appendChild(dShape(it,o)));o.labels.forEach(t=>svg.appendChild(t));
@@ -3386,7 +3422,8 @@ function drawingDxf(p){
       else o.push("0","ARC","8",L,"10",m(ax),"20",m(-ay),"30","0","40",m(A.r),"50",d(a0),"51",d(a0+Math.abs(A.g)));
     }
     else if(it.t==="d"){const n=dNorm(it),off=it.o||0,p1=[ax+n[0]*off,ay+n[1]*off],q1=[bx+n[0]*off,by+n[1]*off];line(L,it.a,p1);line(L,it.b,q1);line(L,p1,q1);text(L,[(p1[0]+q1[0])/2,(p1[1]+q1[1])/2-1.5],3.5,dmm(dLen(it)))}
-    else if(it.t==="x")text(L,it.a,it.h||5,it.text||"");
+    else if(it.t==="x"){text(L,it.a,it.h||5,it.text||"");const Ld=dLeader(it);if(Ld){line(L,Ld.from,Ld.to);if(Ld.k==="c")o.push("0","CIRCLE","8",L,"10",m(Ld.to[0]),"20",m(-Ld.to[1]),"30","0","40",m(Ld.h*0.45))}}
+    if(it.t==="l"||it.t==="r"||it.t==="p")dAutoDims(it,3.5).forEach(d=>{const n=dNorm(d),off=d.o,p1=[d.a[0]+n[0]*off,d.a[1]+n[1]*off],q1=[d.b[0]+n[0]*off,d.b[1]+n[1]*off];line("DIM",d.a,p1);line("DIM",d.b,q1);line("DIM",p1,q1);text("DIM",[(p1[0]+q1[0])/2,(p1[1]+q1[1])/2-1.5],3.5,dmm(dLen(d)))});
   });
   o.push("0","ENDSEC","0","EOF");return o.join("\r\n")+"\r\n";
 }
@@ -3433,25 +3470,22 @@ function drawingPdf(p,paper,k,ret){
   s.push("0.07 0.07 0.07 rg");txt(p.name,M*MM,(H-M-5)*MM,3.3);
   s.push("0.45 0.47 0.5 rg");txt("Mittakaava "+dScaleName(k)+", "+paper+", mitat millimetreinä  ·  "+new Date().toLocaleDateString("fi-FI"),M*MM,(H-M-11)*MM,2.1);
   s.push("0 0 0 RG 0 0 0 rg");
-  p.items.forEach(it=>{
+  p.items.flatMap(it=>it.t==="l"||it.t==="r"||it.t==="p"?[it].concat(dAutoDims(it,FS)):[it]).forEach(it=>{
     const [ax,ay]=it.a,[bx,by]=it.b||it.a;
-    if(it.t==="l"){pen(it);seg(it.a,it.b);if(!it.s&&dLen(it)>FS*1.5)label(it.a,it.b,dmm(dLen(it)),FS*0.8)}
+    if(it.t==="l"){pen(it);seg(it.a,it.b)}
     else if(it.t==="r"){
       pen(it);outline(it);
       const x=Math.min(ax,bx),y=Math.min(ay,by),ww=Math.abs(bx-ax),hh=Math.abs(by-ay);
-      if(!it.s){if(ww>FS)label([x,y],[x+ww,y],dmm(ww),FS*0.8);if(hh>FS)label([x,y+hh],[x,y],dmm(hh),FS*0.8);if(it.rr)txt("R"+dmm(it.rr),X(x+ww+FS*0.3),Y(y-FS*0.3),3.5*0.72)}
+      if(dShowDim(it)&&it.rr)txt("R"+dmm(it.rr),X(x+ww+FS*0.3),Y(y-FS*0.3),3.5*0.72);
     }
     else if(it.t==="p"){
       pen(it);outline(it);const v=it.v||[];
-      if(!it.s){
-        v.forEach((q,i)=>{if(i===v.length-1&&!it.z)return;const r=v[(i+1)%v.length],L=Math.hypot(r[0]-q[0],r[1]-q[1]);if(L>FS*1.5)label(q,r,dmm(L),FS*0.8)});
-        if(it.rr&&v.length>2){const bb=dBox([it]);txt("R"+dmm(it.rr),X(bb[2]+FS*0.3),Y(bb[1]-FS*0.3),3.5*0.72)}
-      }
+      if(dShowDim(it)&&it.rr&&v.length>2){const bb=dBox([it]);txt("R"+dmm(it.rr),X(bb[2]+FS*0.3),Y(bb[1]-FS*0.3),3.5*0.72)}
     }
     else if(it.t==="c"||it.t==="a"){
       const A=it.t==="a"?dArc(it):{r:dLen(it),t0:0,g:2*Math.PI},kk=Math.min(A.r*0.25,FS*0.6);
       pen(it);arc(it.a,A.r,A.t0,A.g);pen(it,true);s.push("[] 0 d");seg([ax-kk,ay],[ax+kk,ay]);seg([ax,ay-kk],[ax,ay+kk]);
-      if(!it.s){
+      if(dShowDim(it)){
         if(it.t==="c")txt("\u00D8"+dmm(2*A.r),X(ax+A.r*0.72+FS*0.2),Y(ay-A.r*0.72-FS*0.2),3.5*0.72);
         else{const P=t=>[ax+A.r*Math.cos(t),ay-A.r*Math.sin(t)],m=P(A.t0+A.g/2),u=[(m[0]-ax)/(A.r||1),(m[1]-ay)/(A.r||1)];txt("R"+dmm(A.r),X(m[0]+u[0]*FS*0.9),Y(m[1]+u[1]*FS*0.9+FS*0.35),3.5*0.72,0,true)}
       }
@@ -3463,7 +3497,10 @@ function drawingPdf(p,paper,k,ret){
       [[pp,1],[qq,-1]].forEach(([e,t])=>s.push(pt(e)+" m "+pt([e[0]+t*ux*A+uy*Wd,e[1]+t*uy*A-ux*Wd])+" l "+pt([e[0]+t*ux*A-uy*Wd,e[1]+t*uy*A+ux*Wd])+" l f"));
       label(pp,qq,dmm(L),FS*0.55);
     }
-    else if(it.t==="x")txt(it.text||"",X(ax),Y(ay),(it.h||5)*k/1.4);
+    else if(it.t==="x"){txt(it.text||"",X(ax),Y(ay),(it.h||5)*k/1.4);const Ld=dLeader(it);
+      if(Ld){pen(it,true);s.push("[] 0 d");seg(Ld.from,Ld.to);const to=Ld.to,h=Ld.h;
+        if(Ld.k==="a"){const L=Math.hypot(to[0]-Ld.from[0],to[1]-Ld.from[1])||1,ux=(to[0]-Ld.from[0])/L,uy=(to[1]-Ld.from[1])/L,A=h*0.7,Wd=h*0.22;s.push(pt(to)+" m "+pt([to[0]-ux*A+uy*Wd,to[1]-uy*A-ux*Wd])+" l "+pt([to[0]-ux*A-uy*Wd,to[1]-uy*A+ux*Wd])+" l f")}
+        else if(Ld.k==="c")arc(to,h*0.45,0,2*Math.PI)}}
   });
   // scale bar: a round length close to 50 mm on paper
   const want=50/k,unit=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000].reduce((a,c)=>Math.abs(c-want)<Math.abs(a-want)?c:a),len=unit*k,y0=(M-4)*MM,x0=M*MM;
@@ -3645,16 +3682,17 @@ function renderDrawing(main,p,edit){
     document.body.appendChild(tt);const P=dPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,P);
   }
   if(tb.childNodes.length)main.appendChild(tb);
-  const svg=sv("svg",{"class":"fcan",role:"img","aria-label":"Piirustus: "+p.name});main.appendChild(svg);
+  const svg=sv("svg",{"class":"fcan dcan",role:"img","aria-label":"Piirustus: "+p.name});main.appendChild(svg);
   const note=el("div",{"class":"note"});main.appendChild(note);
-  const tips={l:"Piirrä viiva raahaamalla. Päät tarttuvat ruudukkoon ja muiden muotojen kulmiin, suunta 45°:n välein.",r:"Raahaa kulmasta vastakkaiseen kulmaan. Kulmat pyöristät Valitse-työkalulla.",p:"Napauta kulmat yksi kerrallaan tai raahaa sivut. Napauta lopuksi ensimmäistä kulmaa, niin kuvio sulkeutuu.",c:"Raahaa keskipisteestä reunaan.",a:"Raahaa keskipisteestä kaaren alkuun. Napauta sitten kaaren loppukohtaa tai raahaa sormella kaaren ympäri.",
-    d:"Raahaa mitattavan välin päästä päähän. Mittaviiva tulee sivuun, ja luku näyttää pituuden.",x:"Napauta kohtaa, johon teksti tulee.",
+  const tips={l:"Piirrä viiva raahaamalla. Päät tarttuvat ruudukkoon ja muiden muotojen kulmiin, suunta 45°:n välein. Napauta viivaa: asetukset, esimerkiksi mitat näkyviin tai piiloon.",r:"Raahaa kulmasta vastakkaiseen kulmaan. Kulmat pyöristät Valitse-työkalulla.",p:"Napauta kulmat yksi kerrallaan tai raahaa sivut. Napauta lopuksi ensimmäistä kulmaa, niin kuvio sulkeutuu.",c:"Raahaa keskipisteestä reunaan.",a:"Raahaa keskipisteestä kaaren alkuun. Napauta sitten kaaren loppukohtaa tai raahaa sormella kaaren ympäri.",
+    d:"Raahaa mitattavan välin päästä päähän. Mittaviiva tulee sivuun, ja luku näyttää pituuden.",x:"Napauta kohtaa, johon teksti tulee. Napauta tekstiä: muokkaa, koko ja osoitin (viiva, nuoli tai ympyrä).",
     v:"Napauta muotoa muuttaaksesi sen mittoja tarkasti, raahaa siirtääksesi.",e:"Poista muoto napauttamalla sitä.",t:"Napauta osaa, joka poistetaan. Se katkeaa lähimpiin kohtiin, joissa muut muodot leikkaavat sen. Jos mikään ei leikkaa, koko muoto poistuu.",m:edit?"Liiku piirroksessa raahaamalla.":"Liiku raahaamalla, zoomaa nipistämällä. Muuta piirustusta Muokkaa-painikkeella."};
   function draw(){
     svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);svg.textContent="";
     const st=step(),g=sv("g",{stroke:"currentColor","stroke-width":v.w/700,opacity:".13"});
-    for(let gx=Math.ceil(v.x/st)*st;gx<v.x+v.w;gx+=st)g.appendChild(sv("line",{x1:gx,y1:v.y,x2:gx,y2:v.y+v.w*H}));
-    for(let gy=Math.ceil(v.y/st)*st;gy<v.y+v.w*H;gy+=st)g.appendChild(sv("line",{x1:v.x,y1:gy,x2:v.x+v.w,y2:gy}));
+    {const X0=v.x-v.w,X1=v.x+2*v.w,Y0=v.y-v.w*H,Y1=v.y+2*v.w*H;
+    for(let gx=Math.ceil(X0/st)*st;gx<X1;gx+=st)g.appendChild(sv("line",{x1:gx,y1:Y0,x2:gx,y2:Y1}));
+    for(let gy=Math.ceil(Y0/st)*st;gy<Y1;gy+=st)g.appendChild(sv("line",{x1:X0,y1:gy,x2:X1,y2:gy}))}
     svg.appendChild(g);
     const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--muted)",accent:"var(--accent)",labels:[]};
     p.items.forEach(it=>{const s=dShape(it,o);if(ui.dsel===it.id)s.setAttribute("opacity",".55");svg.appendChild(s)});o.labels.forEach(t=>svg.appendChild(t));
@@ -3702,6 +3740,12 @@ function renderDrawing(main,p,edit){
     arcP.g=Math.max(-360,Math.min(360,Math.round(g*10)/10));draw();
   }
   const toPt=e=>{const m=svg.getScreenCTM();if(!m)return [0,0];const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return [q.x,q.y]};
+  // where a new dimension goes: a grid step or so off the line, on the side away from the rest of the drawing
+  function dimOff(it){
+    let o=r3(Math.round(v.w/16/step())*step()||step());const bx=dBox(p.items);
+    if(bx){const nn=dNorm(it),mx=(it.a[0]+it.b[0])/2-(bx[0]+bx[2])/2,my=(it.a[1]+it.b[1])/2-(bx[1]+bx[3])/2;if(nn[0]*mx+nn[1]*my<0)o=-o}
+    return o;
+  }
   const tol=()=>v.w/28;
   const pts=()=>{const a=[];p.items.forEach(it=>{if(it.t==="x")return;a.push(it.a);if(it.t==="r")a.push(it.b,[it.a[0],it.b[1]],[it.b[0],it.a[1]]);else if(it.t==="a"){const A=dArc(it);a.push(it.b,A.P(A.t0+A.g).map(r3))}else if(it.t==="p")(it.v||[]).slice(1).forEach(q=>a.push(q));else if(it.t!=="c")a.push(it.b)});if(polyP)polyP.v.forEach(q=>a.push(q));return a};
   const r3=n=>Math.round(n*1000)/1000;
@@ -3750,7 +3794,15 @@ function renderDrawing(main,p,edit){
     else if(it.t==="d")fld("Etäisyys viivasta (mm)",String(r3(it.o||0)),"o");
     else if(it.t==="x"){fld("Teksti",it.text||"","text");fld("Korkeus (mm)",String(it.h||5),"h")}
     if(it.t==="p"&&(it.v||[]).length>=3){const b=btn(it.z?"Avaa kuvio":"Sulje kuvio","qx",()=>{if(it.z)delete it.z;else it.z=1;save();render()});f.appendChild(b)}
+    if(it.t==="x"){
+      f.appendChild(el("div",{"class":"qsub"},"Osoitin"));
+      const sg=el("div",{"class":"qseg"});[["","Ei"],["l","Viiva"],["a","Nuoli"],["c","Ympyrä"]].forEach(([k,t])=>{const b=btn(t,"",()=>{
+        if(k){it.ld=k;if(!it.lp){const h=it.h||5;it.lp=[r3(it.a[0]-h*3),r3(it.a[1]+h*2.5)]}}else{delete it.ld;delete it.lp}save();render()});b.setAttribute("aria-pressed",String((it.ld||"")===k));sg.appendChild(b)});
+      f.appendChild(sg);if(it.ld)f.appendChild(el("div",{"class":"note"},"Raahaa osoittimen päätä siihen kohtaan, johon se osoittaa."));
+    }
     if(it.t==="l"||it.t==="r"||it.t==="c"||it.t==="a"||it.t==="p"){
+      const lab=el("label",{"class":"qfld qchk"}),cb=el("input",{type:"checkbox"});cb.checked=dShowDim(it);lab.append(cb,el("span",{},"Näytä mitat"));
+      cb.onchange=()=>{const def=!it.s;if(cb.checked===def)delete it.dm;else it.dm=cb.checked?1:0;save();render()};f.appendChild(lab);
       const sg=el("div",{"class":"qseg"});[["","Jatkuva"],["h","Katko"],["c","Keski"]].forEach(([k,t])=>{const b=btn(t,"",()=>{if(k)it.s=k;else delete it.s;save();render()});b.setAttribute("aria-pressed",String((it.s||"")===k));sg.appendChild(b)});f.appendChild(sg);
     }
     const r=el("div",{"class":"qyes"}),ok=btn("OK","qx qplus",null);ok.type="submit";
@@ -3786,11 +3838,13 @@ function renderDrawing(main,p,edit){
     if(tool==="m"){drag={m:1,cx:e.clientX,cy:e.clientY,x:v.x,y:v.y,k:v.w/svg.getBoundingClientRect().width};return}
     if(tool==="e"){const h=hitAt(q);if(h){p.items=p.items.filter(i=>i!==h);save();render()}return}
     if(tool==="t"){const h=hitAt(q);if(h){const T=dTrim(p.items,h,q),i=p.items.indexOf(h);p.items.splice(i,1,...T.keep);save();render()}return}
-    if(tool==="x"){ui.qopen="dtext";ui.dpt=[e.clientX,e.clientY,snapPt(q)];render();return}
+    // a text's pointer end can be dragged with the Teksti and Valitse tools
+    if(tool==="x"||tool==="v"){const lt=p.items.find(it=>it.t==="x"&&it.ld&&it.lp&&Math.hypot(it.lp[0]-q[0],it.lp[1]-q[1])<tol()*0.6);if(lt){drag={lpd:lt,c0:[e.clientX,e.clientY],moved:false};return}}
+    if(tool==="x"){const h=hitAt(q);if(h&&h.t==="x"){ui.dsel=h.id;ui.qopen="dsel";ui.dpt=[e.clientX,e.clientY];render();return}ui.qopen="dtext";ui.dpt=[e.clientX,e.clientY,snapPt(q)];render();return}
     if(tool==="v"){const h=hitAt(q);drag={sel:h,q0:q,c0:[e.clientX,e.clientY],moved:false,orig:h&&JSON.stringify([h.a,h.b,h.v])};return}
     if(arcP){drag={arcEnd:1};arcTo(q);return}
     if(tool==="p"){if(!polyP){polyP={v:[snapPt(q)]};draw()}drag={poly:1};polyShow(snapEnd(polyP.v[polyP.v.length-1],q));return}
-    const a=snapPt(q);drag={a:a,b:a,tmp:sv("g",{})};svg.appendChild(drag.tmp);
+    const a=snapPt(q);drag={a:a,b:a,tmp:sv("g",{}),q0:q};svg.appendChild(drag.tmp);
   };
   svg.onpointermove=e=>{
     if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -3807,6 +3861,7 @@ function renderDrawing(main,p,edit){
     }
     if(drag.m){v.x=drag.x-(e.clientX-drag.cx)*drag.k;v.y=drag.y-(e.clientY-drag.cy)*drag.k;svg.setAttribute("viewBox",v.x+" "+v.y+" "+v.w+" "+v.w*H);return}
     const q=toPt(e);
+    if(drag.lpd){if(!drag.moved&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<5)return;drag.moved=true;drag.lpd.lp=snapPt(q);draw();return}
     if("sel" in drag){ // move the chosen shape, by whole grid steps
       const it=drag.sel;if(!it)return;
       if(!drag.moved&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<6)return;
@@ -3814,7 +3869,7 @@ function renderDrawing(main,p,edit){
       it.a=sh(oa);if(ob)it.b=sh(ob);if(ov){it.v=ov.map(sh);it.a=it.v[0]}draw();return;
     }
     const a=drag.a,b=tool==="l"||tool==="d"||tool==="a"?snapEnd(a,q):snapPt(q);drag.b=b;
-    const it={t:tool==="a"?"l":tool,a:a,b:b,s:tool==="d"?undefined:style||undefined,o:tool==="d"?v.w/16:undefined};
+    const it={t:tool==="a"?"l":tool,a:a,b:b,s:tool==="d"?undefined:style||undefined};if(tool==="d")it.o=dimOff(it);
     drag.tmp.textContent="";const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--ink)",accent:"var(--accent)",labels:[]};
     drag.tmp.appendChild(dShape(it,o));o.labels.forEach(t=>drag.tmp.appendChild(t));drag.tmp.setAttribute("opacity",".75");
   };
@@ -3823,6 +3878,7 @@ function renderDrawing(main,p,edit){
     if(drag&&drag.pinch){if(!touches.size){drag=null;draw()}return}
     if(!drag)return;const d=drag;drag=null;
     if(d.m)return;
+    if(d.lpd){if(d.moved){save();render()}else if(e.type!=="pointercancel"){ui.dsel=d.lpd.id;ui.qopen="dsel";ui.dpt=[e.clientX,e.clientY];render()}return}
     if(d.poly){
       if(!polyP)return;const last=polyP.v[polyP.v.length-1],c=snapEnd(last,toPt(e)),f=polyP.v[0];polyP.q=null;
       if(Math.hypot(c[0]-last[0],c[1]-last[1])<step()*0.5){draw();return}
@@ -3842,16 +3898,14 @@ function renderDrawing(main,p,edit){
     }
     if(d.tmp)d.tmp.remove();
     const L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);
-    if(L<step()*0.5&&!(tool==="r"&&d.b[0]!==d.a[0]&&d.b[1]!==d.a[1])){draw();return}
+    if(L<step()*0.5&&!(tool==="r"&&d.b[0]!==d.a[0]&&d.b[1]!==d.a[1])){ // a tap: on a shape, its settings (sizes shown or not, line type, delete)
+      const h=e.type!=="pointercancel"&&d.q0&&hitAt(d.q0);if(h){ui.dsel=h.id;ui.qopen="dsel";ui.dpt=[e.clientX,e.clientY];render();return}
+      draw();return}
     if(tool==="r"&&(d.b[0]===d.a[0]||d.b[1]===d.a[1])){draw();return}
     if(tool==="a"){arcP={a:d.a,b:d.b,g:0};draw();return}
     const it={id:uid(),t:tool,a:d.a,b:d.b};
     if(tool!=="d"&&style)it.s=style;
-    if(tool==="d"){
-      // the dimension goes on the side away from the rest of the drawing
-      it.o=r3(Math.round(v.w/16/step())*step()||step());const bx=dBox(p.items);
-      if(bx){const nn=dNorm(it),mx=(it.a[0]+it.b[0])/2-(bx[0]+bx[2])/2,my=(it.a[1]+it.b[1])/2-(bx[1]+bx[3])/2;if(nn[0]*mx+nn[1]*my<0)it.o=-it.o}
-    }
+    if(tool==="d")it.o=dimOff(it); // the same place the preview showed
     p.items.push(it);save();render();
   };
   svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15)};
@@ -4234,6 +4288,7 @@ function renderData(main){
     const tr=el("tr",{"class":"ctl"});
     for(let j=0;j<n;j++){
       const td=el("td");
+      if(n<DMAXC){const ins=btn("+","dins dinsc",()=>{f.items.forEach(r=>{r.c.splice(j+1,0,"");if(r.b)r.b.splice(j+1,0,0);if(r.z)r.z.splice(j+1,0,0)});save();render()});ins.setAttribute("aria-label","Lisää sarake sarakkeen "+(j+1)+" jälkeen");ins.title="Lisää sarake tähän";td.appendChild(ins)}
       if(n>DMINC){
         const go=()=>{f.items.forEach(r=>{r.c.splice(j,1);if(r.b)r.b.splice(j,1);if(r.z)r.z.splice(j,1)});save();render()};
         const x=f.items.some(r=>r.c[j])?confirmBtn("×","x","delcol-"+j,"Poistetaanko sarake "+(j+1)+" sisältöineen?",go):btn("×","x",go);x.setAttribute("aria-label","Poista sarake "+(j+1));td.appendChild(x)}
@@ -4264,6 +4319,7 @@ function renderData(main){
     }
     if(edit){
       const td=el("td",{"class":"rx"});
+      {const ins=btn("+","dins dinsr",()=>{f.items.splice(i+1,0,newRow(n));save();render();const c=document.querySelector('.dt input[data-r="'+(i+1)+'"][data-c="0"]');if(c)c.focus()});ins.setAttribute("aria-label","Lisää rivi rivin "+(i+1)+" jälkeen");ins.title="Lisää rivi tähän";td.appendChild(ins)}
       if(f.items.length>1){
         const go=()=>{f.items.splice(f.items.indexOf(r),1);save();render()};
         const x=r.c.some(Boolean)?confirmBtn("×","x","delrow-"+r.id,"Poistetaanko rivi "+(i+1)+"?",go):btn("×","x",go);x.setAttribute("aria-label","Poista rivi "+(i+1));td.appendChild(x)}
@@ -4274,11 +4330,9 @@ function renderData(main){
   wrap.appendChild(tb);main.appendChild(wrap);
   if(edit){
     const row=el("div",{"class":"srow dact"});
-    row.appendChild(btn("+ Rivi","sm",()=>{f.items.push(newRow(n));save();render();const c=tb.ownerDocument.querySelector('.dt input[data-r="'+(f.items.length-1)+'"][data-c="0"]');if(c)c.focus()}));
-    const ac=btn("+ Sarake","sm",()=>{f.items.forEach(r=>r.c.push(""));save();render()});ac.disabled=n>=DMAXC;row.appendChild(ac);
     row.appendChild(btn("Valmis","sm pri",()=>{ui.dataEdit=false;render()}));
     main.appendChild(row);
-    main.appendChild(el("div",{"class":"note"},"Lihavoi tai muuta tekstin kokoa: napauta solua ja sitten B, A− tai A+. "+f.items.length+" rivi"+(f.items.length===1?"":"ä")+", "+n+" saraketta ("+DMINC+"–"+DMAXC+")."));
+    main.appendChild(el("div",{"class":"note"},"Lisää rivi tai sarake reunan +-napista: se tulee napin kohdalle. Lihavoi tai muuta tekstin kokoa: napauta solua ja sitten B, A− tai A+. "+f.items.length+" rivi"+(f.items.length===1?"":"ä")+", "+n+" saraketta ("+DMINC+"–"+DMAXC+")."));
   }
 }
 // ---- Excel export: a real .xlsx file, built here without any extra library ----
