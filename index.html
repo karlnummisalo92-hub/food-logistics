@@ -2263,7 +2263,7 @@ const pfloors=p=>p.x&&Array.isArray(p.x.floors)&&p.x.floors.length?p.x.floors:[{
 const onFloor=(p,it,fid)=>(it.f||pfloors(p)[0].id)===fid;
 function curFloor(p){const fl=pfloors(p),u=(ui.floor=ui.floor||{});if(!fl.some(f=>f.id===u[p.id]))u[p.id]=fl[0].id;return u[p.id]}
 // one floor as a plan of its own, for the PDF and exports
-function floorView(p,fid){const fl=pfloors(p),f=fl.find(x=>x.id===fid)||fl[0];return {id:p.id,x:p.x,name:fl.length>1?p.name+" - "+f.name:p.name,items:p.items.filter(it=>onFloor(p,it,f.id))}}
+function floorView(p,fid){const fl=pfloors(p),f=fl.find(x=>x.id===fid)||fl[0];return {id:p.id,x:p.x,name:fl.length>1?p.name+" - "+f.name:p.name,pn:p.name,fn:fl.length>1?f.name:"",items:p.items.filter(it=>onFloor(p,it,f.id))}}
 // furniture: its rectangle, whether a point is on it, and its name sized to fit inside it
 // things outside: name, default size (dm), round or not, colours (fill, line)
 const OUTK={terassi:["Terassi",40,30,0,"#C89B6D","#8F6238"],laatoitus:["Laatoitus",30,20,0,"#B8BCC2","#7D838A"],nurmi:["Nurmikko",60,40,0,"#8FD18F","#4E9A4E"],
@@ -3630,10 +3630,10 @@ function floorBox(p){
 function floorFit(p,paper,D){
   const b=floorBox(p);if(!b)return null;
   const w=(b[2]-b[0])*100/D,h=(b[3]-b[1])*100/D; // mm on paper (1 dm = 100 mm)
-  const [pw,ph]=PAPER[paper],M=12,TOP=16;
+  const [pw,ph]=PAPER[paper],M=12,TOP=0,BOT=22; // BOT: room for the title block at the bottom
   for(const land of (w>h?[true,false]:[false,true])){
     const W=land?ph:pw,H=land?pw:ph;
-    if(w<=W-2*M&&h<=H-2*M-TOP)return {W,H,M,TOP,w,h,b,land};
+    if(w<=W-2*M&&h<=H-2*M-TOP-BOT)return {W,H,M,TOP,BOT,w,h,b,land};
   }
   return null;
 }
@@ -3666,9 +3666,9 @@ function bwPdf(body){return body.replace(/(\d*\.?\d+) (\d*\.?\d+) (\d*\.?\d+) (r
 function bwSvg(t){return t.replace(/#([0-9a-fA-F]{6})\b/g,(m,h)=>{let l=bwLum(...[0,2,4].map(j=>parseInt(h.substr(j,2),16)/255));if(l<0.55)l=0;const v=Math.round(l*255).toString(16).padStart(2,"0");return "#"+v+v+v})}
 function floorPdf(p,paper,D,ret){
   const f=floorFit(p,paper,D);if(!f)return;
-  const MM=72/25.4,{W,H,M,TOP,w,h,b}=f;
+  const MM=72/25.4,{W,H,M,TOP,BOT,w,h,b}=f;
   // plan decimetres -> PDF points (PDF's y runs upwards)
-  const ox=M+(W-2*M-w)/2,oy=M+TOP+(H-2*M-TOP-h)/2,k=100/D;
+  const ox=M+(W-2*M-w)/2,oy=M+TOP+(H-2*M-TOP-BOT-h)/2,k=100/D;
   const X=x=>((ox+(x-b[0])*k)*MM),Y=y=>((H-(oy+(y-b[1])*k))*MM),n=v=>(Math.round(v*100)/100).toString();
   const s=[];
   const txt=(t,x,y,size,ang,centre)=>{
@@ -3677,9 +3677,19 @@ function floorPdf(p,paper,D,ret){
     s.push("BT /F1 "+n(size)+" Tf "+n(c)+" "+n(si)+" "+n(-si)+" "+n(c)+" "+n(x+dx*c)+" "+n(y+dx*si)+" Tm ("+t+") Tj ET");
   };
   const line=(a,bb,wd,rgb,cap)=>s.push(rgb+" RG "+n(wd)+" w "+(cap||0)+" J "+n(X(a[0]))+" "+n(Y(a[1]))+" m "+n(X(bb[0]))+" "+n(Y(bb[1]))+" l S");
-  // heading
-  s.push("0.07 0.07 0.07 rg");txt(p.name,M*MM,(H-M-5)*MM,13);
-  s.push("0.45 0.47 0.5 rg");txt("Mittakaava 1:"+D+", "+paper+"  ·  yksi ruutu = 1 m = "+(k>=1?k+" cm":k*10+" mm")+"  ·  "+new Date().toLocaleDateString("fi-FI"),M*MM,(H-M-11)*MM,8);
+  // a frame and a title block in the bottom right corner, as on architectural drawings
+  { const F=6,BW=80,r1=10,r2=7,r3=7,BH=r1+r2+r3,x0=W-F-BW,x1=W-F,xm=x0+BW/2,P=v=>n(v*MM);
+    s.push("0.1 0.1 0.1 RG 0.8 w "+P(F)+" "+P(F)+" "+P(W-2*F)+" "+P(H-2*F)+" re S");
+    s.push("1 1 1 rg 0.1 0.1 0.1 RG 0.8 w "+P(x0)+" "+P(F)+" "+P(BW)+" "+P(BH)+" re B");
+    s.push("0.5 w "+P(x0)+" "+P(F+r3+r2)+" m "+P(x1)+" "+P(F+r3+r2)+" l S "+P(x0)+" "+P(F+r3)+" m "+P(x1)+" "+P(F+r3)+" l S "+P(xm)+" "+P(F)+" m "+P(xm)+" "+P(F+r3)+" l S");
+    const lab=(t,x,ytop)=>{s.push("0.42 0.44 0.47 rg");txt(t,(x+1.5)*MM,(ytop-2.6)*MM,5)},val=(t,x,y,sz)=>{s.push("0.07 0.07 0.07 rg");txt(t,(x+1.5)*MM,y*MM,sz)};
+    const fit=(t,sz,wmm)=>Math.max(6,Math.min(sz,wmm*MM/(String(t).length*0.55||1)));
+    const pn=p.pn||p.name||"Pohjapiirros",dr=p.fn?"Pohjapiirros, "+p.fn:"Pohjapiirros";
+    lab("SUUNNITELMA",x0,F+BH);val(pn,x0,F+r3+r2+2,fit(pn,13,BW-3));
+    lab("PIIRUSTUS",x0,F+r3+r2);val(dr,x0,F+r3+1.6,fit(dr,9,BW-3));
+    lab("MITTAKAAVA",x0,F+r3);val("1:"+D+"  ("+paper+")",x0,F+1.6,9);
+    lab("PÄIVÄYS",xm,F+r3);val(new Date().toLocaleDateString("fi-FI"),xm,F+1.6,9);
+  }
   // 1 m grid
   const FS=fSet();
   if(FS.grid){for(let gx=Math.ceil(b[0]/10)*10;gx<=b[2];gx+=10)line([gx,b[1]],[gx,b[3]],0.3,"0.86 0.87 0.88");
@@ -3730,7 +3740,7 @@ function floorPdf(p,paper,D,ret){
   s.push("0.07 0.07 0.07 rg");
   if(!fHide())p.items.filter(i=>i.t==="r"&&i.text).forEach(i=>txt(i.text,X(i.a[0]),Y(i.a[1])-3*FS.ns/100,9*FS.ns/100,0,true));
   // a 0–5 m scale bar, to check the print with a ruler
-  const sb=Math.min(5,Math.floor((W-2*M)/k/10/2)||1),y0=(M-4)*MM,x0=M*MM;
+  const sb=Math.max(1,Math.min(5,Math.floor((W-2*M-90)/k/10))),y0=(6+7)*MM,x0=M*MM;
   s.push("0.1 0.1 0.1 RG 0.6 w "+n(x0)+" "+n(y0)+" m "+n(x0+sb*10*k*MM)+" "+n(y0)+" l S");
   for(let m=0;m<=sb;m++){s.push(n(x0+m*10*k*MM)+" "+n(y0)+" m "+n(x0+m*10*k*MM)+" "+n(y0+4)+" l S");s.push("0.1 0.1 0.1 rg");txt(m+(m===sb?" m":""),x0+m*10*k*MM-2,y0+6,6)}
   let body=s.join("\n");
