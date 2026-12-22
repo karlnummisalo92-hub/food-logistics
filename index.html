@@ -1610,7 +1610,8 @@ function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100%
     else if(i.t==="gp")s+='<polyline points="'+pts+'" fill="none" stroke="'+K[1]+'" stroke-width="'+(i.w||10)+'" stroke-linecap="round" stroke-linejoin="round"/>';
     else s+='<polyline points="'+pts+'" fill="none" stroke="#1A1F1F" stroke-width="0.35" stroke-linecap="round" stroke-linejoin="round"/>'});
   s+='</g>\n<g id="furniture" fill="#EEF5F3" stroke="#7A8584" stroke-width="0.3">';
-  p.items.filter(i=>i.t==="f").forEach(i=>{const b=furnBox(i),L=furnLabel(i),o=i.o&&OUTK[i.o],st=o?' fill="'+o[4]+'" stroke="'+o[5]+'"':'';s+=o&&o[3]?'<ellipse cx="'+i.a[0]+'" cy="'+i.a[1]+'" rx="'+i.w/2+'" ry="'+i.h/2+'"'+st+'/>':'<rect x="'+b[0]+'" y="'+b[1]+'" width="'+i.w+'" height="'+i.h+'"'+st+'/>';if(i.text)s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+L.size*0.35)+'" font-size="'+L.size+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'});
+  p.items.filter(i=>i.t==="f").forEach(i=>{if(i.c&&FCK[i.c]){furnPrims(i).forEach(P=>s+=primSvg(P,"#1A1F1F",P.box?0.25:0.18,P.box?"#FFFFFF":"none"));if(i.text){const L=furnLabel(i),sz=Math.min(L.size,1.6);s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+sz*0.35)+'" font-size="'+sz+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'}return}
+    const b=furnBox(i),L=furnLabel(i),o=i.o&&OUTK[i.o],st=o?' fill="'+o[4]+'" stroke="'+o[5]+'"':'';s+=o&&o[3]?'<ellipse cx="'+i.a[0]+'" cy="'+i.a[1]+'" rx="'+i.w/2+'" ry="'+i.h/2+'"'+st+'/>':'<rect x="'+b[0]+'" y="'+b[1]+'" width="'+i.w+'" height="'+i.h+'"'+st+'/>';if(i.text)s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+L.size*0.35)+'" font-size="'+L.size+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'});
   s+='</g>\n<g id="stairs" fill="none" stroke="#4B5563" stroke-width="0.3">';
   p.items.filter(i=>i.t==="s").forEach(i=>{const G=stairGeom(i);G.polys.forEach(P=>s+='<path d="M'+P.map(q=>q[0]+" "+q[1]).join(" L")+' Z" fill="#F3F4F6"/>');G.tr.concat(G.arr).forEach(([a,b])=>s+=L(a,b,"#4B5563",0.3))});
   s+='</g>\n<g id="walls">';p.items.filter(i=>i.t==="w").forEach(i=>s+=L(i.a,i.b,"#1A1F1F",fSet().wt,' stroke-linecap="square"'));
@@ -1628,6 +1629,8 @@ function floorDxf(p){ // AutoCAD R12 text format, in metres, on layers WALLS, DO
   const o=["0","SECTION","2","ENTITIES"],m=v=>String(Math.round(v*10)/100); // dm -> m, to the cm (y flipped: DXF's y runs up)
   p.items.forEach(i=>{
     if(i.v){const v=i.v,ly=i.t==="gq"?"SKETCH":"OUTDOOR";for(let k=1;k<v.length+(i.t==="ga"?1:0);k++){const a=v[k-1],b=v[k%v.length];o.push("0","LINE","8",ly,"10",m(a[0]),"20",m(-a[1]),"30","0","11",m(b[0]),"21",m(-b[1]),"31","0")}return}
+    if(i.t==="f"&&i.c&&FCK[i.c]){furnPrims(i).forEach(P=>{const [v,cl]=primPolys(P);for(let k=1;k<v.length+(cl?1:0);k++){const a=v[k-1],b=v[k%v.length];o.push("0","LINE","8","FURNITURE","10",m(a[0]),"20",m(-a[1]),"30","0","11",m(b[0]),"21",m(-b[1]),"31","0")}});
+      if(i.text)o.push("0","TEXT","8","FURNITURE","10",m(i.a[0]),"20",m(-i.a[1]),"30","0","40",m(Math.min(1.6,furnLabel(i).size)),"1",i.text,"72","1","11",m(i.a[0]),"21",m(-i.a[1]),"31","0");return}
     if(i.t==="f"){const b=furnBox(i),c=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]];c.forEach((q,k)=>{const r=c[(k+1)%4];o.push("0","LINE","8",i.o?"OUTDOOR":"FURNITURE","10",m(q[0]),"20",m(-q[1]),"30","0","11",m(r[0]),"21",m(-r[1]),"31","0")});
       if(i.text)o.push("0","TEXT","8","FURNITURE","10",m(i.a[0]),"20",m(-i.a[1]),"30","0","40",m(furnLabel(i).size),"1",i.text,"72","1","11",m(i.a[0]),"21",m(-i.a[1]),"31","0");return}
     if(i.t==="s"){const G=stairGeom(i),seg=(a,b)=>o.push("0","LINE","8","STAIRS","10",m(a[0]),"20",m(-a[1]),"30","0","11",m(b[0]),"21",m(-b[1]),"31","0");G.polys.forEach(P=>P.forEach((q,k)=>seg(q,P[(k+1)%P.length])));G.tr.concat(G.arr).forEach(([a,b])=>seg(a,b));return}
@@ -2284,6 +2287,97 @@ function gDist(it,q){ // how far q is from a ground item (0 inside an area)
   let d=1e9;for(let k=1;k<v.length;k++)d=Math.min(d,segD(q,v[k-1],v[k]));if(it.t==="ga"&&v.length>2)d=Math.min(d,segD(q,v[v.length-1],v[0]));
   return it.t==="gp"?Math.max(0,d-(it.w||10)/2):d;
 }
+
+// ---- furniture catalogue: kitchen, bathroom and sauna, appliances, living. Sizes in dm (width along the wall × depth).
+// Each piece is drawn as a plan symbol in its own frame: the middle at 0,0, the wall side up (−y), the front down (+y).
+const FCAT={
+  f:[["sohva3","Sohva 3-ist.",21,9,"sofa",""],["sohva2","Sohva 2-ist.",16,9,"sofa",""],["nojatuoli","Nojatuoli",8,8,"sofa",""],
+    ["sanky90","Sänky 90",9,20,"bed1",""],["sanky160","Parisänky 160",16,20,"bed2",""],["sanky180","Parisänky 180",18,20,"bed2",""],
+    ["ruokapoyta","Ruokapöytä 6 hlö",18,17,"dining",""],["poyta4","Pöytä 4 hlö",12,14,"dining4",""],["sohvapoyta","Sohvapöytä",12,6,"plain",""],
+    ["vaatekaappi","Vaatekaappi",10,6,"wardrobe",""],["kirjahylly","Kirjahylly",8,3,"shelf",""],["tyopoyta","Työpöytä",14,7,"desk",""],
+    ["tvtaso","TV-taso",16,4,"plain","TV"],["yopoyta","Yöpöytä",4.5,4,"plain",""],["lipasto","Lipasto",8,5,"shelf",""],["matto","Matto",20,14,"rug",""]],
+  kk:[["ak60","Alakaappi 60",6,6,"cab",""],["ak40","Alakaappi 40",4,6,"cab",""],["ak80","Alakaappi 80",8,6,"cab",""],
+    ["tiski","Tiskiallas",8,6,"sink",""],["tiski2","Tiskiallas, 2 altaata",12,6,"sink2",""],["liesi","Liesi",6,6,"stove",""],["uuni","Uuni",6,6,"oven","UUNI"],
+    ["jk","Jääkaappi",6,6.5,"fridge","JK"],["jp","Jääpakastin",6,6.5,"fridge","JP"],["pak","Pakastin",6,6.5,"fridge","PA"],["ap","Astianpesukone",6,6,"cab","AP"],
+    ["kk60","Korkea kaappi 60",6,6,"tall",""],["yk60","Yläkaappi 60",6,3.5,"upper",""],["yk80","Yläkaappi 80",8,3.5,"upper",""],["lt","Liesituuletin",6,5,"hood",""],
+    ["mikro","Mikroaaltouuni",5,4,"oven","MO"],["saareke","Saareke",12,9,"plain",""],["taso","Työtaso",12,6,"plain",""]],
+  kb:[["wc","WC-istuin",4,6.5,"wc",""],["lavuaari","Pesuallas",6,4.5,"basin",""],["suihku","Suihku 90×90",9,9,"shower",""],["suihku80","Suihku 80×80",8,8,"shower",""],
+    ["amme","Kylpyamme",17,7.5,"bath",""],["pk","Pesukone",6,6,"drum","PK"],["kr","Kuivausrumpu",6,6,"drum","KR"],["kuivauskaappi","Kuivauskaappi",6,6,"cab","KK"],
+    ["kaivo","Lattiakaivo",2,2,"drain",""],["peili","Peilikaappi",6,1.5,"upper",""],["kph-kaappi","Kaappi",4,3.5,"cab",""],
+    ["kiuas","Kiuas",5,5,"stove2",""],["lauteet","Lauteet",18,6,"bench",""],["lauteet2","Lauteet, 2 tasoa",18,10,"bench2",""]],
+  ka:[["lvv","Lämminvesivaraaja (boileri)",6,6,"boiler","LVV"],["lvv3","Lämminvesivaraaja 300 l",7,7,"boiler","LVV"],["arkku","Arkkupakastin",10,6.5,"chest","PA"],
+    ["ilp","Ilmalämpöpumppu (sisäyksikkö)",8,2.5,"ilp","ILP"],["iv","Ilmanvaihtokone",6,6,"ivk","IV"],["sk","Sähkökeskus",5,1.5,"plain","SK"],
+    ["jt","Lattialämmityksen jakotukki",6,1.5,"manifold",""],["takka","Takka",9,6,"fire",""],["patteri","Patteri",10,1,"radiator",""],
+    ["vesimittari","Vesimittari",3,2,"plain","VM"],["ks","Keskuspölynimuri",4,4,"boiler","KPI"],["maalampo","Maalämpöpumppu",6,6.5,"cab","MLP"]]
+};
+const FCK={};Object.keys(FCAT).forEach(k=>FCAT[k].forEach(e=>{FCK[e[0]]=e}));
+const FROUND={boiler:1,drain:1,wc:1}; // drawn without the square outline
+// the symbol's parts in its own frame: r rectangle, e ellipse, l line; d:1 dashed
+const FSYM={
+  plain:()=>[],
+  cab:(W,H)=>[{t:"l",x1:-W/2,y1:H/2-0.5,x2:W/2,y2:H/2-0.5}],
+  tall:(W,H)=>[{t:"l",x1:-W/2,y1:-H/2,x2:W/2,y2:H/2},{t:"l",x1:W/2,y1:-H/2,x2:-W/2,y2:H/2}],
+  upper:(W,H)=>[{t:"r",x:-W/2+0.2,y:-H/2+0.2,w:W-0.4,h:H-0.4,d:1}],
+  hood:(W,H)=>[{t:"l",x1:-W/2,y1:-H/2,x2:W/2,y2:H/2,d:1},{t:"l",x1:W/2,y1:-H/2,x2:-W/2,y2:H/2,d:1}],
+  sink:(W,H)=>[{t:"r",x:-Math.min(W-1.4,4.6)/2,y:-H/2+1,w:Math.min(W-1.4,4.6),h:H-1.8,rx:0.4},{t:"e",cx:0,cy:0.2,rx:0.3,ry:0.3},{t:"e",cx:0,cy:-H/2+0.5,rx:0.25,ry:0.25}],
+  sink2:(W,H)=>{const bw=(W-2)/2;return [{t:"r",x:-W/2+0.7,y:-H/2+1,w:bw,h:H-1.8,rx:0.4},{t:"r",x:0.3,y:-H/2+1,w:bw,h:H-1.8,rx:0.4},{t:"e",cx:0,cy:-H/2+0.5,rx:0.25,ry:0.25}]},
+  stove:(W,H)=>{const r=Math.min(W,H)*0.15;return [[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b],i)=>({t:"e",cx:a*W/4,cy:b*H/4,rx:r*(i%3?0.8:1),ry:r*(i%3?0.8:1)}))},
+  stove2:(W,H)=>{const o=[{t:"r",x:-W/2+0.6,y:-H/2+0.6,w:W-1.2,h:H-1.2}];for(let x=-W/2+1.3;x<W/2-0.8;x+=1.1)for(let y=-H/2+1.3;y<H/2-0.8;y+=1.1)o.push({t:"e",cx:x,cy:y,rx:0.35,ry:0.35});return o},
+  oven:(W,H)=>[{t:"r",x:-W/2+0.7,y:-H/2+0.7,w:W-1.4,h:H-1.4,rx:0.3}],
+  fridge:(W,H)=>[{t:"l",x1:-W/2,y1:H/2-0.8,x2:W/2,y2:H/2-0.8}],
+  wc:(W,H)=>[{t:"r",x:-W/2,y:-H/2,w:W,h:1.8,rx:0.3},{t:"e",cx:0,cy:-H/2+1.8+(H-1.8)/2,rx:W/2-0.3,ry:(H-1.8)/2},{t:"e",cx:0,cy:-H/2+1.8+(H-1.8)/2+0.3,rx:W/2-0.9,ry:(H-1.8)/2-0.8}],
+  basin:(W,H)=>[{t:"e",cx:0,cy:0.4,rx:W*0.36,ry:H*0.3},{t:"e",cx:0,cy:-H/2+0.6,rx:0.25,ry:0.25}],
+  shower:(W,H)=>[{t:"l",x1:-W/2,y1:-H/2,x2:W/2,y2:H/2},{t:"l",x1:W/2,y1:-H/2,x2:-W/2,y2:H/2},{t:"e",cx:0,cy:0,rx:0.5,ry:0.5}],
+  bath:(W,H)=>[{t:"r",x:-W/2+0.6,y:-H/2+0.6,w:W-1.2,h:H-1.2,rx:Math.min(2.5,H/3)},{t:"e",cx:-W/2+1.8,cy:0,rx:0.3,ry:0.3}],
+  drum:(W,H)=>{const r=Math.min(W,H)*0.33;return [{t:"e",cx:0,cy:0.3,rx:r,ry:r},{t:"e",cx:0,cy:0.3,rx:r*0.6,ry:r*0.6}]},
+  drain:(W,H)=>[{t:"e",cx:0,cy:0,rx:W/2,ry:H/2},{t:"l",x1:-W/2*0.7,y1:0,x2:W/2*0.7,y2:0},{t:"l",x1:0,y1:-H/2*0.7,x2:0,y2:H/2*0.7}],
+  bench:(W,H)=>{const o=[];for(let y=-H/2+1.2;y<H/2;y+=1.2)o.push({t:"l",x1:-W/2,y1:y,x2:W/2,y2:y});return o},
+  bench2:(W,H)=>{const o=[{t:"l",x1:-W/2,y1:0,x2:W/2,y2:0}];for(let y=-H/2+1.2;y<H/2;y+=1.2)if(Math.abs(y)>0.3)o.push({t:"l",x1:-W/2,y1:y,x2:W/2,y2:y,d:1});return o},
+  boiler:(W,H)=>[{t:"e",cx:0,cy:0,rx:W/2,ry:H/2},{t:"e",cx:0,cy:0,rx:W/2-0.6,ry:H/2-0.6}],
+  chest:(W,H)=>[{t:"r",x:-W/2+0.6,y:-H/2+0.6,w:W-1.2,h:H-1.2}],
+  ilp:(W,H)=>[{t:"l",x1:-W/2+0.4,y1:H/2-0.6,x2:W/2-0.4,y2:H/2-0.6}],
+  ivk:(W,H)=>[{t:"l",x1:-W/2,y1:-H/2,x2:W/2,y2:H/2},{t:"e",cx:0,cy:0,rx:W*0.22,ry:W*0.22}],
+  manifold:(W,H)=>{const o=[];for(let x=-W/2+0.8;x<W/2;x+=1)o.push({t:"e",cx:x,cy:0,rx:0.3,ry:0.3});return o},
+  fire:(W,H)=>[{t:"r",x:-W/2+1.5,y:-H/2+1,w:W-3,h:H-2.5},{t:"l",x1:-W/2+1.5,y1:H/2-1.5,x2:W/2-1.5,y2:H/2-1.5}],
+  radiator:(W,H)=>{const o=[];for(let x=-W/2+0.6;x<W/2;x+=0.6)o.push({t:"l",x1:x,y1:-H/2,x2:x,y2:H/2});return o},
+  sofa:(W,H)=>{const a=Math.min(2,W/5),bk=Math.min(2.2,H/3.5),o=[{t:"r",x:-W/2,y:-H/2,w:W,h:bk},{t:"r",x:-W/2,y:-H/2+bk,w:a,h:H-bk},{t:"r",x:W/2-a,y:-H/2+bk,w:a,h:H-bk}];
+    const n=Math.max(1,Math.round((W-2*a)/6));for(let i=1;i<n;i++){const x=-W/2+a+(W-2*a)*i/n;o.push({t:"l",x1:x,y1:-H/2+bk,x2:x,y2:H/2})}return o},
+  bed1:(W,H)=>[{t:"r",x:-W/2+0.8,y:-H/2+0.8,w:W-1.6,h:3.2,rx:0.6},{t:"l",x1:-W/2,y1:-H/2+5,x2:W/2,y2:-H/2+5},{t:"l",x1:-W/2,y1:-H/2+5,x2:W/2,y2:-H/2+7.5}],
+  bed2:(W,H)=>{const pw=(W-2.4)/2;return [{t:"r",x:-W/2+0.8,y:-H/2+0.8,w:pw,h:3.2,rx:0.6},{t:"r",x:0.4,y:-H/2+0.8,w:pw,h:3.2,rx:0.6},{t:"l",x1:-W/2,y1:-H/2+5,x2:W/2,y2:-H/2+5},{t:"l",x1:-W/2,y1:-H/2+5,x2:W/2,y2:-H/2+7.5}]},
+  dining:(W,H)=>{const tw=W-2,th=H-9,o=[{t:"r",x:-tw/2,y:-th/2,w:tw,h:th}];[-1,0,1].forEach(i=>{const x=i*tw/3;o.push({t:"r",x:x-2,y:-th/2-4.4,w:4,h:4,rx:0.5},{t:"r",x:x-2,y:th/2+0.4,w:4,h:4,rx:0.5})});return o},
+  dining4:(W,H)=>{const tw=W-2,th=H-9,o=[{t:"r",x:-tw/2,y:-th/2,w:tw,h:th}];[-1,1].forEach(i=>{const x=i*tw/4;o.push({t:"r",x:x-2,y:-th/2-4.4,w:4,h:4,rx:0.5},{t:"r",x:x-2,y:th/2+0.4,w:4,h:4,rx:0.5})});return o},
+  wardrobe:(W,H)=>[{t:"l",x1:-W/2+0.4,y1:0,x2:W/2-0.4,y2:0},{t:"l",x1:-W/2,y1:H/2-0.5,x2:W/2,y2:H/2-0.5}],
+  shelf:(W,H)=>[{t:"l",x1:-W/2,y1:H/2-0.4,x2:W/2,y2:H/2-0.4}],
+  desk:(W,H)=>[{t:"r",x:-2.2,y:H/2-1,w:4.4,h:4.4,rx:1}],
+  rug:(W,H)=>[{t:"r",x:-W/2+0.6,y:-H/2+0.6,w:W-1.2,h:H-1.2,d:1}]
+};
+// a catalogued piece's symbol in plan coordinates (it.w, it.h are the box as it lies; it.r turns the symbol: 0, 90, 180, 270)
+function furnPrims(it){
+  const E=FCK[it.c];if(!E||!FSYM[E[4]])return [];
+  const r=(((it.r||0)%360)+360)%360,sw=r%180!==0,W=sw?it.h:it.w,H=sw?it.w:it.h,cx=it.a[0],cy=it.a[1];
+  const T=(x,y)=>r===90?[cx-y,cy+x]:r===180?[cx-x,cy-y]:r===270?[cx+y,cy-x]:[cx+x,cy+y];
+  const out=[];if(!FROUND[E[4]])out.push({t:"r",x:it.a[0]-it.w/2,y:it.a[1]-it.h/2,w:it.w,h:it.h,box:1});
+  if(E[4]==="boiler"||E[4]==="drain"){}
+  FSYM[E[4]](W,H).forEach(P=>{
+    if(P.t==="l"){const A=T(P.x1,P.y1),B=T(P.x2,P.y2);out.push({t:"l",x1:A[0],y1:A[1],x2:B[0],y2:B[1],d:P.d})}
+    else if(P.t==="e"){const C=T(P.cx,P.cy);out.push({t:"e",cx:C[0],cy:C[1],rx:sw?P.ry:P.rx,ry:sw?P.rx:P.ry,d:P.d})}
+    else{const A=T(P.x,P.y),B=T(P.x+P.w,P.y+P.h);out.push({t:"r",x:Math.min(A[0],B[0]),y:Math.min(A[1],B[1]),w:Math.abs(B[0]-A[0]),h:Math.abs(B[1]-A[1]),rx:P.rx,d:P.d})}
+  });
+  return out;
+}
+// the same parts as point lists (for PDF and DXF): [points, closed]
+function primPolys(P){
+  if(P.t==="l")return [[[P.x1,P.y1],[P.x2,P.y2]],false];
+  if(P.t==="e"){const v=[];for(let k=0;k<24;k++){const t=k/24*2*Math.PI;v.push([P.cx+Math.cos(t)*P.rx,P.cy+Math.sin(t)*P.ry])}return [v,true]}
+  return [[[P.x,P.y],[P.x+P.w,P.y],[P.x+P.w,P.y+P.h],[P.x,P.y+P.h]],true];
+}
+function primSvg(P,stroke,sw,fill){
+  const d=P.d?' stroke-dasharray="'+(sw*4)+" "+(sw*3)+'"':"",st=' fill="'+(fill||"none")+'" stroke="'+stroke+'" stroke-width="'+sw+'"'+d;
+  if(P.t==="l")return '<line x1="'+P.x1+'" y1="'+P.y1+'" x2="'+P.x2+'" y2="'+P.y2+'"'+st+'/>';
+  if(P.t==="e")return '<ellipse cx="'+P.cx+'" cy="'+P.cy+'" rx="'+P.rx+'" ry="'+P.ry+'"'+st+'/>';
+  return '<rect x="'+P.x+'" y="'+P.y+'" width="'+P.w+'" height="'+P.h+'"'+(P.rx?' rx="'+P.rx+'"':"")+st+'/>';
+}
+
 const furnBox=it=>[it.a[0]-it.w/2,it.a[1]-it.h/2,it.a[0]+it.w/2,it.a[1]+it.h/2];
 const furnHit=(it,q,pad)=>{const b=furnBox(it),k=pad||0;return q[0]>=b[0]-k&&q[0]<=b[2]+k&&q[1]>=b[1]-k&&q[1]<=b[3]+k};
 function furnLabel(it){ // {size, turn}: turn = written upwards along a tall, narrow piece
@@ -2310,6 +2404,9 @@ const FICONS={
   txt:'<path d="M5 6V4.5h11V6M10.5 4.5V17M8 17h5"/><path d="M3 21 21 3" class="sl"/>',
   full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   o:'<circle cx="12" cy="9" r="6"/><path d="M12 15v6M8 21h8"/>',
+  kk:'<rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="8.5" cy="9.5" r="2.2"/><circle cx="15.5" cy="9.5" r="2.2"/><circle cx="8.5" cy="15.5" r="1.7"/><circle cx="15.5" cy="15.5" r="1.7"/>',
+  kb:'<rect x="6" y="2.5" width="12" height="5" rx="1"/><ellipse cx="12" cy="14.5" rx="5.5" ry="7"/>',
+  ka:'<rect x="6" y="2.5" width="12" height="19" rx="5"/><path d="M6 8h12M10 14h4"/>',
   set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   ga:'<path d="M4 7l7-3 9 4-2 11-12 1z"/><circle cx="4" cy="7" r="1.3" fill="currentColor"/><circle cx="20" cy="8" r="1.3" fill="currentColor"/>',
   gp:'<path d="M6 21c0-6 12-6 12-12V3" stroke-width="5" opacity=".35"/><path d="M6 21c0-6 12-6 12-12V3"/>',
@@ -2332,7 +2429,7 @@ function furnForm(m,o){
   f.onsubmit=e=>{
     e.preventDefault();const g=k=>f.querySelector('[data-k="'+k+'"]').value,n=k=>parseFloat(String(g(k)).replace(",","."));
     const t=String(g("text")).trim(),w=n("w"),h=n("h");
-    if(!t){f.querySelector('[data-k="text"]').focus();return}
+    if(!t&&!(o.it&&o.it.c)){f.querySelector('[data-k="text"]').focus();return}
     if(!(w>0)){f.querySelector('[data-k="w"]').focus();return}
     if(!(h>0)){f.querySelector('[data-k="h"]').focus();return}
     o.go(cap(t),Math.round(w)/10,Math.round(h)/10);
@@ -2351,12 +2448,12 @@ window.addEventListener("resize",()=>{if(ui.ffull&&document.body.classList.conta
 function renderFloor(main,p,edit){
   const FL=curFloor(p),FI=()=>p.items.filter(it=>onFloor(p,it,FL)),tag=o=>(pfloors(p).length>1&&FL!==pfloors(p)[0].id?Object.assign(o,{f:FL}):o);
   // two sets of tools: inside (walls, doors ...) and outside (things, areas, paths, drawing); the stairs and the eraser are in both
-  const fcat=ui.fcat==="out"?"out":"in",TL=fcat==="out"?["o","ga","gp","gq","s","e","m"]:["w","d","n","v","s","r","f","e","m"];
+  const fcat=ui.fcat==="out"?"out":ui.fcat==="fur"?"fur":"in",TL=fcat==="out"?["o","ga","gp","gq","s","e","m"]:fcat==="fur"?["f","kk","kb","ka","e","m"]:["w","d","n","v","s","r","e","m"];
   let tool0=ui.ftool||TL[0];if(TL.indexOf(tool0)<0)tool0=TL[0];
   const tool=edit?tool0:"m"; // viewing: one finger only moves the plan
   if(ui.gdraft&&(!edit||ui.gdraft.t!==tool))ui.gdraft=null;
   if(edit){const g=el("div",{"class":"useg fcats",role:"group","aria-label":"Työkalut"});
-    [["in","Sisä"],["out","Ulko"]].forEach(([k,t])=>{const b=btn(t,"",()=>{ui.fcat=k;ui.gdraft=null;render()});b.setAttribute("aria-pressed",String(fcat===k));b.title=k==="in"?"Sisätyökalut: seinät, ovet, huonekalut":"Ulkotyökalut: alueet, polut, kasvit";g.appendChild(b)});
+    [["in","Sisä"],["fur","Kalusteet"],["out","Ulko"]].forEach(([k,t])=>{const b=btn(t,"",()=>{ui.fcat=k;ui.gdraft=null;render()});b.setAttribute("aria-pressed",String(fcat===k));b.title=k==="in"?"Sisätyökalut: seinät, ovet, ikkunat, portaat":k==="fur"?"Kalusteet: huonekalut, keittiö, kylpyhuone ja sauna, kodinkoneet":"Ulkotyökalut: alueet, polut, kasvit";g.appendChild(b)});
     ui.fcatEl=g}else ui.fcatEl=null;
   if(!ui.fview||ui.fview.id!==p.id)ui.fview={id:p.id,x:-10,y:-10,w:140};
   // full screen: the plan fills the screen, the tools on the palette, a few buttons in the corner
@@ -2377,7 +2474,7 @@ function renderFloor(main,p,edit){
       document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
     };
   }
-  const TD={w:["Seinä","Piirrä raahaamalla. Napauta seinää: pituus. Napauta kulmaa: kulma ja lukitus."],d:["Ovi","Raahaa seinää pitkin. Napauta ovea: leveys."],n:["Ikkuna","Raahaa seinää pitkin. Napauta ikkunaa: leveys."],v:["Venytä","Raahaa seinän päästä: pidennä tai lyhennä. Napauta seinää: pituus."],s:[fcat==="out"?"Ulkoportaat":"Portaat","Raahaa alhaalta ylös. Napauta portaita: mitat."],r:["Huone","Napauta: huoneen nimi. Raahaa: siirrä."],f:["Huonekalu","Raahaa: siirrä. Napauta: muokkaa tai lisää."],
+  const TD={w:["Seinä","Piirrä raahaamalla. Napauta seinää: pituus. Napauta kulmaa: kulma ja lukitus."],d:["Ovi","Raahaa seinää pitkin. Napauta ovea: leveys."],n:["Ikkuna","Raahaa seinää pitkin. Napauta ikkunaa: leveys."],v:["Venytä","Raahaa seinän päästä: pidennä tai lyhennä. Napauta seinää: pituus."],s:[fcat==="out"?"Ulkoportaat":"Portaat","Raahaa alhaalta ylös. Napauta portaita: mitat."],r:["Huone","Napauta: huoneen nimi. Raahaa: siirrä."],f:["Huonekalut","Sohvat, sängyt, pöydät. Napauta tyhjää: lisää. Raahaa: siirrä."],kk:["Keittiö","Kaapit, allas, liesi, jääkaappi. Napauta tyhjää: lisää."],kb:["Kylpyhuone ja sauna","WC, pesuallas, suihku, pesukone, kiuas. Napauta tyhjää: lisää."],ka:["Kodinkoneet ja tekniikka","Boileri, pakastin, IV-kone, sähkökeskus. Napauta tyhjää: lisää."],
     o:["Ulkokohteet","Terassit, istutukset, kasvit. Napauta: lisää."],ga:["Alue","Napauta kulmat: nurmi, laatoitus, sora ..."],gp:["Polku","Napauta pisteet: polku tai käytävä."],gq:["Kynä","Piirrä vapaasti sormella."],e:["Pyyhi","Poista napauttamalla."],m:["Siirrä näkymää","Liiku piirroksessa raahaamalla."]};
   if(edit)TL.map(k=>[k].concat(TD[k])).forEach(([k,t,dsc])=>{
     const b=ib(k,t,dsc,()=>{ui.ftool=k;render()});b.setAttribute("aria-pressed",String(tool===k));tt.appendChild(b);
@@ -2396,13 +2493,14 @@ function renderFloor(main,p,edit){
     const back=()=>{ui.qsub=null;render()};
     if(sub&&sub.add){furnForm(m,{head:"Uusi huonekalu",ok:"Lisää",extra:[btn("Takaisin","qx",back)],go:(t,w,h)=>{keep();p.items.push(tag({id:uid(),t:"f",a:centre(),w,h,text:t}));ui.qsub=null;save();render()}});return}
     const cur=sub&&furn().find(x=>x.id===sub.id);
-    if(cur&&sub.del){confirmBox(m,"Poistetaanko \""+cur.text+"\"?","Poista",()=>{keep();p.items=p.items.filter(x=>x!==cur);save();render()});return}
-    if(cur){furnForm(m,{head:"Muokkaa",it:cur,extra:[btn("Takaisin","qx",back)],go:(t,w,h)=>{keep();cur.text=t;cur.w=w;cur.h=h;ui.qsub=null;save();render()}});return}
+    if(cur&&sub.del){confirmBox(m,"Poistetaanko \""+(cur.text||(cur.c&&FCK[cur.c]?FCK[cur.c][1]:"kaluste"))+"\"?","Poista",()=>{keep();p.items=p.items.filter(x=>x!==cur);save();render()});return}
+    if(cur){furnForm(m,{head:"Muokkaa",it:cur,extra:[btn("Takaisin","qx",back)],go:(t,w,h)=>{keep();if(t)cur.text=t;else delete cur.text;cur.w=w;cur.h=h;ui.qsub=null;save();render()}});return}
     m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Huonekalut"+(pfloors(p).length>1?": "+pfloors(p).find(x=>x.id===FL).name:"")));
     if(!furn().length)m.appendChild(el("div",{"class":"qmsg"},"Ei vielä huonekaluja tässä kerroksessa."));
     furn().forEach(it=>{
-      const r=el("div",{"class":"qrow"}),b=btn(it.text+"  "+cmTxt(it.w)+"\u00D7"+cmTxt(it.h),"qitem",()=>{ui.qsub={key:FK,id:it.id};render()});
-      b.style.flex="1";b.title="Muokkaa";const x=btn("\u00D7","qx qdel",()=>{ui.qsub={key:FK,id:it.id,del:1};render()});x.setAttribute("aria-label","Poista "+it.text);
+      const nm=it.text&&!(it.c&&FCK[it.c]&&FCK[it.c][5]===it.text)?it.text:it.c&&FCK[it.c]?FCK[it.c][1]:it.text||"Kaluste";
+      const r=el("div",{"class":"qrow"}),b=btn(nm+"  "+cmTxt(it.w)+"\u00D7"+cmTxt(it.h),"qitem",()=>{ui.qsub={key:FK,id:it.id};render()});
+      b.style.flex="1";b.title="Muokkaa";const x=btn("\u00D7","qx qdel",()=>{ui.qsub={key:FK,id:it.id,del:1};render()});x.setAttribute("aria-label","Poista "+nm);
       r.append(b,x);m.appendChild(r);
     });
     m.appendChild(btn("+ Lisää huonekalu","qitem",()=>{ui.qsub={key:FK,add:1};render()}));
@@ -2794,6 +2892,14 @@ function renderFloor(main,p,edit){
         if(L.turn)t.setAttribute("transform","rotate(-90 "+cx+" "+ty+")");t.textContent=it.text;g.appendChild(t);
       }
     }
+    else if(it.t==="f"&&it.c&&FCK[it.c]){
+      const on=ui.fsel===it.id,sw=Math.max(0.12,Math.min(0.22,Math.min(it.w,it.h)/14)),col=on?"var(--accent)":"var(--ink)";
+      furnPrims(it).forEach(P=>{const o={fill:P.box?"var(--surface)":"none",stroke:col,"stroke-width":P.box?sw*1.4:sw};if(P.d)o["stroke-dasharray"]=(sw*4)+" "+(sw*3);
+        g.appendChild(P.t==="l"?sv("line",Object.assign({x1:P.x1,y1:P.y1,x2:P.x2,y2:P.y2},o)):P.t==="e"?sv("ellipse",Object.assign({cx:P.cx,cy:P.cy,rx:P.rx,ry:P.ry},o)):sv("rect",Object.assign({x:P.x,y:P.y,width:P.w,height:P.h,rx:P.rx||0},o)))});
+      if(FROUND[FCK[it.c][4]])g.appendChild(sv("rect",{x:it.a[0]-it.w/2,y:it.a[1]-it.h/2,width:it.w,height:it.h,fill:"transparent",stroke:on?"var(--accent)":"none","stroke-width":sw,"stroke-dasharray":on?sw*3+" "+sw*2:"none"}));
+      if(!fHide()&&it.text){const L=furnLabel(it),sz=Math.min(L.size,1.6),t=sv("text",{x:it.a[0],y:it.a[1]+sz*0.35,"font-size":sz,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)",stroke:"var(--surface)","stroke-width":sz*0.25,"paint-order":"stroke"});
+        if(L.turn)t.setAttribute("transform","rotate(-90 "+it.a[0]+" "+it.a[1]+")");t.textContent=it.text;g.appendChild(t)}
+    }
     else if(it.t==="f"){
       const b=furnBox(it),on=ui.fsel===it.id;
       g.appendChild(sv("rect",{x:b[0],y:b[1],width:it.w,height:it.h,rx:Math.min(0.6,it.w/8,it.h/8),fill:"var(--accent)","fill-opacity":on?".22":".09",stroke:on?"var(--accent)":"var(--muted)","stroke-width":on?0.5:0.3}));
@@ -2878,12 +2984,18 @@ function renderFloor(main,p,edit){
       Object.keys(OUTK).forEach(k=>{const o=OUTK[k];m.appendChild(btn(o[0]+"  "+cmTxt(o[1])+"\u00D7"+cmTxt(o[2]),"qitem",()=>{keep();p.items.push(tag({id:uid(),t:"f",o:k,a:ui.fpt[2],w:o[1],h:o[2],text:o[0]}));closeMenu();save();render()}))});
       return;
     }
-    if(!it){furnForm(m,{head:"Uusi huonekalu",ok:"Lisää",go:(t,w,h)=>{keep();p.items.push(tag({id:uid(),t:"f",a:ui.fpt[2],w,h,text:t}));closeMenu();save();render()}});return}
-    furnForm(m,{head:it.o?(OUTK[it.o]||["Ulkoalue"])[0]:"Huonekalu",it,extra:[
+    if(!it&&FCAT[tool]&&!ui.fown){ // pick from the catalogue; the piece goes where the plan was tapped, then drag it anywhere
+      m.appendChild(el("div",{"class":"qhead"},{f:"Lisää huonekalu",kk:"Lisää keittiöön",kb:"Lisää kylpyhuoneeseen tai saunaan",ka:"Lisää kodinkone tai tekniikka"}[tool]));
+      FCAT[tool].forEach(E=>m.appendChild(btn(E[1]+"  "+cmTxt(E[2])+"\u00D7"+cmTxt(E[3]),"qitem",()=>{keep();const n=tag({id:uid(),t:"f",c:E[0],a:ui.fpt[2],w:E[2],h:E[3]});if(E[5])n.text=E[5];p.items.push(n);ui.fsel=null;closeMenu();save();render()})));
+      m.appendChild(btn("Oma kaluste: nimi ja mitat \u2026","qitem",()=>{ui.fown=1;closeMenu();ui.qopen="fsel";render()}));
+      return;
+    }
+    if(!it){ui.fown=0;furnForm(m,{head:"Uusi kaluste",ok:"Lisää",go:(t,w,h)=>{keep();p.items.push(tag({id:uid(),t:"f",a:ui.fpt[2],w,h,text:t}));closeMenu();save();render()}});return}
+    furnForm(m,{head:it.o?(OUTK[it.o]||["Ulkoalue"])[0]:it.c&&FCK[it.c]?FCK[it.c][1]:"Huonekalu",it,extra:[
       btn("Poista","qx qdel",()=>{keep();p.items=p.items.filter(x=>x!==it);ui.fsel=null;closeMenu();save();render()}),
-      btn("Käännä 90°","qx",()=>{keep();const w=it.w;it.w=it.h;it.h=w;save();render()}),
+      btn("Käännä 90°","qx",()=>{keep();const w=it.w;it.w=it.h;it.h=w;if(it.c)it.r=((it.r||0)+90)%360;save();render()}),
       btn("Luo kopio","qx",()=>{keep();const c=JSON.parse(JSON.stringify(it));c.id=uid();c.a=[it.a[0]+it.w,it.a[1]];p.items.push(c);ui.fsel=null;closeMenu();save();render()})],
-      go:(t,w,h)=>{keep();it.text=t;it.w=w;it.h=h;ui.fsel=null;closeMenu();save();render()}});
+      go:(t,w,h)=>{keep();if(t)it.text=t;else delete it.text;it.w=w;it.h=h;ui.fsel=null;closeMenu();save();render()}});
   }
   if(ui.qopen==="fsel"&&ui.fpt){const it=ui.fsel&&FI().find(x=>x.id===ui.fsel);if(it||!ui.fsel)queueMicrotask(()=>popAt(ui.fpt[0],ui.fpt[1],m=>furnPop(it,m)));else closeMenu()}
   if(ui.qopen!=="fsel")ui.fsel=null;
@@ -2921,7 +3033,7 @@ function renderFloor(main,p,edit){
       const body=st.find(i=>stairHit(i,q,0.5));
       if(body){drag={smove:body,q0:q,a0:body.a.slice(),b0:body.b.slice(),c0:[e.clientX,e.clientY],moved:false};return}
     }
-    if(tool==="f"||tool==="o"){const hit=(tool==="o"?outd():furn()).reverse().find(it=>furnHit(it,q,0.5));drag={fur:hit,q0:q,a0:hit&&hit.a.slice(),c0:[e.clientX,e.clientY],moved:false};return}
+    if(tool==="f"||tool==="o"||tool==="kk"||tool==="kb"||tool==="ka"){const hit=(tool==="o"?outd():furn()).reverse().find(it=>furnHit(it,q,0.5));drag={fur:hit,q0:q,a0:hit&&hit.a.slice(),c0:[e.clientX,e.clientY],moved:false};return}
     if(tool==="r"){ // room names: tap an empty spot to add one, tap a name to rename it, drag a name to move it
       let hit=null,hd=tol()*1.6;
       FI().filter(i=>i.t==="r").forEach(it=>{const d=Math.hypot(it.a[0]-q[0],it.a[1]-q[1]);if(d<hd){hd=d;hit=it}});
@@ -3857,6 +3969,8 @@ function floorPdf(p,paper,D,ret){
       else s.push("0.1 0.12 0.12 RG 1 J 1 j "+n(Math.max(0.5,0.35*k*MM))+" w "+pth(i.v)+" S 0 J 0 j")});
   }
   p.items.filter(i=>i.t==="f").forEach(i=>{
+    if(i.c&&FCK[i.c]){furnPrims(i).forEach(P=>{const [v,cl]=primPolys(P);s.push((P.box?"1 1 1 rg ":"")+"0.15 0.17 0.18 RG "+n(P.box?0.6:0.4)+" w "+(P.d?"[1.5 1] 0 d ":"")+v.map((q,j)=>n(X(q[0]))+" "+n(Y(q[1]))+(j?" l":" m")).join(" ")+(cl?" h":"")+(P.box?" B":" S")+(P.d?" [] 0 d":""))});
+      if(i.text&&!fHide()){const L=furnLabel(i),sz=Math.min(6,Math.min(L.size,1.6)*k*MM);s.push("0.07 0.07 0.07 rg");if(L.turn)txt(i.text,X(i.a[0])+sz*0.35,Y(i.a[1]),sz,Math.PI/2,true);else txt(i.text,X(i.a[0]),Y(i.a[1])-sz*0.35,sz,0,true)}return}
     const b=furnBox(i),o=i.o&&OUTK[i.o],rgb=h=>[1,3,5].map(j=>(parseInt(h.substr(j,2),16)/255).toFixed(3)).join(" ");
     if(o&&o[3]){const cx=X(i.a[0]),cy=Y(i.a[1]),rx=i.w/2*k*MM,ry=i.h/2*k*MM,c=0.5523;
       s.push(rgb(o[4])+" rg "+rgb(o[5])+" RG 0.5 w "+n(cx+rx)+" "+n(cy)+" m "+n(cx+rx)+" "+n(cy+ry*c)+" "+n(cx+rx*c)+" "+n(cy+ry)+" "+n(cx)+" "+n(cy+ry)+" c "+n(cx-rx*c)+" "+n(cy+ry)+" "+n(cx-rx)+" "+n(cy+ry*c)+" "+n(cx-rx)+" "+n(cy)+" c "+n(cx-rx)+" "+n(cy-ry*c)+" "+n(cx-rx*c)+" "+n(cy-ry)+" "+n(cx)+" "+n(cy-ry)+" c "+n(cx+rx*c)+" "+n(cy-ry)+" "+n(cx+rx)+" "+n(cy-ry*c)+" "+n(cx+rx)+" "+n(cy)+" c B")}
