@@ -1614,7 +1614,7 @@ function floorSvg(p){ // true to scale: 1 mm on paper = 1 dm, so printed at 100%
     else if(i.t==="gp")s+='<polyline points="'+pts+'" fill="none" stroke="'+K[1]+'" stroke-width="'+(i.w||10)+'" stroke-linecap="round" stroke-linejoin="round"/>';
     else s+='<polyline points="'+pts+'" fill="none" stroke="#1A1F1F" stroke-width="0.35" stroke-linecap="round" stroke-linejoin="round"/>'});
   s+='</g>\n<g id="furniture" fill="#EEF5F3" stroke="#7A8584" stroke-width="0.3">';
-  p.items.filter(i=>i.t==="f").forEach(i=>{if(i.c&&FCK[i.c]){furnPrims(i).forEach(P=>s+=primSvg(P,"#1A1F1F",P.box?0.25:0.18,P.box?"#FFFFFF":"none"));if(i.text){const L=furnLabel(i),sz=Math.min(L.size,1.6);s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+sz*0.35)+'" font-size="'+sz+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'}return}
+  p.items.filter(i=>i.t==="f").forEach(i=>{if(i.c&&FCK[i.c]){furnPrims(i).forEach(P=>s+=primSvg(P,"#1A1F1F",P.box?0.25:0.18,P.box?"#FFFFFF":"none"));const TG=furnTag(i);if(TG){s+='<text x="'+TG.x+'" y="'+TG.y+'" font-size="'+TG.size+'" fill="#1A1F1F" stroke="none"'+(TG.turn?' transform="rotate(-90 '+TG.x+' '+TG.y+')"':'')+'>'+e(i.text)+'</text>'}else if(i.text){const L=furnLabel(i),sz=Math.min(L.size,1.6);s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+sz*0.35)+'" font-size="'+sz+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'}return}
     const b=furnBox(i),L=furnLabel(i),o=i.o&&OUTK[i.o],st=o?' fill="'+o[4]+'" stroke="'+o[5]+'"':'';s+=o&&o[3]?'<ellipse cx="'+i.a[0]+'" cy="'+i.a[1]+'" rx="'+i.w/2+'" ry="'+i.h/2+'"'+st+'/>':'<rect x="'+b[0]+'" y="'+b[1]+'" width="'+i.w+'" height="'+i.h+'"'+st+'/>';if(i.text)s+='<text x="'+i.a[0]+'" y="'+(i.a[1]+L.size*0.35)+'" font-size="'+L.size+'" text-anchor="middle" fill="#1A1F1F" stroke="none"'+(L.turn?' transform="rotate(-90 '+i.a[0]+' '+i.a[1]+')"':'')+'>'+e(i.text)+'</text>'});
   s+='</g>\n<g id="stairs" fill="none" stroke="#4B5563" stroke-width="0.3">';
   p.items.filter(i=>i.t==="s").forEach(i=>{const G=stairGeom(i);G.polys.forEach(P=>s+='<path d="M'+P.map(q=>q[0]+" "+q[1]).join(" L")+' Z" fill="#F3F4F6"/>');G.tr.concat(G.arr).forEach(([a,b])=>s+=L(a,b,"#4B5563",0.3))});
@@ -2301,24 +2301,38 @@ const FCAT={
     ["vaatekaappi","Vaatekaappi",10,6,"wardrobe",""],["kirjahylly","Kirjahylly",8,3,"shelf",""],["tyopoyta","Työpöytä",14,7,"desk",""],
     ["tvtaso","TV-taso",16,4,"plain","TV"],["yopoyta","Yöpöytä",4.5,4,"plain",""],["lipasto","Lipasto",8,5,"shelf",""],["matto","Matto",20,14,"rug",""]],
   kk:[["ak60","Alakaappi 60",6,6,"cab",""],["ak40","Alakaappi 40",4,6,"cab",""],["ak80","Alakaappi 80",8,6,"cab",""],
-    ["tiski","Tiskiallas",8,6,"sink",""],["tiski2","Tiskiallas, 2 altaata",12,6,"sink2",""],["liesi","Liesi",6,6,"stove",""],["uuni","Uuni",6,6,"oven","UUNI"],
-    ["jk","Jääkaappi",6,6.5,"fridge","JK"],["jp","Jääpakastin",6,6.5,"fridge","JP"],["pak","Pakastin",6,6.5,"fridge","PA"],["ap","Astianpesukone",6,6,"cab","AP"],
+    ["tiski","Tiskiallas",8,6,"sink",""],["tiski2","Tiskiallas, 2 altaata",12,6,"sink2",""],["liesi","Liesi",6,6,"stove",""],["uuni","Uuni",6,6,"oven","UU"],
+    ["jk","Jääkaappi",6,6.5,"app","JK"],["jp","Jääpakastin",6,6.5,"app","JPK"],["pak","Pakastin",6,6.5,"app","PK"],["ap","Astianpesukone",6,6,"app","AP"],
     ["kk60","Korkea kaappi 60",6,6,"tall",""],["yk60","Yläkaappi 60",6,3.5,"upper",""],["yk80","Yläkaappi 80",8,3.5,"upper",""],["lt","Liesituuletin",6,5,"hood",""],
     ["mikro","Mikroaaltouuni",5,4,"oven","MO"],["saareke","Saareke",12,9,"plain",""],["taso","Työtaso",12,6,"plain",""]],
   kb:[["wc","WC-istuin",4,6.5,"wc",""],["lavuaari","Pesuallas",6,4.5,"basin",""],["suihku","Suihku 90×90",9,9,"shower",""],["suihku80","Suihku 80×80",8,8,"shower",""],
-    ["amme","Kylpyamme",17,7.5,"bath",""],["pk","Pesukone",6,6,"drum","PK"],["kr","Kuivausrumpu",6,6,"drum","KR"],["kuivauskaappi","Kuivauskaappi",6,6,"cab","KK"],
+    ["amme","Kylpyamme",17,7.5,"bath",""],["pk","Pyykinpesukone",6,6,"app","PPK"],["kr","Kuivausrumpu",6,6,"app","KR"],["kuivauskaappi","Kuivauskaappi",6,6,"app","KK"],
     ["kaivo","Lattiakaivo",2,2,"drain",""],["peili","Peilikaappi",6,1.5,"upper",""],["kph-kaappi","Kaappi",4,3.5,"cab",""],
     ["kiuas","Kiuas",5,5,"stove2",""],["lauteet","Lauteet",18,6,"bench",""],["lauteet2","Lauteet, 2 tasoa",18,10,"bench2",""]],
-  ka:[["lvv","Lämminvesivaraaja (boileri)",6,6,"boiler","LVV"],["lvv3","Lämminvesivaraaja 300 l",7,7,"boiler","LVV"],["arkku","Arkkupakastin",10,6.5,"chest","PA"],
-    ["ilp","Ilmalämpöpumppu (sisäyksikkö)",8,2.5,"ilp","ILP"],["iv","Ilmanvaihtokone",6,6,"ivk","IV"],["sk","Sähkökeskus",5,1.5,"plain","SK"],
+  ka:[["lvv","Lämminvesivaraaja (boileri)",6,6,"boiler","LVV"],["lvv3","Lämminvesivaraaja 300 l",7,7,"boiler","LVV"],["arkku","Arkkupakastin",10,6.5,"app","APK"],
+    ["ilp","Ilmalämpöpumppu (sisäyksikkö)",8,2.5,"ilp","ILP"],["iv","Ilmanvaihtokone",6,6,"app","IV"],["sk","Sähkökeskus",5,1.5,"plain","SK"],
     ["jt","Lattialämmityksen jakotukki",6,1.5,"manifold",""],["takka","Takka",9,6,"fire",""],["patteri","Patteri",10,1,"radiator",""],
-    ["vesimittari","Vesimittari",3,2,"plain","VM"],["ks","Keskuspölynimuri",4,4,"boiler","KPI"],["maalampo","Maalämpöpumppu",6,6.5,"cab","MLP"]]
+    ["vesimittari","Vesimittari",3,2,"plain","VM"],["ks","Keskuspölynimuri",4,4,"boiler","KPI"],["maalampo","Maalämpöpumppu",6,6.5,"app","MLP"]]
 };
 const FCK={};Object.keys(FCAT).forEach(k=>FCAT[k].forEach(e=>{FCK[e[0]]=e}));
-const FROUND={boiler:1,drain:1,wc:1}; // drawn without the square outline
+const FROUND={boiler:1,drain:1,wc:1};
+// the short code (JK, PPK, KR ...) small in a corner inside the outline, written along a tall piece; a name typed in its place goes in the middle
+function furnTag(it){
+  const E=it.c&&FCK[it.c];if(!E||!it.text||it.text!==E[5]&&!/^[A-ZÅÄÖ]{1,4}$/.test(it.text))return null;
+  const b=furnBox(it),turn=it.h>it.w*1.15,lng=turn?it.h:it.w,sht=turn?it.w:it.h,pad=Math.min(0.6,sht*0.1);
+  const size=Math.max(0.3,Math.min(0.75,sht*0.13,lng*0.4/(it.text.length*0.62))),tw=it.text.length*size*0.62;
+  if(E[4]!=="app")return {x:it.a[0]-tw/2,y:it.a[1]+size*0.35,size,turn:0}; // other pieces: small, in the middle
+  // the corner the diagonal doesn't pass: the symbol's front left corner, turned with it
+  const r=(((it.r||0)%360)+360)%360,right=r===180||r===270,bottom=r===0||r===270;
+  if(!turn)return {x:right?b[2]-pad-tw:b[0]+pad,y:bottom?b[3]-pad:b[1]+pad+size*0.8,size,turn:0};
+  return {x:right?b[2]-pad-size*0.1:b[0]+pad+size*0.8,y:bottom?b[3]-pad:b[1]+pad+tw,size,turn:1};
+}
 // the symbol's parts in its own frame: r rectangle, e ellipse, l line; d:1 dashed
 const FSYM={
   plain:()=>[],
+  // an appliance, as on Finnish plans: a dashed outline and a dashed diagonal broken by a small Z in the middle
+  app:(W,H)=>{const i=0.35,x0=-W/2+i,y0=-H/2+i,x1=W/2-i,y1=H/2-i,P=t=>[x0+(x1-x0)*t,y0+(y1-y0)*t],z=Math.min(W,H)*0.13,A=P(0.44),C=P(0.56);
+    return [{t:"r",x:x0,y:y0,w:x1-x0,h:y1-y0,d:1},{t:"l",x1:x0,y1:y0,x2:A[0],y2:A[1],d:1},{t:"l",x1:A[0],y1:A[1],x2:A[0]+z,y2:A[1]},{t:"l",x1:A[0]+z,y1:A[1],x2:C[0]-z,y2:C[1]},{t:"l",x1:C[0]-z,y1:C[1],x2:C[0],y2:C[1]},{t:"l",x1:C[0],y1:C[1],x2:x1,y2:y1,d:1}]},
   cab:(W,H)=>[{t:"l",x1:-W/2,y1:H/2-0.5,x2:W/2,y2:H/2-0.5}],
   tall:(W,H)=>[{t:"l",x1:-W/2,y1:-H/2,x2:W/2,y2:H/2},{t:"l",x1:W/2,y1:-H/2,x2:-W/2,y2:H/2}],
   upper:(W,H)=>[{t:"r",x:-W/2+0.2,y:-H/2+0.2,w:W-0.4,h:H-0.4,d:1}],
@@ -2905,7 +2919,9 @@ function renderFloor(main,p,edit){
       furnPrims(it).forEach(P=>{const o={fill:P.box?"var(--surface)":"none",stroke:col,"stroke-width":P.box?sw*1.4:sw};if(P.d)o["stroke-dasharray"]=(sw*4)+" "+(sw*3);
         g.appendChild(P.t==="l"?sv("line",Object.assign({x1:P.x1,y1:P.y1,x2:P.x2,y2:P.y2},o)):P.t==="e"?sv("ellipse",Object.assign({cx:P.cx,cy:P.cy,rx:P.rx,ry:P.ry},o)):sv("rect",Object.assign({x:P.x,y:P.y,width:P.w,height:P.h,rx:P.rx||0},o)))});
       if(FROUND[FCK[it.c][4]])g.appendChild(sv("rect",{x:it.a[0]-it.w/2,y:it.a[1]-it.h/2,width:it.w,height:it.h,fill:"transparent",stroke:on?"var(--accent)":"none","stroke-width":sw,"stroke-dasharray":on?sw*3+" "+sw*2:"none"}));
-      if(!fHide()&&it.text){const L=furnLabel(it),sz=Math.min(L.size,1.6),t=sv("text",{x:it.a[0],y:it.a[1]+sz*0.35,"font-size":sz,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)",stroke:"var(--surface)","stroke-width":sz*0.25,"paint-order":"stroke"});
+      const TG=furnTag(it);
+      if(!fHide()&&TG){const t=sv("text",{x:TG.x,y:TG.y,"font-size":TG.size,"text-anchor":"start",fill:"var(--ink)"});if(TG.turn)t.setAttribute("transform","rotate(-90 "+TG.x+" "+TG.y+")");t.textContent=it.text;g.appendChild(t)}
+      else if(!fHide()&&it.text){const L=furnLabel(it),sz=Math.min(L.size,1.6),t=sv("text",{x:it.a[0],y:it.a[1]+sz*0.35,"font-size":sz,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)",stroke:"var(--surface)","stroke-width":sz*0.25,"paint-order":"stroke"});
         if(L.turn)t.setAttribute("transform","rotate(-90 "+it.a[0]+" "+it.a[1]+")");t.textContent=it.text;g.appendChild(t)}
     }
     else if(it.t==="f"){
@@ -3980,7 +3996,9 @@ function floorPdf(p,paper,D,ret){
   }
   p.items.filter(i=>i.t==="f").forEach(i=>{
     if(i.c&&FCK[i.c]){furnPrims(i).forEach(P=>{const [v,cl]=primPolys(P);s.push((P.box?"1 1 1 rg ":"")+"0.15 0.17 0.18 RG "+n(P.box?0.6:0.4)+" w "+(P.d?"[1.5 1] 0 d ":"")+v.map((q,j)=>n(X(q[0]))+" "+n(Y(q[1]))+(j?" l":" m")).join(" ")+(cl?" h":"")+(P.box?" B":" S")+(P.d?" [] 0 d":""))});
-      if(i.text&&!fHide()){const L=furnLabel(i),sz=Math.min(6,Math.min(L.size,1.6)*k*MM);s.push("0.07 0.07 0.07 rg");if(L.turn)txt(i.text,X(i.a[0])+sz*0.35,Y(i.a[1]),sz,Math.PI/2,true);else txt(i.text,X(i.a[0]),Y(i.a[1])-sz*0.35,sz,0,true)}return}
+      const TG=furnTag(i);
+      if(TG&&!fHide()){s.push("0.07 0.07 0.07 rg");txt(i.text,X(TG.x),Y(TG.y),TG.size*k*MM,TG.turn?Math.PI/2:0,false)}
+      else if(i.text&&!fHide()){const L=furnLabel(i),sz=Math.min(6,Math.min(L.size,1.6)*k*MM);s.push("0.07 0.07 0.07 rg");if(L.turn)txt(i.text,X(i.a[0])+sz*0.35,Y(i.a[1]),sz,Math.PI/2,true);else txt(i.text,X(i.a[0]),Y(i.a[1])-sz*0.35,sz,0,true)}return}
     const b=furnBox(i),o=i.o&&OUTK[i.o],rgb=h=>[1,3,5].map(j=>(parseInt(h.substr(j,2),16)/255).toFixed(3)).join(" ");
     if(o&&o[3]){const cx=X(i.a[0]),cy=Y(i.a[1]),rx=i.w/2*k*MM,ry=i.h/2*k*MM,c=0.5523;
       s.push(rgb(o[4])+" rg "+rgb(o[5])+" RG 0.5 w "+n(cx+rx)+" "+n(cy)+" m "+n(cx+rx)+" "+n(cy+ry*c)+" "+n(cx+rx*c)+" "+n(cy+ry)+" "+n(cx)+" "+n(cy+ry)+" c "+n(cx-rx*c)+" "+n(cy+ry)+" "+n(cx-rx)+" "+n(cy+ry*c)+" "+n(cx-rx)+" "+n(cy)+" c "+n(cx-rx)+" "+n(cy-ry*c)+" "+n(cx-rx*c)+" "+n(cy-ry)+" "+n(cx)+" "+n(cy-ry)+" c "+n(cx+rx*c)+" "+n(cy-ry)+" "+n(cx+rx)+" "+n(cy-ry*c)+" "+n(cx+rx)+" "+n(cy)+" c B")}
