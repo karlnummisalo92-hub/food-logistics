@@ -40,6 +40,8 @@ function setStatus(state, msg) {
   if (A() && A().onStatus) A().onStatus();
 }
 
+// a write the cloud never answers (the phone's connection stuck after sleep) used to leave "Tallennetaan…" on for good
+function timed(pr, ms) { let t; return Promise.race([pr, new Promise((_, rej) => { t = setTimeout(() => { const e = new Error("Pilvi ei vastannut ajoissa. Yritetään uudelleen."); e.code = "timeout"; rej(e); }, ms || 20000); })]).finally(() => clearTimeout(t)); }
 function nice(e) {
   const c = (e && (e.code || "")) + "";
   if (c.indexOf("permission-denied") >= 0) return role === "member" ? "Sinulla ei ole enää pääsyä näihin jaettuihin listoihin. Käytä alla olevaa painiketta \"Lopeta jaettujen listojen käyttö\"." : "Ei käyttöoikeutta. Tarkista Firestoren säännöt.";
@@ -98,7 +100,7 @@ async function pushImages(items) {
     if (meta.imgs[id]) continue;
     const b = await A().images.get(id).catch(() => null);
     if (!b) continue;
-    await fb.setDoc(fb.doc(db, "users", space, "images", id), { d: await toDataUrl(b) });
+    await timed(fb.setDoc(fb.doc(db, "users", space, "images", id), { d: await toDataUrl(b) }), 60000);
     meta.imgs[id] = 1;
   }
 }
@@ -141,7 +143,7 @@ async function push() {
           if (parts[0] === "lists") await pushImages(c.items || []);
           payload = { ...nest(c, false), deleted: false, u: d.u };
         }
-        await fb.setDoc(ref, payload);
+        await timed(fb.setDoc(ref, payload));
         if (m.dirty === d) { m.json = d.json; m.u = d.u; m.del = d.del; m.dirty = null; }
         saveMeta();
       }
@@ -152,7 +154,7 @@ async function push() {
     pushing = false;
     setStatus("error", nice(e));
     // a failed save (often the phone dropping the network while the app goes to the background) is tried again
-    clearTimeout(retryTimer); retryTimer = setTimeout(() => { if (uid) push(); }, 20000);
+    clearTimeout(retryTimer); retryTimer = setTimeout(() => { if (uid) push(); }, e && e.code === "timeout" ? 5000 : 20000);
   }
 }
 
