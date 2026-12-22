@@ -356,6 +356,10 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .ftools button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;color:var(--ink);cursor:pointer}
 .ftools button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .ftools .z{width:36px;padding:6px 0}
+.ftools.fhrow{position:relative;padding-right:40px;min-height:76px;align-content:flex-start}
+.ftools .fhelpb{font-size:.8rem;padding:6px 4px;border-radius:12px}
+.ftools.fhrow .fhelpb{position:absolute;right:0;top:0;width:34px;height:76px;writing-mode:vertical-rl;text-orientation:mixed;padding:0;display:flex;align-items:center;justify-content:center}
+.dpal .fhelpb{grid-column:1/-1;order:99}
 .ftools .ico{width:42px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .ftools .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ftools .ico.wide{width:auto;padding:0 8px;gap:2px}
@@ -2511,9 +2515,13 @@ function renderFloor(main,p,edit){
   const sb=ib("set","Piirroksen asetukset","Värit, nimet ja mitat näkyviin tai piiloon, seinien paksuus, ruudukko.",()=>openFloat(sb,fSetForm));
   {const row=main.querySelector(".bar"),at=row&&row.querySelector(".psum");if(at&&!full){sb.classList.add("fsetb");row.insertBefore(sb,at)}else tt.appendChild(sb)
     if(row&&!full&&ui.fcatEl)row.insertBefore(ui.fcatEl,row.children[1]||null)}
-  const qb=ib("help",help?"Piilota selitykset":"Näytä selitykset","Työkalujen nimet ja käyttö.",()=>{ui.fhelp=!ui.fhelp;render();if(pal)requestAnimationFrame(()=>{const n=document.querySelector(".fpal");if(n)dPalPlace(n,ui.fhelp?Object.assign({},fPal()):fPal())})});qb.setAttribute("aria-pressed",String(help));tt.appendChild(qb);
+  // the explanations switch: a word, not an icon; on the row it stands upright at the right edge (it stays put when the
+  // explanations open or close), on the palette it is the last button, written normally
+  const qb=btn("Selitykset","fhelpb",()=>{ui.fhelp=!ui.fhelp;render();if(pal)requestAnimationFrame(()=>{const n=document.querySelector(".fpal");if(n)dPalPlace(n,ui.fhelp?Object.assign({},fPal()):fPal())})});
+  qb.setAttribute("aria-pressed",String(help));qb.title=help?"Piilota työkalujen selitykset":"Näytä työkalujen nimet ja käyttö";qb.setAttribute("aria-label",help?"Piilota selitykset":"Näytä selitykset");
   if(!full)tt.appendChild(ib("full","Koko näyttö","Piirros koko näytölle.",()=>fullOn(true)));
   if(edit&&!full){const pb=ib(pal?"dock":"float",pal?"Palauta riville":"Irrota paneeliksi",pal?"Työkalut takaisin piirroksen yläpuolelle.":"Työkalut siirrettävään paneeliin.",()=>{const P=fPal();P.on=!P.on;fPalSave();render()});tt.appendChild(pb)}
+  tt.appendChild(qb);if(!pal)tt.classList.add("fhrow");
   if(pal){document.body.appendChild(tt);const P=fPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,help?Object.assign({},P):P)}
   if(tb.childNodes.length)main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan"+(full?" ffcan":"")+(fSet().col==="bw"?" bw":""),role:"img","aria-label":"Pohjapiirros: "+p.name});
