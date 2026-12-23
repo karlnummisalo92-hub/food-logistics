@@ -417,11 +417,15 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bstab th,.bstab td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .bstab th:first-child,.bstab td:first-child{text-align:left;white-space:normal;min-width:5.5em}
 .bstab th{font-size:.74rem;color:var(--muted);font-weight:600}.bstab .bstot td{font-weight:700;border-bottom:0}
-.bud .brow{display:grid;grid-template-columns:minmax(0,1fr) 6.2em auto 28px;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.bud .brow{display:grid;grid-template-columns:minmax(0,1fr) 4.4em auto 22px;gap:2px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.bud .brow textarea.bname{font:inherit;font-size:1.1rem;font-weight:500;line-height:1.25;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px;min-width:0;width:100%;resize:none;overflow:hidden;display:block;overflow-wrap:anywhere}
+.bud .brow textarea.bname:focus{outline:none;border-color:var(--accent);background:var(--bg)}
+.bud .binv{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:.8rem;font-weight:600;color:var(--muted);align-self:center}
+.bud .binv input{accent-color:var(--accent);width:16px;height:16px;margin:0}
 .bud .brow input,.bud .brow select,.bud .bfld input{font:inherit;font-size:.95rem;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px;min-width:0;width:100%}
 .bud .brow input:focus,.bud .brow select:focus,.bud .bfld input:focus{outline:none;border-color:var(--accent);background:var(--bg)}
 .bud .brow input.bamt{text-align:right;font-variant-numeric:tabular-nums}
-.bud .brow select{width:auto;padding:5px 2px;color:var(--muted);font-size:.85rem}
+.bud .brow select{width:auto;padding:5px 0;color:var(--muted);font-size:.8rem}
 .bud .brow .bx{border:0;background:none;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:0;line-height:1}
 .bud .brow.bin{margin-left:14px;padding-left:10px;border-left:2px solid var(--line)}
 .bud .bgh+.brow.bin{border-top-color:transparent}
@@ -440,6 +444,10 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud .bgv{font-variant-numeric:tabular-nums;font-weight:600}.bud .bgp{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .bud .bbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:-2px 6px 2px;font-size:.75rem;color:var(--muted)}
 .bud .bbar b{display:block;height:4px;border-radius:2px;flex:0 0 auto;max-width:70%}
+.bud .bmeta .bbar span{white-space:nowrap}
+.bud .bmeta select.bgs+select.bgs{max-width:30%}
+.bud .bmeta .bbar{min-width:0;overflow:hidden}
+.bud .bmeta:has(select.bacs) select.bgs{max-width:30%}
 .bud .badd{display:inline-block;border:1px solid var(--line);background:none;border-radius:999px;padding:3px 10px;margin-top:8px;color:var(--muted);font-size:.78rem;font-weight:600;cursor:pointer}
 .bud .bfields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 10px}
 .bud .bfld{font-size:.78rem;color:var(--muted)}
@@ -1939,7 +1947,7 @@ function bVisible(n){
 function bRedraw(){
   setTimeout(()=>{
     const ae=document.activeElement,row=ae&&ae.closest&&ae.closest(".bud .brow"),sh=row&&row.querySelector("[data-share]");
-    ui.bkeep=sh?{id:sh.dataset.share,f:ae.classList.contains("bamt")?".bamt":ae.tagName==="SELECT"?"select":"input"}:null;render();
+    ui.bkeep=sh?{id:sh.dataset.share,f:ae.classList.contains("bamt")?".bamt":ae.tagName==="SELECT"?"select":ae.tagName==="TEXTAREA"?"textarea":"input"}:null;render();
   },0);
 }
 function renderBudTabs(){
@@ -1961,6 +1969,7 @@ function renderBudget(main){
   state.bactive=b.id;if(!b.x)b.x={kind:"budget",cash:0,held:0,ret:5};
   const root=el("div",{"class":"bud"});main.appendChild(root);
   const bar=el("div",{"class":"bar"}),nm=el("span",{},"Kuukausibudjetti");nm.style.marginRight="auto";nm.style.marginLeft="4px";bar.appendChild(nm);
+  bar.appendChild(btn("PDF","",()=>budgetPdf(B())));
   bar.appendChild(dotsMenu("dots-"+b.id,[
     {label:"Nimeä",rename:b.name,go:n=>{b.name=n}},
     {label:"Kopioi budjetti",go:()=>{const c=JSON.parse(JSON.stringify(b));c.id=uid();c.name=b.name+" (kopio)";c.items.forEach(r=>r.id=uid());state.blists.push(c);state.bactive=c.id;save();render()}},
@@ -1976,7 +1985,7 @@ function renderBudget(main){
   function shareBar(n,r){
     const S=S0(),m=bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],base=r.k==="i"?S.inc:S.inc||1,p=S.inc>0?m/base*100:0;n.textContent="";
     const k=r.k==="e"?"--b-exp":r.k==="s"?"--b-inv":"--b-sav",bb=el("b");bb.style.width=Math.min(100,Math.max(0,p))*0.7+"%";bb.style.background=r.k==="i"?"var(--muted)":"var("+k+")";
-    const split=r.k==="i"&&B().x&&B().x.split&&S.inc>0?"  ·  menoihin ja sijoituksiin\u00A0"+euro((S.exp+S.inv)*m/S.inc).replace(/\s/g,"\u00A0")+"/kk":"";
+    const SP=r.k==="i"&&B().x&&B().x.split&&S.inc>0?bsplit(B()):null,split=SP?"  ·  jakoon\u00A0"+euro(SP.tot*m/S.inc).replace(/\s/g,"\u00A0")+"/kk":"";
     n.append(bb,el("span",{},(S.inc>0?pct(p)+(r.k==="i"?" tuloista":" tuloista"):"")+(r.f&&r.f!=="m"?"  ·  "+euro(m)+"/kk":"")+split));
   }
   root.appendChild(top);
@@ -1987,6 +1996,10 @@ function renderBudget(main){
     if(k==="i"){ // share the expenses between the incomes, in proportion to them
       const on=!!(b.x&&b.x.split),sb=btn("Jaa menot","bsplitb",()=>{const bb=B();bb.x=bb.x||{};if(bb.x.split)delete bb.x.split;else bb.x.split=1;save();render()});
       sb.setAttribute("aria-pressed",String(on));sb.title="Jaa menot tulojen suhteessa";head.appendChild(sb);
+    }
+    if(k==="s"&&b.x&&b.x.split){ // investments shared too, unless unticked
+      const lab=el("label",{"class":"binv"}),cb=el("input",{type:"checkbox"});cb.checked=!b.x.noInv;
+      cb.onchange=()=>{const bb=B();if(cb.checked)delete bb.x.noInv;else bb.x.noInv=1;save();render()};lab.append(cb,el("span",{},"Jakoon"));head.appendChild(lab);
     }
     head.appendChild(tot);card.appendChild(head);
     const setTot=()=>{const S=S0();tot.textContent=euro(k==="i"?S.inc:k==="e"?S.exp:S.inv)+"/kk"};setTot();
@@ -2007,13 +2020,14 @@ function renderBudget(main){
       }
       if(grouped&&fold.indexOf(gk)>=0)return;
       const row=el("div",{"class":"brow"+(grouped?" bin":"")});
-      const t=el("input",{type:"text",value:r.text||"",placeholder:ph,"aria-label":title+": nimi",enterkeyhint:"next"});
+      const t=el("textarea",{rows:"1",placeholder:ph,"aria-label":title+": nimi",enterkeyhint:"next","class":"bname"});t.value=r.text||"";
+      const fitT=()=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"};requestAnimationFrame(fitT);
       const a=el("input",{type:"text",inputmode:"decimal","class":"bamt",value:r.a===""||r.a==null?"":String(r.a).replace(".",","),placeholder:"0","aria-label":(r.text||title)+": summa euroina"});
       const fq=el("select",{"aria-label":"Kuinka usein"});[["m","€/kk"],["w","€/vk"],["y","€/v"]].forEach(([v,l])=>{const o=el("option",{value:v},l);if((r.f||"m")===v)o.selected=true;fq.appendChild(o)});
       const x=el("button",{"class":"bx",type:"button","aria-label":"Poista "+(r.text||"rivi")},"\u00D7");
       const sh=el("div",{"class":"bbar","data-share":r.id});
       const rid=r.id,RR=()=>B().items.find(y=>y.id===rid);
-      t.oninput=()=>{const q=RR();if(q)q.text=t.value};t.onchange=()=>{const q=RR();if(q){q.text=t.value.trim();save()}};
+      t.oninput=()=>{const q=RR();if(q)q.text=t.value.replace(/\n/g," ");fitT()};t.onchange=()=>{const q=RR();if(q){q.text=t.value.replace(/\s+/g," ").trim();save()}};
       a.oninput=()=>{const q=RR();if(q)q.a=a.value.trim()===""?"":bnum(a.value);setTot();paint()};a.onchange=()=>{const q=RR();if(q){q.a=a.value.trim()===""?"":bnum(a.value);bsort(B());save();bRedraw()}};
       fq.onchange=()=>{const q=RR();if(q){if(fq.value==="m")delete q.f;else q.f=fq.value;bsort(B());save();bRedraw()}};
       // a tap on the sum selects it all, so typing replaces it; the field is kept clear of the keyboard
@@ -2034,12 +2048,14 @@ function renderBudget(main){
       }
       if((k==="e"||k==="s")&&b.x&&b.x.split){ // which account the sum is paid from
         const asel=el("select",{"class":"bgs bacs","aria-label":"Tili: "+(r.text||title)});
-        [["","Tili \u25BE"]].concat(baccounts(B()).map(g=>[g,g]),[["+","Uusi tili\u2026"]]).forEach(([v,l])=>{const o=el("option",{value:v},l);if((r.ac||"")===v)o.selected=true;asel.appendChild(o)});
+        [["","Tili \u25BE"]].concat(baccounts(B()).map(g=>[g,g]),[["+","Uusi tili\u2026"],["*","Muokkaa tilejä\u2026"]]).forEach(([v,l])=>{const o=el("option",{value:v},l);if((r.ac||"")===v)o.selected=true;asel.appendChild(o)});
         if(r.ac)asel.classList.add("on");
         asel.onchange=()=>{const q=RR();if(!q)return;
-          if(asel.value==="+"){asel.value=q.ac||"";askText("Uuden tilin nimi:","",n=>{const bb=B();bb.x.accounts=(bb.x.accounts||[]).filter(x=>x!==n).concat(BACC.indexOf(n)<0?[n]:[]);const q2=RR();if(q2)q2.ac=n;save();render()});return}
+          if(asel.value==="+"){asel.value=q.ac||"";askText("Uuden tilin nimi:","",n=>{const bb=B();bb.x.acc=baccounts(bb).filter(x=>x!==n).concat([n]);delete bb.x.accounts;const q2=RR();if(q2)q2.ac=n;save();render()});return}
+          if(asel.value==="*"){asel.value=q.ac||"";ui.qopen="bacc-"+rid;render();return}
           if(asel.value)q.ac=asel.value;else delete q.ac;save();render()};
         meta.appendChild(asel);
+        if(ui.qopen==="bacc-"+rid)queueMicrotask(()=>{if(asel.isConnected)openFloat(asel,m=>accEditor(m,B,rid))});
       }
       row.append(t,a,fq,x,meta);card.appendChild(row);
     });
@@ -2051,37 +2067,110 @@ function renderBudget(main){
   root.appendChild(fore);
   paint();
   if(ui.bkeep){const k=ui.bkeep;ui.bkeep=null;const n=document.querySelector('.bud [data-share="'+k.id+'"]'),i=n&&n.parentNode.querySelector(k.f);if(i)i.focus({preventScroll:true})}
-  if(ui.bfocus){const id=ui.bfocus;ui.bfocus=null;queueMicrotask(()=>{const n=document.querySelector('.bud [data-share="'+id+'"]');const i=n&&n.parentNode.querySelector("input");if(i){i.focus();i.scrollIntoView({block:"center"})}})}
+  if(ui.bfocus){const id=ui.bfocus;ui.bfocus=null;queueMicrotask(()=>{const n=document.querySelector('.bud [data-share="'+id+'"]');const i=n&&n.parentNode.querySelector("textarea,input");if(i){i.focus();i.scrollIntoView({block:"center"})}})}
 }
 // the expenses shared between the incomes in proportion to them: each income's share and its part of the expenses
 const BACC=["Tili 1","Tili 2"];
-const baccounts=b=>{const a=BACC.concat((b.x&&b.x.accounts)||[]);b.items.forEach(r=>{if(r.ac&&a.indexOf(r.ac)<0)a.push(r.ac)});return a};
+// the budget's accounts: its own list once edited (x.acc), else the two defaults and any added; plus any a row still names
+const baccounts=b=>{const x=b.x||{},a=(x.acc?x.acc:BACC.concat(x.accounts||[])).slice();b.items.forEach(r=>{if(r.ac&&a.indexOf(r.ac)<0)a.push(r.ac)});return a};
+// what is shared between the incomes: expenses that have an account, and investments unless left out
+function bsplit(b){
+  const m=r=>bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],x=b.x||{};
+  const inc=b.items.filter(r=>r.k==="i"&&m(r)>0),incSum=inc.reduce((t,r)=>t+m(r),0);
+  const pay=b.items.filter(r=>m(r)>0&&((r.k==="e"&&r.ac)||(r.k==="s"&&!x.noInv)));
+  const exp=pay.filter(r=>r.k==="e").reduce((t,r)=>t+m(r),0),inv=pay.filter(r=>r.k==="s").reduce((t,r)=>t+m(r),0);
+  const left=b.items.filter(r=>r.k==="e"&&m(r)>0&&!r.ac).length;
+  const accs=baccounts(b).filter(a=>pay.some(r=>r.ac===a));if(pay.some(r=>!r.ac))accs.push("");
+  return {m,inc,incSum,sh:inc.map(r=>incSum?m(r)/incSum:0),pay,exp,inv,tot:exp+inv,left,accs,acSum:a=>pay.filter(r=>(r.ac||"")===a).reduce((t,r)=>t+m(r),0)};
+}
 function paintSplit(n,b){
-  n.textContent="";const S=bsum(b),m=r=>bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],inc=b.items.filter(r=>r.k==="i"&&m(r)>0),pay=b.items.filter(r=>(r.k==="e"||r.k==="s")&&m(r)>0),tot=S.exp+S.inv;
-  const hd=el("div",{"class":"bsh"});hd.append(el("span",{},"Menot ja sijoitukset jaettuna tulojen suhteessa"));n.appendChild(hd);
-  if(inc.length<2||!S.inc){n.appendChild(el("div",{"class":"bsn"},"Lisää vähintään kaksi tuloa summineen, niin menot ja sijoitukset jaetaan niiden suhteessa."));return}
-  const sh=inc.map(r=>m(r)/S.inc),nm=r=>r.text||"Tulo",E=v=>euro(v).replace(/\s/g,"\u00A0")+"/kk";
-  inc.forEach((r,i)=>{const row=el("div",{"class":"bsr"});row.append(el("span",{"class":"bsn1"},nm(r)),el("span",{"class":"bsp"},pct(sh[i]*100)),el("span",{"class":"bsv"},E(tot*sh[i])));n.appendChild(row)});
-  n.appendChild(el("div",{"class":"bsn"},"Suhde "+sh.map(x=>Math.round(x*100)).join(" : ")+"  ·  menot "+E(S.exp)+(S.inv?" + sijoitukset "+E(S.inv):"")));
-  // by account: how much each income puts on each account every month
-  if(pay.some(r=>r.ac)){
-    const accs=baccounts(b).filter(a=>pay.some(r=>r.ac===a));if(pay.some(r=>!r.ac))accs.push("");
+  n.textContent="";const P=bsplit(b),{m,inc,sh,pay}=P,nm=r=>r.text||"Tulo",E=v=>euro(v).replace(/\s/g,"\u00A0")+"/kk",noInv=b.x&&b.x.noInv;
+  n.appendChild(el("div",{"class":"bsh"},noInv?"Menot jaettuna tulojen suhteessa":"Menot ja sijoitukset jaettuna tulojen suhteessa"));
+  if(inc.length<2){n.appendChild(el("div",{"class":"bsn"},"Lisää vähintään kaksi tuloa summineen, niin menot jaetaan niiden suhteessa."));return}
+  inc.forEach((r,i)=>{const row=el("div",{"class":"bsr"});row.append(el("span",{"class":"bsn1"},nm(r)),el("span",{"class":"bsp"},pct(sh[i]*100)),el("span",{"class":"bsv"},E(P.tot*sh[i])));n.appendChild(row)});
+  n.appendChild(el("div",{"class":"bsn"},"Suhde "+sh.map(x=>Math.round(x*100)).join(" : ")+"  ·  menot "+E(P.exp)+(noInv?"":" + sijoitukset "+E(P.inv))));
+  if(P.left)n.appendChild(el("div",{"class":"bsn"},P.left+" meno"+(P.left===1?"":"a")+" ilman tiliä ei ole jaossa. Valitse menolle tili (Tili \u25BE rivin alla), niin se tulee mukaan."));
+  if(P.accs.length){
     n.appendChild(el("div",{"class":"bsh bsh2"},"Tileittäin"));
-    accs.forEach(a=>{const sum=pay.filter(r=>(r.ac||"")===a).reduce((t,r)=>t+m(r),0),box=el("div",{"class":"bsacc"}),h=el("div",{"class":"bsr bsah"});
-      h.append(el("span",{"class":"bsn1"},a||"Ei tiliä"),el("span",{"class":"bsp"},""),el("span",{"class":"bsv"},E(sum)));box.appendChild(h);
+    P.accs.forEach(a=>{const sum=P.acSum(a),box=el("div",{"class":"bsacc"}),h=el("div",{"class":"bsr bsah"});
+      h.append(el("span",{"class":"bsn1"},a||"Sijoitukset ilman tiliä"),el("span",{"class":"bsp"},""),el("span",{"class":"bsv"},E(sum)));box.appendChild(h);
       inc.forEach((r,i)=>{const row=el("div",{"class":"bsr bsub"});row.append(el("span",{"class":"bsn1"},nm(r)+" siirtää"),el("span",{"class":"bsp"},pct(sh[i]*100)),el("span",{"class":"bsv"},E(sum*sh[i])));box.appendChild(row)});
       n.appendChild(box)});
-  }else n.appendChild(el("div",{"class":"bsn"},"Valitse menoille ja sijoituksille tili (Tili \u25BE rivin alla), niin näet, paljonko kukin tulo siirtää millekin tilille."));
-  // every expense and investment, with each income's part of it
+  }
+  if(!pay.length)return;
+  // every shared expense and investment, with each income's part of it
   const mb=menuBtn("Erittely menoittain \u25BE","bsplitb bsdet","bsplitdet",mm=>{
     mm.classList.add("qwide","bsmenu");mm.appendChild(el("div",{"class":"qhead"},"Kunkin tulon osuus"));
     const tb=el("table",{"class":"bstab"}),hr=el("tr");hr.append(el("th",{},"Meno"),el("th",{},"Yht."));inc.forEach((r,i)=>{const th=el("th",{});th.append(el("span",{"class":"bsthn"},nm(r)),el("small",{},pct(sh[i]*100)));hr.appendChild(th)});tb.appendChild(hr);
     const line=(lab,v,cls,sub)=>{const tr=el("tr",cls?{"class":cls}:{}),td=el("td",{},lab);if(sub)td.appendChild(el("small",{},sub));tr.append(td,el("td",{},euro(v)));sh.forEach(x=>tr.appendChild(el("td",{},euro(v*x))));tb.appendChild(tr)};
     pay.forEach(r=>line(r.text||(r.k==="s"?"Sijoitus":"Meno"),m(r),"",[r.k==="s"?"sijoitus":"",r.ac||""].filter(Boolean).join(" \u00B7 ")));
-    line("Yhteensä",tot,"bstot");
+    line("Yhteensä",P.tot,"bstot");
     const w=el("div",{"class":"bstw"});w.appendChild(tb);mm.appendChild(w);mm.appendChild(el("div",{"class":"bsn"},"Summat euroina kuukaudessa."));
   });
   n.appendChild(mb);
+}
+// the accounts editor: rename or remove an account (rows follow), add a new one
+function accEditor(m,B,rid){
+  m.classList.add("qwide");m.appendChild(el("div",{"class":"qhead"},"Tilit"));
+  const setList=f=>{const bb=B();bb.x=bb.x||{};bb.x.acc=f(baccounts(bb));delete bb.x.accounts};
+  baccounts(B()).forEach(a=>{
+    const r=el("div",{"class":"qedit"}),inp=el("input",{type:"text",value:a,"aria-label":"Tilin nimi"});
+    inp.onchange=()=>{const n=inp.value.trim();if(!n||n===a){inp.value=a;return}const bb=B();
+      if(baccounts(bb).indexOf(n)>=0){toast("Tili \""+n+"\" on jo olemassa");inp.value=a;return}
+      setList(L=>L.map(x=>x===a?n:x));bb.items.forEach(y=>{if(y.ac===a)y.ac=n});save();render()};
+    inp.onkeydown=e=>{if(e.key==="Enter")inp.blur()};
+    const used=B().items.filter(y=>y.ac===a).length;
+    const del=btn("\u00D7","qx qdel",()=>{const bb=B();setList(L=>L.filter(x=>x!==a));bb.items.forEach(y=>{if(y.ac===a)delete y.ac});save();render()});
+    del.setAttribute("aria-label","Poista tili "+a+(used?" ("+used+" riviä jää ilman tiliä)":""));
+    r.append(inp,del);m.appendChild(r);
+  });
+  const add=btn("+ Uusi tili","qitem",()=>askText("Uuden tilin nimi:","",n=>{const bb=B();setList(L=>L.filter(x=>x!==n).concat([n]));const q=bb.items.find(y=>y.id===rid);if(q)q.ac=n;save();render()}));
+  m.appendChild(add);
+  m.appendChild(btn("Valmis","qx qplus",()=>{closeMenu();render()}));
+}
+// the budget on A4: totals, incomes, expenses by group, investments; with sharing on, each income's share and the accounts
+function budgetPdf(b){
+  const S2=2,W=595.28,H=841.89,M=46,CW=W-2*M,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const cv=document.createElement("canvas");cv.width=Math.round(W*S2);cv.height=Math.round(H*S2);const ctx=cv.getContext("2d");ctx.setTransform(S2,0,0,S2,0,0);
+  const S=bsum(b),m=r=>bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],E=v=>euro(v)+"/kk",pages=[];let y=0;
+  const page=()=>{ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);y=M};
+  const room=h=>{if(y+h>H-M){pages.push(cv.toDataURL("image/jpeg",.9));page()}};
+  const fit=(t,w)=>{t=String(t);if(ctx.measureText(t).width<=w)return t;while(t.length>1&&ctx.measureText(t+"\u2026").width>w)t=t.slice(0,-1);return t+"\u2026"};
+  // a row: text on the left (indented), then columns ending at the given right edges
+  const row=(left,cols,o)=>{o=o||{};const h=o.h||17;room(h);ctx.font=(o.b?"700 ":"400 ")+(o.fs||10)+"px "+FONT;ctx.fillStyle=o.c||"#1F2933";
+    const x0=M+(o.ind||0),rights=o.rights||[M+CW];ctx.textAlign="left";ctx.fillText(fit(left,(o.lw||(rights[0]-x0-80))),x0,y+12);
+    ctx.textAlign="right";cols.forEach((t,i)=>ctx.fillText(t,rights[i],y+12));ctx.textAlign="left";
+    if(o.line){ctx.strokeStyle="#E6E8EB";ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x0,y+h-1);ctx.lineTo(M+CW,y+h-1);ctx.stroke()}y+=h};
+  const head=(t,sum)=>{room(40);y+=10;row(t,sum!=null?[sum]:[],{b:1,fs:12.5,h:22,c:"#111"});ctx.strokeStyle="#111";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(M,y);ctx.lineTo(M+CW,y);ctx.stroke();y+=4};
+  page();
+  ctx.fillStyle="#111";ctx.font="700 18px "+FONT;ctx.fillText(b.name||"Budjetti",M,y+16);
+  ctx.fillStyle="#8A939C";ctx.font="400 9px "+FONT;ctx.fillText("Kuukausibudjetti  ·  "+new Date().toLocaleDateString("fi-FI"),M,y+31);y+=44;
+  [["Tulot",S.inc],["Menot",S.exp],["Sijoitukset",S.inv],["Jää käteen",S.left]].forEach(([t,v],i)=>row(t,[E(v)],{b:i===3,line:i<3,lw:200,rights:[M+300]}));
+  const list=(k,title,sum)=>{const rs=b.items.filter(r=>r.k===k&&m(r)>0);if(!rs.length)return;head(title,E(sum));
+    if(k==="e"&&rs.some(r=>r.g)){bgsum(b).forEach(o=>{const g=rs.filter(r=>(r.g||"")===o.g);if(!g.length)return;row(o.g||"Ilman ryhmää",[E(o.v)],{b:1,fs:9.5,c:"#4B5563",h:19});
+      g.forEach(r=>row(r.text||"Meno",[E(m(r)),r.ac||""],{ind:14,line:1,rights:[M+CW-90,M+CW]}))})}
+    else rs.forEach(r=>row(r.text||title,[E(m(r)),r.ac||""],{line:1,rights:[M+CW-90,M+CW]}))};
+  list("i","Tulot",S.inc);list("e","Menot",S.exp);list("s","Sijoitukset",S.inv);
+  if(b.x&&b.x.split){
+    const P=bsplit(b),nm=r=>r.text||"Tulo";
+    if(P.inc.length>=2){
+      head(b.x.noInv?"Menot jaettuna tulojen suhteessa":"Menot ja sijoitukset jaettuna tulojen suhteessa",E(P.tot));
+      P.inc.forEach((r,i)=>row(nm(r),[pct(P.sh[i]*100),E(P.tot*P.sh[i])],{line:1,rights:[M+CW-110,M+CW]}));
+      row("Suhde "+P.sh.map(x=>Math.round(x*100)).join(" : ")+(P.left?"  ·  "+P.left+" meno"+(P.left===1?"":"a")+" ilman tiliä ei ole jaossa":""),[],{fs:8.5,c:"#8A939C",lw:CW});
+      if(P.accs.length){
+        head("Tileittäin");
+        P.accs.forEach(a=>{const sum=P.acSum(a);row(a||"Sijoitukset ilman tiliä",[E(sum)],{b:1,h:19});
+          P.inc.forEach((r,i)=>row(nm(r)+" siirtää",[pct(P.sh[i]*100),E(sum*P.sh[i])],{ind:14,line:1,rights:[M+CW-110,M+CW]}))});
+      }
+      // each shared row with every income's part
+      head("Erittely menoittain");const n=P.inc.length,colW=Math.min(80,(CW-170)/(n+1)),rights=[];for(let i=0;i<=n;i++)rights.push(M+CW-(n-i)*colW);
+      row("",["Yht."].concat(P.inc.map((r,i)=>fit(nm(r),colW-6)+" "+Math.round(P.sh[i]*100)+" %")),{fs:8,c:"#8A939C",rights,lw:150});
+      P.pay.forEach(r=>row((r.text||"Meno")+(r.ac?"  ·  "+r.ac:"")+(r.k==="s"?"  (sijoitus)":""),[euro(m(r))].concat(P.sh.map(x=>euro(m(r)*x))),{fs:9,line:1,rights,lw:rights[0]-M-colW}));
+      row("Yhteensä",[euro(P.tot)].concat(P.sh.map(x=>euro(P.tot*x))),{b:1,fs:9,rights,lw:150});
+    }
+  }
+  pages.push(cv.toDataURL("image/jpeg",.9));
+  download(dfile(b.name||"budjetti")+"-"+stamp()+".pdf",buildPdf(pages,cv.width,cv.height,W,H),"application/pdf");
 }
 // headline: what is left a month, the saving rate, and where each euro of income goes
 function paintTop(top,b){
