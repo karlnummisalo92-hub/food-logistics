@@ -15,9 +15,9 @@ const FIREBASE_CONFIG = {
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
 // "data" holds the spreadsheets (forms); each one syncs as its own document, like a list.
 // "planner" holds plans: a schedule or a floor plan; their settings travel in "x"
-const SECTIONS = { food: "lists", todo: "tlists", logistics: "llists", ideas: "ilists", data: "dlists", planner: "plists", budget: "blists" };
+const SECTIONS = { food: "lists", todo: "tlists", logistics: "llists", ideas: "ilists", data: "dlists", planner: "plists", budget: "blists", dog: "klists" };
 // the names an empty starter list gets (Finnish now, English in older versions)
-const DEFAULT_NAME = { food: ["Ostokset", "Groceries"], todo: ["Tehtävät", "To do"], logistics: ["Mukaan", "To take"], ideas: ["Ideat", "Ideas"], data: [], planner: [], budget: [] };
+const DEFAULT_NAME = { food: ["Ostokset", "Groceries"], todo: ["Tehtävät", "To do"], logistics: ["Mukaan", "To take"], ideas: ["Ideat", "Ideas"], data: [], planner: [], budget: [], dog: [] };
 
 const A = () => window.FLApp; // hooks provided by the app (index.html)
 let fb = null, db = null, auth = null, uid = null, user = null;

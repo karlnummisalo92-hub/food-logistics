@@ -379,6 +379,23 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bud{--b-exp:#e76624;--b-inv:#338ced;--b-sav:#00a888;--b-neg:#E8776C}}
 :root[data-theme="dark"] .bud{--b-exp:#e76624;--b-inv:#338ced;--b-sav:#00a888;--b-neg:#E8776C}
 .bud:focus-within{padding-bottom:50vh}
+.dog .krow{display:flex;width:100%;align-items:flex-start;justify-content:space-between;gap:10px;background:none;border:0;border-top:1px solid var(--line);padding:9px 2px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.dog .krow:hover{background:var(--bg)}
+.dog .kmain{display:flex;flex-direction:column;min-width:0}.dog .kt{font-size:1.05rem;font-weight:500;overflow-wrap:anywhere}
+.dog .ks{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}.dog .kpre{white-space:pre-wrap;margin-top:4px}
+.dog .kr{flex:none;font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted);font-size:.9rem;text-align:right}
+.dog .krow.late .kr,.dog .krow.late .ks{color:var(--danger)}.dog .krow.soon .kr{color:var(--accent)}.dog .krow.on .kr{color:var(--accent)}.dog .krow.past .kt{color:var(--muted)}
+.dog .ktop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dog .kname{font-size:1.5rem;font-weight:700}.dog .kbig{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dog .kdue{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.dog .kd{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding:6px 10px;border-radius:10px;background:var(--bg)}
+.dog .kd span:last-child{font-weight:600;text-align:right}.dog .kd.late{color:var(--danger);font-weight:600}.dog .kd.soon span:last-child,.dog .kd.on span:last-child{color:var(--accent)}
+.dog .kinfo{margin-top:10px;font:inherit;font-size:.8rem;font-weight:600;border:1.5px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:4px 12px;cursor:pointer}
+.dog .kchart{display:block;width:100%;height:auto;margin:4px 0 2px}.dog .kchg{margin-bottom:4px}
+.dog .kmore{background:none;border:0;color:var(--accent);font:inherit;font-size:.85rem;font-weight:600;padding:6px 2px;cursor:pointer}
+.kform h2{margin:0 0 10px}.kform .kfld{display:flex;flex-direction:column;gap:3px;margin:0 0 10px;font-size:.85rem;color:var(--muted)}
+.kform .kfld input,.kform .kfld textarea{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.kform .kfld input:focus,.kform .kfld textarea:focus{outline:none;border-color:var(--accent)}
+.kform .kbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}.kform .kdel{margin-right:auto;color:var(--danger)}
 .bud .bcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:0 0 12px}
 .bud .bhero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 14px}
 .bud .bbig{font-size:2.1rem;font-weight:750;letter-spacing:-.02em;line-height:1.05}
@@ -514,7 +531,7 @@ body.ffull{overflow:hidden}
 </head>
 <body>
 <div id="sstat" role="status" aria-live="polite"></div>
-<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Kauppalista</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button><button type="button" data-m="budget">Budjetti</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn hund" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn hund" id="redob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span id="redon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
+<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Kauppalista</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button><button type="button" data-m="budget">Budjetti</button><button type="button" data-m="dog">Koira</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn hund" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn hund" id="redob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span id="redon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Listasi"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
@@ -547,11 +564,12 @@ function load(){
   if(!Array.isArray(s.dlists))s.dlists=[];
   if(!Array.isArray(s.plists))s.plists=[];
   if(!Array.isArray(s.blists))s.blists=[];
+  if(!Array.isArray(s.klists))s.klists=[];
   if(!Array.isArray(s.tquick))s.tquick=[];
   if(!Array.isArray(s.lquick))s.lquick=[];
   if(!Array.isArray(s.tqcats))s.tqcats=[];
   if(!Array.isArray(s.tdone))s.tdone=[];
-  if(["todo","logistics","ideas","data","planner","budget"].indexOf(s.mode)<0)s.mode="food";
+  if(["todo","logistics","ideas","data","planner","budget","dog"].indexOf(s.mode)<0)s.mode="food";
   return s;
 }
 // remember when something was last changed by hand, so sync knows how new this device's changes really are
@@ -615,16 +633,16 @@ function logChange(src,a,b,what){
   else arr.push({at:now,src:src,what:what||"",lines:lines.slice(0,12)});
   try{localStorage.setItem(CKEY,JSON.stringify(arr.slice(-CMAX)))}catch(e){}
 }
-const SECNAME={lists:"Kauppalista",tlists:"Todo",llists:"Logistiikka",ilists:"Ideat",dlists:"Data",plists:"Suunnittelu",blists:"Budjetti"};
+const SECNAME={lists:"Kauppalista",tlists:"Todo",llists:"Logistiikka",ilists:"Ideat",dlists:"Data",plists:"Suunnittelu",blists:"Budjetti",klists:"Koira"};
 function describeChanges(A,B){
   const out=[],q=t=>"\u201C"+String(t||"").slice(0,40)+"\u201D",byId=a=>{const m={};(a||[]).forEach(x=>{if(x&&x.id)m[x.id]=x});return m};
   for(const k in SECNAME){
     const a=byId(A[k]),b=byId(B[k]),sec=SECNAME[k];
     for(const id in b){
       const L=b[id],O=a[id];
-      if(!O){out.push(sec+": uusi "+(k==="dlists"?"lomake":k==="plists"?"suunnitelma":k==="blists"?"budjetti":"lista")+" "+q(L.name));continue}
+      if(!O){out.push(sec+": uusi "+(k==="dlists"?"lomake":k==="plists"?"suunnitelma":k==="blists"?"budjetti":k==="klists"?"koira":"lista")+" "+q(L.name));continue}
       if(O.name!==L.name)out.push(sec+": "+q(O.name)+" \u2192 "+q(L.name));
-      if(k==="dlists"||k==="plists"||k==="blists"){if(JSON.stringify(O.items)!==JSON.stringify(L.items)||JSON.stringify(O.x)!==JSON.stringify(L.x))out.push(sec+": muokattu "+q(L.name));continue}
+      if(k==="dlists"||k==="plists"||k==="blists"||k==="klists"){if(JSON.stringify(O.items)!==JSON.stringify(L.items)||JSON.stringify(O.x)!==JSON.stringify(L.x))out.push(sec+": muokattu "+q(L.name));continue}
       const oi=byId(O.items),ni=byId(L.items),add=[],del=[],tick=[],untick=[],ed=[];
       for(const i in ni){const n=ni[i],o=oi[i];if(!o)add.push(n.text);else{if(o.text!==n.text)ed.push(n.text);if(!o.done&&n.done)tick.push(n.text);if(o.done&&!n.done)untick.push(n.text)}}
       for(const i in oi)if(!ni[i])del.push(oi[i].text);
@@ -632,7 +650,7 @@ function describeChanges(A,B){
       li("lisätty",add);li("poistettu",del);li("rastitettu",tick);li("rasti pois",untick);li("muokattu",ed);
       if(!add.length&&!del.length&&!tick.length&&!untick.length&&!ed.length&&JSON.stringify(O.items)!==JSON.stringify(L.items))out.push(sec+" / "+L.name+": järjestys tai määrät muuttuivat");
     }
-    for(const id in a)if(!b[id])out.push(sec+": poistettu "+(k==="dlists"?"lomake":k==="plists"?"suunnitelma":k==="blists"?"budjetti":"lista")+" "+q(a[id].name));
+    for(const id in a)if(!b[id])out.push(sec+": poistettu "+(k==="dlists"?"lomake":k==="plists"?"suunnitelma":k==="blists"?"budjetti":k==="klists"?"koira":"lista")+" "+q(a[id].name));
   }
   const named=(k,w)=>{const a=byId(A[k]),b=byId(B[k]);
     for(const id in b){if(!a[id])out.push(w+": lisätty "+q(b[id].name||b[id].text));else if(JSON.stringify(a[id])!==JSON.stringify(b[id]))out.push(w+": muokattu "+q(b[id].name||b[id].text))}
@@ -682,6 +700,7 @@ const todo=()=>state.mode==="todo";
 const isData=()=>state.mode==="data";
 const isPlan=()=>state.mode==="planner";
 const isBud=()=>state.mode==="budget";
+const isDog=()=>state.mode==="dog";
 const pcurrent=()=>state.plists.find(p=>p.id===state.pactive)||state.plists[0]||null;
 const dcurrent=()=>state.dlists.find(f=>f.id===state.dactive)||state.dlists[0]||null;
 const L=()=>logi()?state.llists:ideas()?state.ilists:todo()?state.tlists:state.lists;
@@ -759,7 +778,7 @@ function render(){
   queueMicrotask(placeIpop);
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));
   {const sg=$("seg"),pb=sg.querySelector('[aria-pressed="true"]');if(pb&&lv){const l=pb.offsetLeft,r=l+pb.offsetWidth;if(l<sg.scrollLeft)sg.scrollLeft=l-8;else if(r>sg.scrollLeft+sg.clientWidth)sg.scrollLeft=r-sg.clientWidth+8}}$("tabs").hidden=v!=="list";
-  $("add").hidden=!((v==="list"&&!isData()&&!isPlan()&&!isBud())||v==="meal"||v==="stock"||v==="place");
+  $("add").hidden=!((v==="list"&&!isData()&&!isPlan()&&!isBud()&&!isDog())||v==="meal"||v==="stock"||v==="place");
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
   // redrawing the same view keeps where it was scrolled to (emptying main used to send it back to the top)
   const sk=v+"|"+state.mode+"|"+(cur&&cur.id||"")+"|"+(ui.recipeId||"")+(ui.mealId||"")+(ui.placeId||""),keepTop=ui.sk===sk?main.scrollTop:0;ui.sk=sk;
@@ -767,6 +786,7 @@ function render(){
   if(v==="list"&&isData()){renderFormTabs();renderData(main)}
   else if(v==="list"&&isPlan()){renderPlanTabs();renderPlan(main)}
   else if(v==="list"&&isBud()){renderBudTabs();renderBudget(main)}
+  else if(v==="list"&&isDog()){renderDogTabs();renderDog(main)}
   else if(v==="list"){renderTabs(cur);renderList(main,cur)}
   else if(v==="meals"){$("title").textContent="Ateriat";renderMeals(main)}
   else if(v==="recipes"){$("title").textContent="Reseptit";renderRecipes(main)}
@@ -4687,12 +4707,144 @@ function renderSettings(main){
 const RKEY="fl-removed-v1",RDAYS=30;
 function getRemoved(){try{const a=JSON.parse(localStorage.getItem(RKEY));if(Array.isArray(a))return a.filter(r=>Date.now()-r.at<RDAYS*864e5)}catch(e){}return[]}
 function setRemoved(a){try{localStorage.setItem(RKEY,JSON.stringify(a.slice(-40)))}catch(e){}}
+// ---- Koira: one tab per dog. x {kind:"dog", breed, born, sex, chip, note}; items by kind k:
+//   w weighing {d, kg, note} · v vaccination {d, text, next, note} · c vet visit {d, text, place, note}
+//   m medication {text, dose, how, s, e, note} · f feeding {text, g (grams a day), n (meals a day), note}
+// Dates are "YYYY-MM-DD". Nothing here is linked to the other sections.
+const kcur=()=>state.klists.find(d=>d.id===state.kactive)||state.klists[0]||null;
+const kToday=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+const kDate=s=>{if(!s)return"";const [y,m,d]=String(s).split("-");return y&&m&&d?(+d)+"."+(+m)+"."+y:s};
+const kDays=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5); // days from a to b
+const kNum=v=>{const n=parseFloat(String(v==null?"":v).replace(",","."));return isFinite(n)?n:null};
+const kKg=v=>(Math.round(v*100)/100).toString().replace(".",",")+" kg";
+function kAge(born,at){
+  if(!born)return"";const a=new Date(born),b=at?new Date(at):new Date();let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;
+  if(m<0)return"";if(m<4){const w=Math.floor(kDays(born,at||kToday())/7);return w+" vk"}
+  const y=Math.floor(m/12),r=m%12;return (y?y+" v":"")+(y&&r?" ":"")+(r?r+" kk":"");
+}
+function newDog(name){const d={id:uid(),name:name,items:[],x:{kind:"dog"}};state.klists.push(d);state.kactive=d.id;save();render()}
+function renderDogTabs(){
+  const tabs=$("tabs"),cur=kcur(),sl=tabs.scrollLeft;tabs.textContent="";
+  state.klists.forEach(d=>{const t=el("button",{"class":"tab",role:"tab","aria-selected":String(!!cur&&d.id===cur.id)},d.name);t.onclick=()=>{state.kactive=d.id;nav();render()};tabs.appendChild(t)});
+  tabs.appendChild(newBtn("+ Uusi koira","tab new","list","Koiran nimi","",newDog));
+  if(cur)tabArrows(tabs,state.klists,cur.id,sl);
+}
+// a form in the dialog: fields [{k,label,type:"text"|"date"|"num"|"area",ph}], filled from o; save gets the values
+function kForm(title,fields,o,go,del){
+  const d=$("idlg"),box=$("ibox");box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
+  const f=el("form",{"class":"kform"});f.appendChild(el("h2",{},title));
+  fields.forEach(F=>{
+    const l=el("label",{"class":"kfld"}),i=F.type==="area"?el("textarea",{rows:"2"}):el("input",{type:F.type==="num"?"text":F.type||"text"});
+    if(F.type==="num")i.setAttribute("inputmode","decimal");if(F.ph)i.placeholder=F.ph;i.dataset.k=F.k;
+    const v=o[F.k];i.value=v==null?"":F.type==="num"?String(v).replace(".",","):v;
+    l.append(el("span",{},F.label),i);f.appendChild(l);
+  });
+  const r=el("div",{"class":"kbtns"}),ok=btn("Tallenna","btn pri",null);ok.type="submit";
+  if(del)r.appendChild(btn("Poista","btn kdel",()=>{if(confirm("Poistetaanko?")){d.close();del()}}));
+  r.append(btn("Peruuta","btn",()=>d.close()),ok);f.appendChild(r);
+  f.onsubmit=e=>{e.preventDefault();const v={};f.querySelectorAll("[data-k]").forEach(i=>{const F=fields.find(x=>x.k===i.dataset.k),t=i.value.trim();v[i.dataset.k]=F.type==="num"?kNum(t):t});
+    if(go(v)===false)return;d.close()};
+  box.appendChild(f);if(!d.open)d.showModal();
+  const first=f.querySelector("input,textarea");if(first&&!o.id)setTimeout(()=>first.focus(),50);
+}
+const KF={
+  w:{t:"Punnitus",f:[{k:"d",label:"Päivä",type:"date"},{k:"kg",label:"Paino (kg)",type:"num",ph:"esim. 12,4"},{k:"note",label:"Muistiinpano",type:"text"}],need:"kg"},
+  v:{t:"Rokotus",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Rokote",type:"text",ph:"esim. Nobivac DHPPi + L4"},{k:"next",label:"Seuraava rokotus",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
+  c:{t:"Lääkärikäynti",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Syy",type:"text",ph:"esim. vuositarkastus"},{k:"place",label:"Klinikka / eläinlääkäri",type:"text"},{k:"note",label:"Mitä todettiin, ohjeet",type:"area"}],need:"text"},
+  m:{t:"Lääkitys",f:[{k:"text",label:"Lääke",type:"text"},{k:"dose",label:"Annos",type:"text",ph:"esim. 1 tabletti, 50 mg"},{k:"how",label:"Kuinka usein",type:"text",ph:"esim. 2 kertaa päivässä"},{k:"s",label:"Alkaen",type:"date"},{k:"e",label:"Päättyy",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
+  f:{t:"Ruokinta",f:[{k:"text",label:"Ruoka",type:"text",ph:"esim. kuivaruoka"},{k:"g",label:"Grammaa päivässä",type:"num"},{k:"n",label:"Annosta päivässä",type:"num",ph:"esim. 2"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. aamulla ja illalla"}],need:"text"}
+};
+function kEdit(dog,k,it){
+  const D=()=>state.klists.find(x=>x.id===dog.id)||dog,F=KF[k],o=it||{d:k==="m"?undefined:kToday(),s:k==="m"?kToday():undefined};
+  kForm((it?"":"Uusi ")+F.t.toLowerCase().replace(/^./,c=>it?c.toUpperCase():c),F.f,o,v=>{
+    if(v[F.need]==null||v[F.need]===""){toast(F.need==="kg"?"Anna paino":"Anna nimi tai kuvaus");return false}
+    const dd=D();let t=it&&dd.items.find(x=>x.id===it.id);if(!t){t={id:uid(),k:k};dd.items.push(t)}
+    F.f.forEach(x=>{const val=v[x.k];if(val==null||val==="")delete t[x.k];else t[x.k]=val});save();render();
+  },it?()=>{const dd=D();dd.items=dd.items.filter(x=>x.id!==it.id);save();render()}:null);
+}
+function dogInfo(dog){
+  kForm("Koiran tiedot",[{k:"name",label:"Nimi",type:"text"},{k:"breed",label:"Rotu",type:"text"},{k:"born",label:"Syntymäpäivä",type:"date"},{k:"sex",label:"Sukupuoli",type:"text",ph:"esim. narttu, uros, kastroitu"},{k:"chip",label:"Sirunumero / rekisterinumero",type:"text"},{k:"note",label:"Muuta (allergiat, vakuutus…)",type:"area"}],
+    Object.assign({name:dog.name},dog.x||{}),v=>{const d=state.klists.find(x=>x.id===dog.id)||dog;if(v.name)d.name=cap(v.name);d.x=d.x||{kind:"dog"};["breed","born","sex","chip","note"].forEach(k=>{if(v[k])d.x[k]=v[k];else delete d.x[k]});save();render()});
+}
+// weight over time: a line through the weighings, kg on the left, the first and last date below
+function kChart(ws,born){
+  const W=320,H=150,L=34,R=10,T=10,B=24,svg=sv("svg",{viewBox:"0 0 "+W+" "+H,"class":"kchart",role:"img","aria-label":"Painokäyrä"});
+  const t=ws.map(w=>Date.parse(w.d)),kg=ws.map(w=>w.kg),t0=Math.min(...t),t1=Math.max(...t),k0=Math.min(...kg),k1=Math.max(...kg);
+  const pad=Math.max(0.5,(k1-k0)*0.15),lo=Math.max(0,k0-pad),hi=k1+pad,X=v=>L+(t1>t0?(v-t0)/(t1-t0):0.5)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,y=Y(v);svg.appendChild(sv("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:"var(--line)","stroke-width":1}));const tx=sv("text",{x:L-5,y:y+3.5,"text-anchor":"end","font-size":10,fill:"var(--muted)"});tx.textContent=(Math.round(v*10)/10).toString().replace(".",",");svg.appendChild(tx)}
+  const pts=ws.map((w,i)=>X(t[i])+","+Y(w.kg)).join(" ");
+  if(ws.length>1)svg.appendChild(sv("polyline",{points:pts,fill:"none",stroke:"var(--accent)","stroke-width":2.2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  ws.forEach((w,i)=>svg.appendChild(sv("circle",{cx:X(t[i]),cy:Y(w.kg),r:3.2,fill:"var(--surface)",stroke:"var(--accent)","stroke-width":2})));
+  const lab=(v,x,anc)=>{const tx=sv("text",{x:x,y:H-7,"text-anchor":anc,"font-size":10,fill:"var(--muted)"});tx.textContent=kDate(v)+(born&&kAge(born,v)?" ("+kAge(born,v)+")":"");svg.appendChild(tx)};
+  lab(ws[0].d,L,"start");if(ws.length>1)lab(ws[ws.length-1].d,W-R,"end");
+  return svg;
+}
+function renderDog(main){
+  const dog=kcur();
+  if(!dog){const e=el("div",{"class":"empty"});e.append(el("div",{},"Koiran rokotukset, lääkärikäynnit, lääkitykset, ruokinta sekä painon ja kasvun seuranta yhdessä paikassa."));
+    const w=el("div",{"class":"bud"}),r=el("div",{"class":"bstart"});r.appendChild(newBtn("Lisää koira","btn pri","list","Koiran nimi","",newDog));w.appendChild(r);e.appendChild(w);main.appendChild(e);return}
+  state.kactive=dog.id;if(!dog.x)dog.x={kind:"dog"};
+  const root=el("div",{"class":"bud dog"});main.appendChild(root);const x=dog.x,today=kToday(),I=k=>dog.items.filter(i=>i.k===k);
+  const bar=el("div",{"class":"bar"}),nm=el("span",{},"Koira");nm.style.marginRight="auto";nm.style.marginLeft="4px";bar.appendChild(nm);
+  bar.appendChild(dotsMenu("dots-"+dog.id,[
+    {label:"Muokkaa tietoja",go:()=>dogInfo(dog)},
+    {label:"Poista koira",del:true,confirm:"Poistetaanko \""+dog.name+"\" ja kaikki sen tiedot?",go:()=>{state.klists=state.klists.filter(d=>d!==dog);state.kactive=state.klists.length?state.klists[0].id:null;save();render()}}
+  ]));
+  root.appendChild(bar);
+  const card=(title,addTxt,k,sum)=>{const c=el("div",{"class":"bcard"}),h=el("div",{"class":"bhead"});h.append(el("h3",{},title));if(sum)h.appendChild(el("span",{},sum));c.appendChild(h);
+    c._add=()=>{if(addTxt){const a=el("button",{"class":"badd",type:"button"},"+ "+addTxt);a.onclick=()=>kEdit(dog,k);c.appendChild(a)}root.appendChild(c)};return c};
+  const line=(c,it,k,main_,right,sub,cls)=>{const r=el("button",{type:"button","class":"krow"+(cls?" "+cls:"")});const a=el("span",{"class":"kmain"});a.append(el("span",{"class":"kt"},main_));if(sub)a.appendChild(el("span",{"class":"ks"},sub));r.append(a,el("span",{"class":"kr"},right||""));r.onclick=()=>kEdit(dog,k,it);c.appendChild(r)};
+  // the dog itself, and what is coming up
+  const ws=I("w").filter(w=>w.d&&w.kg!=null).sort((a,b)=>a.d<b.d?-1:1),lastW=ws[ws.length-1];
+  const hc=el("div",{"class":"bcard khero"}),top=el("div",{"class":"ktop"}),L=el("div");
+  L.append(el("div",{"class":"kname"},dog.name),el("div",{"class":"ks"},[x.breed,x.sex,x.born?kAge(x.born)+" (s. "+kDate(x.born)+")":""].filter(Boolean).join("  ·  ")||"Lisää rotu ja syntymäpäivä: Muokkaa tietoja"));
+  top.appendChild(L);if(lastW)top.appendChild(el("div",{"class":"kbig"},kKg(lastW.kg)));hc.appendChild(top);
+  if(x.chip)hc.appendChild(el("div",{"class":"ks"},"Siru / rekisteri: "+x.chip));
+  if(x.note)hc.appendChild(el("div",{"class":"ks kpre"},x.note));
+  const due=[];
+  // the latest of each vaccine decides when it is next due
+  const lastV={};I("v").forEach(v=>{const key=(v.text||"").toLowerCase();if(!lastV[key]||(v.d||"")>(lastV[key].d||""))lastV[key]=v});
+  Object.values(lastV).filter(v=>v.next).forEach(v=>{const n=kDays(today,v.next);if(n<=45)due.push({cls:n<0?"late":"soon",t:"Rokotus: "+v.text,w:n<0?"myöhässä "+(-n)+" pv":n===0?"tänään":kDate(v.next)+" ("+n+" pv)"})});
+  I("m").filter(m=>(!m.s||m.s<=today)&&(!m.e||m.e>=today)).forEach(m=>due.push({cls:"on",t:"Lääkitys: "+m.text,w:[m.dose,m.how].filter(Boolean).join(", ")+(m.e?"  ·  "+kDate(m.e)+" asti":"")}));
+  if(due.length){const dl=el("div",{"class":"kdue"});due.forEach(d=>{const r=el("div",{"class":"kd "+d.cls});r.append(el("span",{},d.t),el("span",{},d.w));dl.appendChild(r)});hc.appendChild(dl)}
+  const eb=btn("Muokkaa tietoja","bsplitb kinfo",()=>dogInfo(dog));hc.appendChild(eb);root.appendChild(hc);
+  // weight and growth
+  const cw=card("Paino ja kasvu","Lisää punnitus","w",lastW?kKg(lastW.kg):"");
+  if(ws.length){
+    cw.appendChild(kChart(ws,x.born));
+    if(ws.length>1){const p=ws[ws.length-2],dk=lastW.kg-p.kg,dd=kDays(p.d,lastW.d);cw.appendChild(el("div",{"class":"ks kchg"},"Edellisestä punnituksesta "+(dk>=0?"+":"\u2212")+kKg(Math.abs(dk))+(dd>0?" ("+dd+" pv"+(dd>=7?", "+(dk>=0?"+":"\u2212")+Math.round(Math.abs(dk)*1000/(dd/7))+" g/vk":"")+")":"")))}
+    const all=ui.kall==="w",list=ws.slice().reverse(),show=all?list:list.slice(0,5);
+    show.forEach((w,i)=>{const prev=list[list.indexOf(w)+1];line(cw,w,"w",kKg(w.kg),kDate(w.d),[x.born?kAge(x.born,w.d):"",prev?(w.kg>=prev.kg?"+":"\u2212")+kKg(Math.abs(w.kg-prev.kg)):"",w.note].filter(Boolean).join("  ·  "))});
+    if(list.length>5)cw.appendChild(btn(all?"Näytä vähemmän":"Näytä kaikki ("+list.length+")","kmore",()=>{ui.kall=all?null:"w";render()}));
+  }else cw.appendChild(el("div",{"class":"ks"},"Punnitse säännöllisesti, pentuna esimerkiksi viikoittain, niin kasvu näkyy käyrällä."));
+  cw._add();
+  // vaccinations
+  const cv=card("Rokotukset","Lisää rokotus","v");
+  I("v").sort((a,b)=>(b.d||"")<(a.d||"")?-1:1).forEach(v=>{const n=v.next?kDays(today,v.next):null,latest=lastV[(v.text||"").toLowerCase()]===v;
+    line(cv,v,"v",v.text,kDate(v.d),[v.next?(latest?"Seuraava ":"Oli seuraava ")+kDate(v.next)+(latest&&n<0?" \u2013 myöhässä":""):"",v.note].filter(Boolean).join("  ·  "),latest&&n!=null&&n<0?"late":latest&&n!=null&&n<=45?"soon":"")});
+  if(!I("v").length)cv.appendChild(el("div",{"class":"ks"},"Merkitse rokotukset ja seuraavan rokotuksen päivä, niin lähestyvä rokotus näkyy ylhäällä."));
+  cv._add();
+  // vet visits
+  const cc=card("Lääkärikäynnit","Lisää käynti","c");
+  I("c").sort((a,b)=>(b.d||"")<(a.d||"")?-1:1).forEach(c=>line(cc,c,"c",c.text,kDate(c.d),[c.place,c.note].filter(Boolean).join("  ·  ")));
+  cc._add();
+  // medications: going on now first
+  const cm=card("Lääkitykset","Lisää lääkitys","m"),on=m=>(!m.e||m.e>=today)&&(!m.s||m.s<=today);
+  const meds=I("m").sort((a,b)=>(on(b)-on(a))||((b.s||"")<(a.s||"")?-1:1));
+  meds.forEach(m=>line(cm,m,"m",m.text,on(m)?"Käynnissä":m.s&&m.s>today?"Alkaa "+kDate(m.s):"Päättynyt",[[m.dose,m.how].filter(Boolean).join(", "),(m.s?kDate(m.s):"")+(m.e?" \u2013 "+kDate(m.e):m.s?" \u2013":""),m.note].filter(Boolean).join("  ·  "),on(m)?"on":"past"));
+  cm._add();
+  // feeding
+  const fs=I("f"),gsum=fs.reduce((t,f)=>t+(f.g||0),0),cf=card("Ruokinta","Lisää ruoka","f",gsum?Math.round(gsum)+" g/pv":"");
+  fs.forEach(f=>line(cf,f,"f",f.text,f.g?Math.round(f.g)+" g/pv":"",[f.n?f.n+" annosta päivässä"+(f.g?", noin "+Math.round(f.g/f.n)+" g kerralla":""):"",f.note].filter(Boolean).join("  ·  ")));
+  if(lastW&&gsum)cf.appendChild(el("div",{"class":"ks"},"Noin "+Math.round(gsum/lastW.kg)+" g ruokaa painokiloa kohden päivässä."));
+  cf._add();
+}
 function keepRemoved(sec,list,items){
   items=(items||[]).filter(i=>i&&(i.text||"").trim()&&!i.done); // ticked items are usually cleared on purpose
   if(!items.length)return;
   const a=getRemoved();a.push({id:uid(),at:Date.now(),sec:sec,lid:list.id,list:list.name,items:JSON.parse(JSON.stringify(items))});setRemoved(a);
 }
-const SECKEY={food:"lists",todo:"tlists",logistics:"llists",ideas:"ilists",data:"dlists",planner:"plists",budget:"blists"};
+const SECKEY={food:"lists",todo:"tlists",logistics:"llists",ideas:"ilists",data:"dlists",planner:"plists",budget:"blists",dog:"klists"};
 function restoreRemoved(r){
   const arr=state[SECKEY[r.sec]]||state.lists;
   let l=arr.find(x=>x.id===r.lid)||arr.find(x=>x.name===r.list);
