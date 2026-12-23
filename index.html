@@ -14,6 +14,10 @@
 :root[data-theme="dark"]{--bg:#0F1713;--surface:#18241E;--ink:#E6EFEA;--muted:#93A59B;--line:#27382F;--accent:#3DBB9F;--accent-ink:#06231B;--done:#5F7468;--danger:#E8776C}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+#sugg{position:fixed;z-index:60;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;max-height:40vh;overflow-y:auto}
+#sugg[hidden]{display:none}
+#sugg .sugo{text-align:left;background:none;border:0;font:inherit;color:var(--ink);padding:9px 10px;border-radius:8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sugg .sugo:hover,#sugg .sugo:focus{background:var(--bg)}
 html,body{height:100%;margin:0;overflow:hidden;touch-action:pan-x pan-y}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 button,input{font:inherit;color:inherit}
@@ -721,14 +725,60 @@ function el(tag,attrs,text){
 }
 function btn(text,cls,fn){const b=el("button",{"class":cls,type:"button"},text);b.onclick=fn;return b}
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
-function ask(msg,def,cb){
+// ---- Suggestions while typing: words written before in the same kind of field, the most used first.
+// Only reads what is saved; picking one just fills the field.
+function sugUniq(arr){
+  const cnt=new Map(),first=new Map();
+  arr.forEach((t,i)=>{t=String(t==null?"":t).replace(/\s+/g," ").trim();if(!t||t.length>80)return;const k=t.toLowerCase();cnt.set(k,(cnt.get(k)||0)+1);if(!first.has(k))first.set(k,[t,i])});
+  return [...first.entries()].sort((a,b)=>cnt.get(b[0])-cnt.get(a[0])||a[1][1]-b[1][1]).map(e=>e[1][0]);
+}
+function sugHide(){const b=document.getElementById("sugg");if(b)b.hidden=true;sugHide.for=null}
+function sugAttach(inp,src){
+  inp.setAttribute("autocomplete","off");
+  const show=()=>{
+    const q=inp.value.replace(/\s+/g," ").trim().toLowerCase();if(!q||document.activeElement!==inp){sugHide();return}
+    let list=[];try{list=src()||[]}catch(e){}
+    const st=[],inn=[];list.forEach(t=>{const l=t.toLowerCase();if(l===q)return;if(l.startsWith(q))st.push(t);else if(l.indexOf(q)>=0)inn.push(t)});
+    const hits=st.concat(inn).slice(0,6);if(!hits.length){sugHide();return}
+    let b=document.getElementById("sugg");if(!b){b=el("div",{id:"sugg",role:"listbox"});document.body.appendChild(b)}
+    b.textContent="";hits.forEach(t=>{const o=el("button",{type:"button",role:"option","class":"sugo"},t);
+      o.onpointerdown=e=>{e.preventDefault();inp.value=t;inp.dispatchEvent(new Event("input",{bubbles:true}));sugHide();inp.focus()};b.appendChild(o)});
+    b.hidden=false;sugHide.for=inp;
+    // under the field, or above it when the field is in the lower half (the keyboard and the add bar are there)
+    const r=inp.getBoundingClientRect(),vv=window.visualViewport,vh=vv?vv.height+vv.offsetTop:innerHeight,w=Math.max(180,Math.min(r.width,innerWidth-16));
+    b.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";b.style.width=w+"px";
+    if(r.top>vh*0.45){b.style.top="";b.style.bottom=(innerHeight-r.top+4)+"px"}else{b.style.bottom="";b.style.top=(r.bottom+4)+"px"}
+  };
+  inp.addEventListener("input",show);inp.addEventListener("focus",show);
+  inp.addEventListener("blur",()=>setTimeout(()=>{if(sugHide.for===inp)sugHide()},120));
+  inp.addEventListener("keydown",e=>{if(e.key==="Escape"&&sugHide.for===inp){sugHide();e.stopPropagation()}});
+}
+// where the words come from
+const SUG={
+  // the add bar: whatever this section's lists (and its history) have held
+  add:()=>{
+    const v=ui.view,txt=a=>a.flatMap(l=>l.items.map(i=>i.text)),rem=sec=>getRemoved().filter(r=>r.sec===sec).flatMap(r=>r.items.map(i=>i.text));
+    if(v==="meal"||v==="stock")return sugUniq(state.stock.concat(state.meals.flatMap(m=>m.ingredients||[])));
+    if(v==="place")return sugUniq(state.places.flatMap(p=>p.items||[]).concat(txt(state.llists)));
+    if(todo())return sugUniq(txt(state.tlists).concat(state.tdone.map(d=>d.text),state.tquick.map(q=>q.text),rem("todo")));
+    if(logi())return sugUniq(txt(state.llists).concat(state.lquick.map(q=>q.text),state.places.flatMap(p=>p.items||[]),rem("logistics")));
+    if(ideas())return sugUniq(txt(state.ilists).filter(t=>!/^https?:/i.test(t)));
+    return sugUniq(txt(state.lists).concat(rem("food"),state.stock));
+  },
+  bud:k=>()=>sugUniq(state.blists.flatMap(b=>b.items.filter(r=>r.k===k).map(r=>r.text)).concat(BEXAMPLE.filter(e=>e[0]===k).map(e=>e[1]))),
+  data:(f,j)=>()=>sugUniq(f.items.map(r=>r.c[j])),
+  furn:()=>sugUniq(state.plists.flatMap(p=>(p.items||[]).concat(...(p.x&&p.x.floors||[]).map(fl=>fl.items||[]))).filter(i=>i&&i.t==="f").map(i=>i.text)),
+  phase:()=>sugUniq(state.plists.filter(p=>p.x&&p.x.kind==="schedule").flatMap(p=>p.items.map(i=>i.text)))
+};
+function ask(msg,def,cb,src){
   const d=$("dlg"),inp=$("dinp"),txt=def!==null;
   $("dmsg").textContent=msg;inp.hidden=!txt;inp.value=txt?def:"";
   d.returnValue="";
   d.onclose=()=>{d.onclose=null;if(d.returnValue==="ok")cb(txt?inp.value:true)};
+  inp._src=src||null;if(!inp._sug){inp._sug=1;sugAttach(inp,()=>inp._src?inp._src():[])}
   d.showModal();if(txt){inp.focus();inp.select()}
 }
-const askText=(m,def,cb)=>ask(m,def,v=>{const t=v.trim();if(t)cb(cap(t))});
+const askText=(m,def,cb,src)=>ask(m,def,v=>{const t=v.trim();if(t)cb(cap(t))},src);
 const askYes=(m,cb)=>ask(m,null,cb);
 // The same 26 colors are used for sketches and for the app's colors in Settings.
 const COLORS=[["Musta","#000000"],["Harmaa","#6B7280"],["Valkoinen","#FFFFFF"],["Punainen","#E53935"],["Tummanpunainen","#8E1B1B"],["Syvä pinkki","#BE185D"],["Pinkki","#EC4899"],["Ruusu","#F472B6"],["Vaaleanpunainen","#F9D0DE"],["Pehmeä pinkki","#FADBE7"],["Punerva","#FCE7EF"],["Haalea pinkki","#FDF2F8"],["Hento pinkki","#FEF8FB"],["Oranssi","#F97316"],["Keltainen","#FACC15"],["Kerma","#FEF3C7"],["Limetti","#84CC16"],["Vihreä","#16A34A"],["Sinivihreä","#0E7C66"],["Syvä turkoosi","#0D9488"],["Turkoosi","#14B8A6"],["Akva","#5EEAD4"],["Vaalea turkoosi","#CCFBF1"],["Minttu","#DCEFE6"],["Syaani","#06B6D4"],["Vaaleansininen","#BFDBFE"],["Sininen","#2563EB"],["Laivastonsininen","#1E3A8A"],["Violetti","#7C3AED"],["Ruskea","#8B5A2B"]];
@@ -766,7 +816,7 @@ const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r=
 
 function render(){
   if(ui.view==="recipe"&&!recipe())ui.view="recipes";
-  document.querySelectorAll(".qfloat,.qtmp,.dpal,.ffbar").forEach(n=>n.remove());document.body.classList.remove("ffull");
+  document.querySelectorAll(".qfloat,.qtmp,.dpal,.ffbar").forEach(n=>n.remove());sugHide();document.body.classList.remove("ffull");
   const v=ui.view,cur=current(),main=$("main");
   const lv=v==="list";
   $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;$("setb").hidden=!lv;
@@ -905,6 +955,7 @@ function nameForm(m,o){
   inp.value=o.value||"";if(o.focus)inp.setAttribute("data-focus","1");
   const b=btn(o.ok,"qx qplus",null);b.type="submit";f.append(inp,b);
   f.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(t)o.go(cap(t))};
+  if(o.sugg)sugAttach(inp,o.sugg);
   m.appendChild(f);return inp;
 }
 const closeMenu=()=>{ui.qopen=false;ui.qedit=false;ui.qnewcat=false;ui.qsub=null};
@@ -935,8 +986,8 @@ function renameBtn(label,cls,key,name,set){
   return menuBtn(label,cls,key,m=>{m.classList.add("qwide");nameForm(m,{value:name,ph:"Uusi nimi",ok:"OK",focus:true,top:true,go:n=>{closeMenu();set(n);save();render()}})});
 }
 // a "+ new" button with just a name field
-function newBtn(label,cls,key,ph,def,make){
-  return menuBtn(label,cls,key,m=>{m.classList.add("qwide");nameForm(m,{value:def||"",ph:ph,ok:"Luo",focus:true,top:true,go:n=>{closeMenu();make(n)}})});
+function newBtn(label,cls,key,ph,def,make,sugg){
+  return menuBtn(label,cls,key,m=>{m.classList.add("qwide");nameForm(m,{value:def||"",ph:ph,ok:"Luo",focus:true,top:true,sugg:sugg,go:n=>{closeMenu();make(n)}})});
 }
 // a "+ new list" style menu: saved names for this section (editable), and a field for any other name
 function savedNamesMenu(m,sec,o){
@@ -2052,7 +2103,7 @@ function renderBudget(main){
       if(grouped&&fold.indexOf(gk)>=0)return;
       const row=el("div",{"class":"brow"+(grouped?" bin":"")});
       const t=el("textarea",{rows:"1",placeholder:ph,"aria-label":title+": nimi",enterkeyhint:"next","class":"bname"});t.value=r.text||"";if(!edit){t.readOnly=true;t.tabIndex=-1}
-      const fitT=()=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"};requestAnimationFrame(fitT);
+      const fitT=()=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"};requestAnimationFrame(fitT);if(edit)sugAttach(t,SUG.bud(k));
       const a=el("input",{type:"text",inputmode:"decimal","class":"bamt",value:r.a===""||r.a==null?"":String(r.a).replace(".",","),placeholder:"0","aria-label":(r.text||title)+": summa euroina"});
       const fq=el("select",{"aria-label":"Kuinka usein"});[["m","€/kk"],["w","€/vk"],["y","€/v"]].forEach(([v,l])=>{const o=el("option",{value:v},l);if((r.f||"m")===v)o.selected=true;fq.appendChild(o)});
       const x=el("button",{"class":"bx",type:"button","aria-label":"Poista "+(r.text||"rivi")},"\u00D7");
@@ -2472,7 +2523,7 @@ function renderSchedule(main,p,edit){
   const unitName={d:"päivä",w:"viikko",m:"kuukausi",y:"vuosi"}[u];
   p.items.forEach((r,ri)=>{
     const tr=el("tr"),nm=el("th",{"class":"gname"});
-    const t=btn(r.text,"gn",()=>askText("Vaiheen nimi:",r.text,v=>{r.text=v;save();render()}));t.disabled=!edit;
+    const t=btn(r.text,"gn",()=>askText("Vaiheen nimi:",r.text,v=>{r.text=v;save();render()},SUG.phase));t.disabled=!edit;
     const days=rowDays(r);if(days)t.appendChild(el("small",{}," "+durText(days,u).replace(" viikkoa"," vk").replace(" viikko"," vk").replace(" päivää"," pv").replace(" päivä"," pv")));
     nm.appendChild(t);tr.appendChild(nm);
     // how full each column is: 2 = every day marked, 1 = some days, 0 = none
@@ -2491,7 +2542,7 @@ function renderSchedule(main,p,edit){
   wrap.appendChild(tb);main.appendChild(wrap);
   const k="gs-"+p.id+u;wrap.scrollLeft=ui[k]||0;wrap.onscroll=()=>{ui[k]=wrap.scrollLeft};
   if(!edit){main.appendChild(el("div",{"class":"note"},"Vaihda päivien, viikkojen, kuukausien ja vuosien välillä zoomataksesi; vaaleampi ruutu on vain osittain merkitty. Muuta aikataulua Muokkaa-painikkeella."));return}
-  main.appendChild(newBtn("+ Lisää vaihe","btn","phase-"+p.id,"Uuden vaiheen nimi","Vaihe "+(p.items.length+1),v=>{p.items.push({id:uid(),text:v,d:[]});save();render()}));
+  main.appendChild(newBtn("+ Lisää vaihe","btn","phase-"+p.id,"Uuden vaiheen nimi","Vaihe "+(p.items.length+1),v=>{p.items.push({id:uid(),text:v,d:[]});save();render()},SUG.phase));
   main.appendChild(el("div",{"class":"note"},"Merkitse "+{d:"päivä",w:"viikko",m:"kuukausi",y:"vuosi"}[u]+" vaiheelle napauttamalla ruutua, ja poista merkintä napauttamalla uudelleen. Merkinnät säilyvät, kun vaihdat päivien, viikkojen, kuukausien ja vuosien välillä; vaaleampi ruutu on vain osittain merkitty. Nimeä vaihe uudelleen napauttamalla sen nimeä."));
 }
 
@@ -2672,7 +2723,7 @@ function furnForm(m,o){
   m.classList.add("qwide");if(o.head)m.appendChild(el("div",{"class":"qhead"},o.head));
   const f=el("form",{"class":"qform"}),fld=(lab,val,k,type)=>{const l=el("label",{"class":"qfld"}),i=el("input",{type:type||"number",step:"any",min:"1",inputmode:type?"text":"decimal","data-k":k});i.value=val;if(k==="text")i.setAttribute("data-focus","1");l.append(el("span",{},lab),i);f.appendChild(l);return i};
   const it=o.it||{};
-  fld("Nimi",it.text||"","text","text");fld("Leveys (cm)",it.w?cmTxt(it.w):"","w");fld("Syvyys (cm)",it.h?cmTxt(it.h):"","h");
+  sugAttach(fld("Nimi",it.text||"","text","text"),SUG.furn);fld("Leveys (cm)",it.w?cmTxt(it.w):"","w");fld("Syvyys (cm)",it.h?cmTxt(it.h):"","h");
   const r=el("div",{"class":"qyes"}),ok=btn(o.ok||"OK","qx qplus",null);ok.type="submit";
   (o.extra||[]).forEach(b=>r.appendChild(b));r.appendChild(ok);f.appendChild(r);
   f.onsubmit=e=>{
@@ -4521,7 +4572,7 @@ function renderData(main){
       if(edit){
         const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"sentences","aria-label":"Rivi "+(i+1)+", sarake "+(j+1),"data-r":String(i),"data-c":String(j)});
         inp.value=r.c[j]||"";if(bold)inp.className="b";if(zOf(r,j))inp.style.fontSize=zF(zOf(r,j))+"em";
-        inp.oninput=()=>{r.c[j]=inp.value;save()};
+        inp.oninput=()=>{r.c[j]=inp.value;save()};sugAttach(inp,SUG.data(f,j));
         inp.onfocus=()=>{ui.dcell={id:r.id,j:j};bb.setAttribute("aria-pressed",String(!!(r.b&&r.b[j])))};
         inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const nx=tb.querySelector('input[data-r="'+(i+1)+'"][data-c="'+j+'"]');if(nx)nx.focus();else inp.blur()}};
         inp.onblur=()=>setTimeout(()=>{
@@ -4744,7 +4795,7 @@ function kForm(title,fields,o,go,del,kind){
   fields.forEach(F=>{
     const l=el("label",{"class":"kfld"}),i=F.type==="area"?el("textarea",{rows:"2"}):el("input",{type:F.type==="num"?"text":F.type||"text"});
     if(F.type==="num")i.setAttribute("inputmode","decimal");if(F.ph)i.placeholder=F.ph;i.dataset.k=F.k;
-    if(kind&&(F.type==="text"||!F.type)){const past=kPast(kind,F.k);if(past.length){const id="kl-"+kind+"-"+F.k,dl=el("datalist",{id:id});past.forEach(t=>dl.appendChild(el("option",{value:t})));l.appendChild(dl);i.setAttribute("list",id);i.autocomplete="off"}}
+    if(kind&&(F.type==="text"||!F.type))sugAttach(i,()=>kPast(kind,F.k));
     const v=o[F.k];i.value=v==null?"":F.type==="num"?String(v).replace(".",","):v;
     l.append(el("span",{},F.label),i);f.appendChild(l);
   });
@@ -5558,8 +5609,9 @@ $("meals").setAttribute("aria-haspopup","menu");
 $("setb").onclick=()=>{ui.view="settings";render()};
 $("recipes").onclick=()=>{ui.view="recipes";render()};
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";ui.dataEdit=false;nav();render()});
+sugAttach($("newItem"),SUG.add);
 $("add").onsubmit=e=>{
-  e.preventDefault();
+  e.preventDefault();sugHide();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
   if(!t)return;
   else if(ui.view==="meal")meal().ingredients.push(t);
