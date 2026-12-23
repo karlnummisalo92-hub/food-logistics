@@ -4730,12 +4730,21 @@ function renderDogTabs(){
   if(cur)tabArrows(tabs,state.klists,cur.id,sl);
 }
 // a form in the dialog: fields [{k,label,type:"text"|"date"|"num"|"area",ph}], filled from o; save gets the values
-function kForm(title,fields,o,go,del){
+// what was written in a field before, newest first: offered as suggestions while typing (all dogs, same kind of entry)
+function kPast(kind,key){
+  const seen=new Set(),out=[];let rows=[];
+  if(kind==="info")rows=state.klists.map(d=>({v:(d.x||{})[key],d:""}));
+  else state.klists.forEach(d=>d.items.forEach(i=>{if(i.k===kind)rows.push({v:i[key],d:i.d||i.s||""})}));
+  rows.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).forEach(r=>{const t=String(r.v||"").trim(),l=t.toLowerCase();if(t&&!seen.has(l)){seen.add(l);out.push(t)}});
+  return out.slice(0,40);
+}
+function kForm(title,fields,o,go,del,kind){
   const d=$("idlg"),box=$("ibox");box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
   const f=el("form",{"class":"kform"});f.appendChild(el("h2",{},title));
   fields.forEach(F=>{
     const l=el("label",{"class":"kfld"}),i=F.type==="area"?el("textarea",{rows:"2"}):el("input",{type:F.type==="num"?"text":F.type||"text"});
     if(F.type==="num")i.setAttribute("inputmode","decimal");if(F.ph)i.placeholder=F.ph;i.dataset.k=F.k;
+    if(kind&&(F.type==="text"||!F.type)){const past=kPast(kind,F.k);if(past.length){const id="kl-"+kind+"-"+F.k,dl=el("datalist",{id:id});past.forEach(t=>dl.appendChild(el("option",{value:t})));l.appendChild(dl);i.setAttribute("list",id);i.autocomplete="off"}}
     const v=o[F.k];i.value=v==null?"":F.type==="num"?String(v).replace(".",","):v;
     l.append(el("span",{},F.label),i);f.appendChild(l);
   });
@@ -4760,11 +4769,11 @@ function kEdit(dog,k,it){
     if(v[F.need]==null||v[F.need]===""){toast(F.need==="kg"?"Anna paino":"Anna nimi tai kuvaus");return false}
     const dd=D();let t=it&&dd.items.find(x=>x.id===it.id);if(!t){t={id:uid(),k:k};dd.items.push(t)}
     F.f.forEach(x=>{const val=v[x.k];if(val==null||val==="")delete t[x.k];else t[x.k]=val});save();render();
-  },it?()=>{const dd=D();dd.items=dd.items.filter(x=>x.id!==it.id);save();render()}:null);
+  },it?()=>{const dd=D();dd.items=dd.items.filter(x=>x.id!==it.id);save();render()}:null,k);
 }
 function dogInfo(dog){
   kForm("Koiran tiedot",[{k:"name",label:"Nimi",type:"text"},{k:"breed",label:"Rotu",type:"text"},{k:"born",label:"Syntymäpäivä",type:"date"},{k:"sex",label:"Sukupuoli",type:"text",ph:"esim. narttu, uros, kastroitu"},{k:"chip",label:"Sirunumero / rekisterinumero",type:"text"},{k:"note",label:"Muuta (allergiat, vakuutus…)",type:"area"}],
-    Object.assign({name:dog.name},dog.x||{}),v=>{const d=state.klists.find(x=>x.id===dog.id)||dog;if(v.name)d.name=cap(v.name);d.x=d.x||{kind:"dog"};["breed","born","sex","chip","note"].forEach(k=>{if(v[k])d.x[k]=v[k];else delete d.x[k]});save();render()});
+    Object.assign({name:dog.name},dog.x||{}),v=>{const d=state.klists.find(x=>x.id===dog.id)||dog;if(v.name)d.name=cap(v.name);d.x=d.x||{kind:"dog"};["breed","born","sex","chip","note"].forEach(k=>{if(v[k])d.x[k]=v[k];else delete d.x[k]});save();render()},null,"info");
 }
 // weight over time: a line through the weighings, kg on the left, the first and last date below
 function kChart(ws,born){
