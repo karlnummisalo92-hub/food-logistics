@@ -386,6 +386,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud .brate{text-align:right}
 .bud .brate b{font-size:1.25rem}
 .bud .bsub.bsmall{font-size:.72rem}
+.bud .bsave{font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
 .bud .bstack{display:flex;gap:2px;height:14px;margin:14px 0 8px}
 .bud .bstack span{min-width:0;height:100%}
 .bud .bstack span:first-child{border-radius:4px 0 0 4px}.bud .bstack span:last-child{border-radius:0 4px 4px 0}.bud .bstack span:only-child{border-radius:4px}
@@ -2200,7 +2201,7 @@ function paintTop(top,b){
   const S=bsum(b),card=el("div",{"class":"bcard"}),hero=el("div",{"class":"bhero"}),L=el("div"),Rt=el("div",{"class":"brate"});
   L.append(el("div",{"class":"bsub"},"Jää käteen kuukaudessa"),el("div",{"class":"bbig"},euro(S.left)));
   const rate=S.inc>0?(S.inv+Math.max(0,S.left))/S.inc*100:0;
-  Rt.append(el("div",{"class":"bsub"},"Säästöaste"),el("b",{},S.inc>0?pct(rate):"–"),el("div",{"class":"bsub bsmall"},"säästöt + sijoitukset"));
+  Rt.append(el("div",{"class":"bsub"},"Säästöaste"),el("b",{},S.inc>0?pct(rate):"–"),el("div",{"class":"bsub bsmall"},"säästöt + sijoitukset"),el("div",{"class":"bsave"},S.inc>0?euro(S.inv+Math.max(0,S.left))+"/kk":""));
   hero.append(L,Rt);card.appendChild(hero);
   if(S.inc>0){
     const parts=[["Menot",S.exp,"--b-exp"],["Sijoitukset",S.inv,"--b-inv"],["Jää käteen",Math.max(0,S.left),"--b-sav"]],tot=Math.max(S.inc,S.exp+S.inv);
