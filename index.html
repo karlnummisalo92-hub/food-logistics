@@ -403,6 +403,20 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud .bsr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:4px 0;font-variant-numeric:tabular-nums}
 .bud .bsn1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bud .bsp{color:var(--muted)}.bud .bsv{font-weight:700;text-align:right;min-width:6.5em}
 .bud .bsn{font-size:.8rem;color:var(--muted);margin-top:4px}
+.bud .bsh2{margin-top:12px}
+.bud .bsacc{border-top:1px solid var(--line);padding:4px 0}
+.bud .bsah{font-weight:700}.bud .bsub{font-size:.86rem;padding:2px 0 2px 14px;color:var(--ink)}.bud .bsub .bsv{font-weight:600}
+.bud .bsplitb.bsdet{margin-top:10px;font:inherit;font-size:.8rem;font-weight:600;border:1.5px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:4px 12px;cursor:pointer}
+.bud .bacs.on{color:var(--accent)}
+.qmenu.qwide.bsmenu{width:min(46ch,calc(100vw - 24px))}
+.bstw{overflow-x:auto;max-height:60vh;overflow-y:auto}
+.bstab small{display:block;font-size:.7rem;color:var(--muted);font-weight:500}
+.bstab .bsthn{display:block;max-width:7em;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+.bsmenu .bsn{font-size:.78rem;color:var(--muted);margin-top:6px}
+.bstab{border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums;width:100%}
+.bstab th,.bstab td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.bstab th:first-child,.bstab td:first-child{text-align:left;white-space:normal;min-width:5.5em}
+.bstab th{font-size:.74rem;color:var(--muted);font-weight:600}.bstab .bstot td{font-weight:700;border-bottom:0}
 .bud .brow{display:grid;grid-template-columns:minmax(0,1fr) 6.2em auto 28px;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
 .bud .brow input,.bud .brow select,.bud .bfld input{font:inherit;font-size:.95rem;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px;min-width:0;width:100%}
 .bud .brow input:focus,.bud .brow select:focus,.bud .bfld input:focus{outline:none;border-color:var(--accent);background:var(--bg)}
@@ -1962,7 +1976,7 @@ function renderBudget(main){
   function shareBar(n,r){
     const S=S0(),m=bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],base=r.k==="i"?S.inc:S.inc||1,p=S.inc>0?m/base*100:0;n.textContent="";
     const k=r.k==="e"?"--b-exp":r.k==="s"?"--b-inv":"--b-sav",bb=el("b");bb.style.width=Math.min(100,Math.max(0,p))*0.7+"%";bb.style.background=r.k==="i"?"var(--muted)":"var("+k+")";
-    const split=r.k==="i"&&B().x&&B().x.split&&S.inc>0?"  ·  menoista\u00A0"+euro(S.exp*m/S.inc).replace(/\s/g,"\u00A0")+"/kk":"";
+    const split=r.k==="i"&&B().x&&B().x.split&&S.inc>0?"  ·  menoihin ja sijoituksiin\u00A0"+euro((S.exp+S.inv)*m/S.inc).replace(/\s/g,"\u00A0")+"/kk":"";
     n.append(bb,el("span",{},(S.inc>0?pct(p)+(r.k==="i"?" tuloista":" tuloista"):"")+(r.f&&r.f!=="m"?"  ·  "+euro(m)+"/kk":"")+split));
   }
   root.appendChild(top);
@@ -2018,6 +2032,15 @@ function renderBudget(main){
           if(gsel.value)q.g=gsel.value;else delete q.g;save();render()};
         meta.appendChild(gsel);
       }
+      if((k==="e"||k==="s")&&b.x&&b.x.split){ // which account the sum is paid from
+        const asel=el("select",{"class":"bgs bacs","aria-label":"Tili: "+(r.text||title)});
+        [["","Tili \u25BE"]].concat(baccounts(B()).map(g=>[g,g]),[["+","Uusi tili\u2026"]]).forEach(([v,l])=>{const o=el("option",{value:v},l);if((r.ac||"")===v)o.selected=true;asel.appendChild(o)});
+        if(r.ac)asel.classList.add("on");
+        asel.onchange=()=>{const q=RR();if(!q)return;
+          if(asel.value==="+"){asel.value=q.ac||"";askText("Uuden tilin nimi:","",n=>{const bb=B();bb.x.accounts=(bb.x.accounts||[]).filter(x=>x!==n).concat(BACC.indexOf(n)<0?[n]:[]);const q2=RR();if(q2)q2.ac=n;save();render()});return}
+          if(asel.value)q.ac=asel.value;else delete q.ac;save();render()};
+        meta.appendChild(asel);
+      }
       row.append(t,a,fq,x,meta);card.appendChild(row);
     });
     const ad=el("button",{"class":"badd",type:"button"},"+ "+addTxt);
@@ -2031,14 +2054,34 @@ function renderBudget(main){
   if(ui.bfocus){const id=ui.bfocus;ui.bfocus=null;queueMicrotask(()=>{const n=document.querySelector('.bud [data-share="'+id+'"]');const i=n&&n.parentNode.querySelector("input");if(i){i.focus();i.scrollIntoView({block:"center"})}})}
 }
 // the expenses shared between the incomes in proportion to them: each income's share and its part of the expenses
+const BACC=["Tili 1","Tili 2"];
+const baccounts=b=>{const a=BACC.concat((b.x&&b.x.accounts)||[]);b.items.forEach(r=>{if(r.ac&&a.indexOf(r.ac)<0)a.push(r.ac)});return a};
 function paintSplit(n,b){
-  n.textContent="";const S=bsum(b),inc=b.items.filter(r=>r.k==="i"&&bnum(r.a)>0),m=r=>bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0];
-  n.appendChild(el("div",{"class":"bsh"},"Menot jaettuna tulojen suhteessa"));
-  if(inc.length<2||!S.inc){n.appendChild(el("div",{"class":"bsn"},"Lisää vähintään kaksi tuloa summineen, niin menot jaetaan niiden suhteessa."));return}
-  const ratio=inc.map(r=>Math.round(m(r)/S.inc*100)).join(" : ");
-  inc.forEach(r=>{const sh=m(r)/S.inc,row=el("div",{"class":"bsr"});
-    row.append(el("span",{"class":"bsn1"},r.text||"Tulo"),el("span",{"class":"bsp"},pct(sh*100)),el("span",{"class":"bsv"},euro(S.exp*sh)+"/kk"));n.appendChild(row)});
-  n.appendChild(el("div",{"class":"bsn"},"Suhde "+ratio+"  ·  menot yhteensä "+euro(S.exp)+"/kk"));
+  n.textContent="";const S=bsum(b),m=r=>bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],inc=b.items.filter(r=>r.k==="i"&&m(r)>0),pay=b.items.filter(r=>(r.k==="e"||r.k==="s")&&m(r)>0),tot=S.exp+S.inv;
+  const hd=el("div",{"class":"bsh"});hd.append(el("span",{},"Menot ja sijoitukset jaettuna tulojen suhteessa"));n.appendChild(hd);
+  if(inc.length<2||!S.inc){n.appendChild(el("div",{"class":"bsn"},"Lisää vähintään kaksi tuloa summineen, niin menot ja sijoitukset jaetaan niiden suhteessa."));return}
+  const sh=inc.map(r=>m(r)/S.inc),nm=r=>r.text||"Tulo",E=v=>euro(v).replace(/\s/g,"\u00A0")+"/kk";
+  inc.forEach((r,i)=>{const row=el("div",{"class":"bsr"});row.append(el("span",{"class":"bsn1"},nm(r)),el("span",{"class":"bsp"},pct(sh[i]*100)),el("span",{"class":"bsv"},E(tot*sh[i])));n.appendChild(row)});
+  n.appendChild(el("div",{"class":"bsn"},"Suhde "+sh.map(x=>Math.round(x*100)).join(" : ")+"  ·  menot "+E(S.exp)+(S.inv?" + sijoitukset "+E(S.inv):"")));
+  // by account: how much each income puts on each account every month
+  if(pay.some(r=>r.ac)){
+    const accs=baccounts(b).filter(a=>pay.some(r=>r.ac===a));if(pay.some(r=>!r.ac))accs.push("");
+    n.appendChild(el("div",{"class":"bsh bsh2"},"Tileittäin"));
+    accs.forEach(a=>{const sum=pay.filter(r=>(r.ac||"")===a).reduce((t,r)=>t+m(r),0),box=el("div",{"class":"bsacc"}),h=el("div",{"class":"bsr bsah"});
+      h.append(el("span",{"class":"bsn1"},a||"Ei tiliä"),el("span",{"class":"bsp"},""),el("span",{"class":"bsv"},E(sum)));box.appendChild(h);
+      inc.forEach((r,i)=>{const row=el("div",{"class":"bsr bsub"});row.append(el("span",{"class":"bsn1"},nm(r)+" siirtää"),el("span",{"class":"bsp"},pct(sh[i]*100)),el("span",{"class":"bsv"},E(sum*sh[i])));box.appendChild(row)});
+      n.appendChild(box)});
+  }else n.appendChild(el("div",{"class":"bsn"},"Valitse menoille ja sijoituksille tili (Tili \u25BE rivin alla), niin näet, paljonko kukin tulo siirtää millekin tilille."));
+  // every expense and investment, with each income's part of it
+  const mb=menuBtn("Erittely menoittain \u25BE","bsplitb bsdet","bsplitdet",mm=>{
+    mm.classList.add("qwide","bsmenu");mm.appendChild(el("div",{"class":"qhead"},"Kunkin tulon osuus"));
+    const tb=el("table",{"class":"bstab"}),hr=el("tr");hr.append(el("th",{},"Meno"),el("th",{},"Yht."));inc.forEach((r,i)=>{const th=el("th",{});th.append(el("span",{"class":"bsthn"},nm(r)),el("small",{},pct(sh[i]*100)));hr.appendChild(th)});tb.appendChild(hr);
+    const line=(lab,v,cls,sub)=>{const tr=el("tr",cls?{"class":cls}:{}),td=el("td",{},lab);if(sub)td.appendChild(el("small",{},sub));tr.append(td,el("td",{},euro(v)));sh.forEach(x=>tr.appendChild(el("td",{},euro(v*x))));tb.appendChild(tr)};
+    pay.forEach(r=>line(r.text||(r.k==="s"?"Sijoitus":"Meno"),m(r),"",[r.k==="s"?"sijoitus":"",r.ac||""].filter(Boolean).join(" \u00B7 ")));
+    line("Yhteensä",tot,"bstot");
+    const w=el("div",{"class":"bstw"});w.appendChild(tb);mm.appendChild(w);mm.appendChild(el("div",{"class":"bsn"},"Summat euroina kuukaudessa."));
+  });
+  n.appendChild(mb);
 }
 // headline: what is left a month, the saving rate, and where each euro of income goes
 function paintTop(top,b){
