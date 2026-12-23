@@ -402,11 +402,14 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud .brow input.bamt{text-align:right;font-variant-numeric:tabular-nums}
 .bud .brow select{width:auto;padding:5px 2px;color:var(--muted);font-size:.85rem}
 .bud .brow .bx{border:0;background:none;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:0;line-height:1}
+.bud .brow.bin{margin-left:14px;padding-left:10px;border-left:2px solid var(--line)}
+.bud .bgh+.brow.bin{border-top-color:transparent}
 .bud .bmeta{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0}
 .bud .bmeta .bbar{flex:1;min-width:0}
 .bud .bmeta select.bgs{flex:none;max-width:46%;font:inherit;font-size:.74rem;color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:1px 6px;margin-right:4px}
 .bud .bmeta select.bgs.on{color:var(--ink)}
-.bud .bgh{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:10px 6px 4px;border-top:1px solid var(--line)}
+.bud .bgh{display:flex;justify-content:space-between;font-size:.8rem;font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:.03em;padding:14px 6px 6px;margin-top:6px;border-top:1px solid var(--line)}
+.bud .bgh span:last-child{color:var(--muted);font-weight:600}
 .bud .bgr{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto 3.6em;gap:8px;align-items:center;padding:5px 0;font-size:.86rem}
 .bud .bgn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bud .bgt{height:12px}.bud .bgt b{display:block;height:100%;min-width:2px;background:var(--b-exp);border-radius:0 4px 4px 0}
@@ -1885,7 +1888,7 @@ function bforecast(b){
 }
 const BEXAMPLE=[["i","Palkka (netto)",2600],["e","Vuokra",850,0,"Asuminen"],["e","Ruoka",400,0,"Ruoka"],["e","Sähkö ja vesi",70,0,"Asuminen"],["e","Liikenne",120,0,"Liikenne"],["e","Puhelin ja netti",35,0,"Asuminen"],["e","Vakuutukset",480,"y","Vakuutukset"],["e","Harrastukset",60,0,"Vapaa-aika"],["s","Indeksirahasto",250]];
 // expense groups: these, the budget's own (x.groups) and any a row already has
-const BGROUPS=["Asuminen","Ruoka","Liikenne","Vakuutukset","Terveys","Vapaa-aika","Lainat","Muut"];
+const BGROUPS=["Asuminen","Ruoka","Liikenne","Vakuutukset","Terveys","Vapaa-aika","Kotieläimet","Lainat","Muut"];
 const bgroups=b=>{const a=BGROUPS.concat((b.x&&b.x.groups)||[]);b.items.forEach(r=>{if(r.k==="e"&&r.g&&a.indexOf(r.g)<0)a.push(r.g)});return a};
 const bmon=r=>bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0];
 // expense totals per group, biggest first; rows with no group come last as "Ilman ryhmää"
@@ -1963,7 +1966,7 @@ function renderBudget(main){
     if(grouped){const order=bgsum(b).map(o=>o.g);rows=rows.slice().sort((x,y)=>order.indexOf(x.g||"")-order.indexOf(y.g||""))}
     rows.forEach(r=>{
       if(grouped&&!heads.has(r.g||"")){heads.add(r.g||"");const gh=el("div",{"class":"bgh"});gh.append(el("span",{},r.g||"Ilman ryhmää"),el("span",{"data-gsum":r.g||""}));card.appendChild(gh)}
-      const row=el("div",{"class":"brow"});
+      const row=el("div",{"class":"brow"+(grouped?" bin":"")});
       const t=el("input",{type:"text",value:r.text||"",placeholder:ph,"aria-label":title+": nimi",enterkeyhint:"next"});
       const a=el("input",{type:"text",inputmode:"decimal","class":"bamt",value:r.a===""||r.a==null?"":String(r.a).replace(".",","),placeholder:"0","aria-label":(r.text||title)+": summa euroina"});
       const fq=el("select",{"aria-label":"Kuinka usein"});[["m","€/kk"],["w","€/vk"],["y","€/v"]].forEach(([v,l])=>{const o=el("option",{value:v},l);if((r.f||"m")===v)o.selected=true;fq.appendChild(o)});
