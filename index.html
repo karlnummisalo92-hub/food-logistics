@@ -322,7 +322,6 @@ li .qb:disabled{color:var(--line);cursor:default}
 li .amt{flex:none;width:64px;padding:6px 6px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:.9rem;background:var(--surface);color:var(--ink)}
 li.done .qty b,li.done .amt{color:var(--done)}
 li.head span{font-weight:700}
-li .ttop{font-weight:650}
 li.done span{color:var(--done);text-decoration:line-through}
 li .x{background:none;border:0;color:var(--muted);font-size:1.3rem;cursor:pointer;padding:2px 8px}
 li .grip{flex:none;background:none;border:0;color:var(--muted);cursor:grab;touch-action:none;padding:8px 4px 8px 0;margin:-8px 0;line-height:0}
@@ -1416,7 +1415,7 @@ function renderList(main,cur){
       if(todo()&&cb.checked)scheduleArchive();
     };
     if(tsel){cb.checked=ui.tsel.has(it.id);cb.setAttribute("aria-label","Valitse "+it.text);cb.onchange=()=>{if(cb.checked)ui.tsel.add(it.id);else ui.tsel.delete(it.id);render()}}
-    const t=el("span",it.indent?{}:{"class":"ttop"},it.text);
+    const t=el("span",{},it.text);
     if(ideas())t.onclick=()=>openIdea(it,false);else if(tsel)t.onclick=()=>{if(ui.tsel.has(it.id))ui.tsel.delete(it.id);else ui.tsel.add(it.id);render()};else inlineEdit(t,it.text,n=>{it.text=n});
     li.append(grip,t);
     if(todo()){
@@ -5613,13 +5612,14 @@ sugAttach($("newItem"),SUG.add);
 $("add").onsubmit=e=>{
   e.preventDefault();sugHide();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
-  if(!t)return;
-  else if(ui.view==="meal")meal().ingredients.push(t);
+  if(!t)return;let atTop=false;
+  if(ui.view==="meal")meal().ingredients.push(t);
   else if(ui.view==="stock")state.stock.push(t);
   else if(ui.view==="place"){const p=place();if(p.items.indexOf(t)<0)p.items.push(t)}
-  else if(ideas()&&isUrl){let host=raw;try{host=new URL(raw).hostname.replace(/^www\./,"")}catch(e){}current().items.push({id:uid(),text:host,done:false,indent:0,links:[raw],images:[],note:""})}
-  else current().items.push({id:uid(),text:t,done:false,indent:0});
-  inp.value="";save();render();inp.focus();showLast();
+  else if(ideas()&&isUrl){let host=raw;try{host=new URL(raw).hostname.replace(/^www\./,"")}catch(e){}current().items.unshift({id:uid(),text:host,done:false,indent:0,links:[raw],images:[],note:""});atTop=true}
+  else{current().items.unshift({id:uid(),text:t,done:false,indent:0});atTop=true}
+  // a new row goes to the top of the list, and the list shows its top
+  inp.value="";save();render();inp.focus();if(atTop){const m=$("main");m.scrollTop=0;requestAnimationFrame(()=>{m.scrollTop=0})}else showLast();
 };
 // after adding, the new row (the last one) stays in sight above the add field and the keyboard
 function showLast(){
