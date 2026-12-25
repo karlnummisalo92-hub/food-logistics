@@ -18,6 +18,9 @@
 #sugg[hidden]{display:none}
 #sugg .sugo{text-align:left;background:none;border:0;font:inherit;color:var(--ink);padding:9px 10px;border-radius:8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sugg .sugo:hover,#sugg .sugo:focus{background:var(--bg)}
+.bar .mv{white-space:nowrap}
+.ttext{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:1rem;line-height:1.45;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;resize:vertical;white-space:pre-wrap}
+.ttext:focus{outline:none;border-color:var(--accent)}
 html,body{height:100%;margin:0;overflow:hidden;touch-action:pan-x pan-y}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 button,input{font:inherit;color:inherit}
@@ -1327,7 +1330,8 @@ function renderList(main,cur){
   const bar=el("div",{"class":"bar"});
   bar.appendChild(el("span",{},logi()?cur.items.filter(i=>i.done).length+" / "+cur.items.length+" valittu":left+" / "+cur.items.length+" jäljellä"));
   if(todo())quickMenu(bar,cur);else if(ui.qopen==="task")ui.qopen=false;
-  if(todo()){const tb=btn("Tehdyt"+(state.tdone.length?" ("+state.tdone.length+")":""),"mv",()=>{closeMenu();ui.tq="";ui.tlim=0;ui.view="tdone";render()});tb.title="Tehdyt tehtävät";bar.appendChild(tb)}
+  if(todo()){const tb=btn("Tehdyt"+(state.tdone.length?" ("+state.tdone.length+")":""),"mv",()=>{closeMenu();ui.tq="";ui.tlim=0;ui.view="tdone";render()});tb.title="Tehdyt tehtävät";bar.appendChild(tb);
+    const xb=btn(ui.ttext?"Lista":"Teksti","mv",()=>{closeMenu();ui.ttext=!ui.ttext;render()});xb.setAttribute("aria-pressed",String(!!ui.ttext));xb.title=ui.ttext?"Näytä tavallisena listana":"Näytä lista tekstinä";bar.appendChild(xb)}
   if(!todo())ui.tsel=null;
   const acts=el("div");
   // Food: when something is ticked, a small Move button sits in this row, so the list doesn't jump down
@@ -1386,6 +1390,15 @@ function renderList(main,cur){
       save();render();
     }));
     main.appendChild(sb);
+  }
+  // the same list as plain text, one task per paragraph: only for reading and copying, it changes nothing
+  if(todo()&&ui.ttext){
+    const txt=cur.items.map(it=>"    ".repeat(it.indent||0)+(it.done?"\u2713 ":"")+it.text).join("\n\n");
+    const ta=el("textarea",{"class":"ttext",readonly:"","aria-label":"Lista tekstinä"});ta.value=txt||"";main.appendChild(ta);
+    requestAnimationFrame(()=>{ta.style.height="auto";ta.style.height=Math.max(120,ta.scrollHeight+4)+"px"});
+    const r=el("div",{"class":"srow"});
+    r.appendChild(btn("Kopioi teksti","sm",async()=>{try{await navigator.clipboard.writeText(txt);toast("Kopioitu")}catch(e){ta.focus();ta.select();toast("Valittu: kopioi valikosta")}}));
+    main.appendChild(r);return;
   }
   if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"Ei vielä ideoita. Kirjoita otsikko alle tai liitä linkki.":logi()?"Lista on tyhjä. Kirjoita kohta alle tai valitse tavaroita paikasta Paikat-painikkeella.":todo()?"Ei vielä tehtäviä. Kirjoita tehtävä alle.":"Lista on tyhjä. Kirjoita kohta alle tai lisää aterian ainesosat Ateriat-painikkeella."));return}
   const pend={};
