@@ -529,6 +529,18 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .fsel{border:1.5px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:5px 10px;font-weight:600;margin-left:8px;max-width:40vw}
 .dcan text{font-family:osifont,ISOCPEUR,"Arial Narrow","Roboto Condensed","sans-serif-condensed","Liberation Sans Narrow","Helvetica Neue",Arial,sans-serif;letter-spacing:.01em}
 .qsub{font-size:.78rem;font-weight:600;color:var(--muted);margin:4px 0 -2px}
+.fwheel{display:inline-flex;align-items:center;gap:2px;margin-left:8px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 3px;min-width:0;max-width:52vw;flex:0 1 auto}
+.fwmid{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:min(9.5em,30vw)}
+.fwstrip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;cursor:grab;touch-action:pan-x;outline:none}
+.fwstrip::-webkit-scrollbar{display:none}
+.fwstrip.drag{cursor:grabbing;scroll-snap-type:none}
+.fwname{flex:0 0 100%;scroll-snap-align:center;text-align:center;color:var(--accent);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 2px 0;user-select:none;-webkit-user-select:none}
+.fwdots{display:flex;justify-content:center;gap:3px;padding:1px 0 3px}
+.fwdots i{width:4px;height:4px;border-radius:50%;background:var(--line)}
+.fwdots i.on{background:var(--accent)}
+.fwarr{border:0;background:none;color:var(--muted);width:24px;height:28px;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+.fwarr svg{width:16px;height:16px}
+.fwarr:disabled{opacity:.3;cursor:default}
 .fsel option{color:var(--ink);background:var(--surface)}
 .fadd{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;margin-left:8px}
 body.ffull{overflow:hidden}
@@ -2403,9 +2415,7 @@ function renderPlan(main){
   if(p.x&&p.x.kind==="floor"){
     const fl=pfloors(p),cf=curFloor(p);
     if(fl.length>1){
-      const sel=el("select",{"class":"fsel","aria-label":"Kerros"});
-      fl.forEach(f=>{const o=el("option",{value:f.id},f.name);if(f.id===cf)o.selected=true;sel.appendChild(o)});
-      sel.onchange=()=>{ui.floor[p.id]=sel.value;render()};bar.appendChild(sel);
+      bar.appendChild(floorWheel(p,fl,cf));
     }
     if(edit)bar.appendChild(newBtn("+ Kerros","fadd","floor-"+p.id,"Uuden kerroksen nimi","Kerros "+(fl.length+1),n=>{
       if(!Array.isArray(p.x.floors)||!p.x.floors.length)p.x.floors=[{id:uid(),name:"Kerros 1"}];
@@ -2580,6 +2590,35 @@ const SVGNS="http://www.w3.org/2000/svg";
 const sv=(t,a)=>{const n=document.createElementNS(SVGNS,t);for(const k in a)n.setAttribute(k,a[k]);return n};
 const fdist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return [Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy),t]};
 // floors: p.x.floors=[{id,name}] (none = one floor). it.f = the floor an item is on; none = the first floor.
+// Floor picker: the floors sit side by side in a strip that snaps to one name. Swipe or drag it sideways,
+// turn the mouse wheel over it, or tap ‹ › — the plan shows the floor that stops in the middle. No menu opens.
+function floorWheel(p,fl,cf){
+  const w=el("div",{"class":"fwheel",role:"group","aria-label":"Kerros"});
+  const strip=el("div",{"class":"fwstrip",tabindex:"0","aria-live":"polite"});
+  let idx=Math.max(0,fl.findIndex(f=>f.id===cf));
+  fl.forEach(f=>strip.appendChild(el("div",{"class":"fwname"},f.name)));
+  const dots=el("div",{"class":"fwdots","aria-hidden":"true"});fl.forEach((f,i)=>dots.appendChild(el("i",i===idx?{"class":"on"}:{})));
+  const go=i=>{if(!strip.isConnected)return;i=Math.max(0,Math.min(fl.length-1,i));if(fl[i].id===curFloor(p)){strip.scrollTo({left:i*strip.clientWidth,behavior:"smooth"});return}ui.floor[p.id]=fl[i].id;render()};
+  const a=btn("","fwarr",()=>go(idx-1)),b=btn("","fwarr",()=>go(idx+1));a.innerHTML=CHEV("l");b.innerHTML=CHEV("r");
+  a.setAttribute("aria-label","Edellinen kerros");b.setAttribute("aria-label","Seuraava kerros");a.disabled=idx===0;b.disabled=idx===fl.length-1;
+  // the floor is chosen once the strip comes to rest
+  let t=0,dragging=false;const settle=()=>{if(dragging||!strip.isConnected)return;const i=Math.round(strip.scrollLeft/Math.max(1,strip.clientWidth));
+    [...dots.children].forEach((d,k)=>d.className=k===i?"on":"");
+    clearTimeout(t);t=setTimeout(()=>{const j=Math.round(strip.scrollLeft/Math.max(1,strip.clientWidth));if(j!==idx&&fl[j])go(j)},160)};
+  strip.addEventListener("scroll",settle,{passive:true});
+  // mouse wheel: one notch, one floor
+  let wt=0;strip.addEventListener("wheel",e=>{e.preventDefault();const now=Date.now();if(now-wt<250)return;const d=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(Math.abs(d)<2)return;wt=now;go(idx+(d>0?1:-1))},{passive:false});
+  // mouse drag (touch already scrolls the strip itself)
+  strip.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")return;const x0=e.clientX,s0=strip.scrollLeft;strip.setPointerCapture(e.pointerId);strip.classList.add("drag");dragging=true;clearTimeout(t);
+    const mv=ev=>{strip.scrollLeft=s0-(ev.clientX-x0)};
+    const up=ev=>{strip.removeEventListener("pointermove",mv);strip.removeEventListener("pointerup",up);strip.removeEventListener("pointercancel",up);strip.classList.remove("drag");dragging=false;clearTimeout(t);
+      const dx=ev.clientX-x0;go(Math.abs(dx)>20?idx+(dx<0?1:-1)*Math.max(1,Math.round(Math.abs(dx)/strip.clientWidth)):idx)};
+    strip.addEventListener("pointermove",mv);strip.addEventListener("pointerup",up);strip.addEventListener("pointercancel",up)});
+  strip.onkeydown=e=>{if(e.key==="ArrowLeft"){e.preventDefault();go(idx-1)}else if(e.key==="ArrowRight"){e.preventDefault();go(idx+1)}};
+  const mid=el("div",{"class":"fwmid"});mid.append(strip,dots);w.append(a,mid,b);
+  requestAnimationFrame(()=>{strip.scrollLeft=idx*strip.clientWidth});
+  return w;
+}
 const pfloors=p=>p.x&&Array.isArray(p.x.floors)&&p.x.floors.length?p.x.floors:[{id:"",name:"Kerros 1"}];
 const onFloor=(p,it,fid)=>(it.f||pfloors(p)[0].id)===fid;
 function curFloor(p){const fl=pfloors(p),u=(ui.floor=ui.floor||{});if(!fl.some(f=>f.id===u[p.id]))u[p.id]=fl[0].id;return u[p.id]}
