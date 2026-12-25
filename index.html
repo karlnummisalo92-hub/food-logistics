@@ -333,6 +333,18 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .empty{color:var(--muted);text-align:center;padding:36px 12px}
 #add{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);position:fixed;left:0;right:0;bottom:max(env(keyboard-inset-height,0px),var(--kb,0px));z-index:5}
 #add input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px}
+#add #symb{flex:none;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);padding:0 10px;font-weight:600;font-size:1rem;letter-spacing:-.05em}
+#add #symb[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+#sympop{position:fixed;left:8px;right:8px;z-index:55;max-width:620px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}
+#sympop[hidden]{display:none}
+#sympop .stabs{display:flex;gap:4px;overflow-x:auto;padding:8px 8px 6px;border-bottom:1px solid var(--line);flex:none;scrollbar-width:none}
+#sympop .stabs button{flex:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap}
+#sympop .stabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#sympop .sbody{overflow-y:auto;padding:0 8px 10px;overscroll-behavior:contain;position:relative}
+#sympop h4{margin:10px 2px 4px;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+#sympop .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
+#sympop .sgrid button{height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Symbols","Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif;font-size:1.25rem;line-height:1;cursor:pointer;padding:0}
+#sympop .sgrid button:active{background:var(--accent);color:var(--accent-ink)}
 #add button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:0 20px;font-weight:600;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pkind{display:grid;gap:10px}
@@ -540,6 +552,7 @@ body.ffull{overflow:hidden}
 <nav class="tabs" id="tabs" role="tablist" aria-label="Listasi"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
+  <button type="button" id="symb" aria-label="Lisää symboli" title="Symbolit" aria-expanded="false">&#x2192;&#x2605;</button>
   <input id="newItem" type="text" placeholder="Lisää kohta" aria-label="Uusi kohta" enterkeyhint="done" autocapitalize="sentences">
   <button type="submit">Lisää</button>
 </form>
@@ -830,6 +843,7 @@ function render(){
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));
   {const sg=$("seg"),pb=sg.querySelector('[aria-pressed="true"]');if(pb&&lv){const l=pb.offsetLeft,r=l+pb.offsetWidth;if(l<sg.scrollLeft)sg.scrollLeft=l-8;else if(r>sg.scrollLeft+sg.clientWidth)sg.scrollLeft=r-sg.clientWidth+8}}$("tabs").hidden=v!=="list";
   $("add").hidden=!((v==="list"&&!isData()&&!isPlan()&&!isBud()&&!isDog())||v==="meal"||v==="stock"||v==="place");
+  if($("add").hidden)symOpen(false);else symPlace();
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
   // redrawing the same view keeps where it was scrolled to (emptying main used to send it back to the top)
   const sk=v+"|"+state.mode+"|"+(cur&&cur.id||"")+"|"+(ui.recipeId||"")+(ui.mealId||"")+(ui.placeId||""),keepTop=ui.sk===sk?main.scrollTop:0;ui.sk=sk;
@@ -5631,6 +5645,54 @@ $("setb").onclick=()=>{ui.view="settings";render()};
 $("recipes").onclick=()=>{ui.view="recipes";render()};
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";ui.dataEdit=false;nav();render()});
 sugAttach($("newItem"),SUG.add);
+// ---- Symbols for list text: Unicode signs that every phone and computer shows in its normal fonts.
+// Signs that some phones would turn into colour emoji get U+FE0E, which asks for the plain text form.
+const SYMS=[
+  ["Nuolet","← → ↑ ↓ ↔︎ ↕︎ ↖︎ ↗︎ ↘︎ ↙︎ ⇐ ⇒ ⇑ ⇓ ⇔ ⇄ ⟶ ↺ ↻ ↩︎ ↪︎ ➔ ➜ ➤ ▲ ▼ ◀︎ ▶︎ » «"],
+  ["Merkit","✓ ✔︎ ✗ ✘ ☐ ☑︎ ☒ • ◦ ‣ ○ ● ◎ □ ■ ◆ ◇ ★ ☆ ✦ ✱ ❖ ※ † § ¶ ♦︎ ⁂"],
+  ["Numerot","① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ❶ ❷ ❸ ❹ ❺ Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ ¹ ² ³ ₂"],
+  ["Matikka","+ − × ÷ ± ≠ ≈ ≤ ≥ < > ∞ √ ∑ ∆ π µ % ‰ ° ′ ″ ½ ⅓ ¼ ¾ ∅ ∠ ⊥ ∥"],
+  ["Raha ja yksiköt","€ $ £ ¥ ¢ ₿ © ® ™ ℃ ℉ № Ω m² m³ ⌀ Ø"],
+  ["Välimerkit","– — … · „ “ ” ‘ ’ ‚ « » ¡ ¿ | ~ ^ @ # & * \\ / [ ] { }"],
+  ["Arki","☀︎ ☁︎ ☂︎ ❄︎ ☎︎ ✉︎ ✂︎ ✎ ✏︎ ⚠︎ ⚙︎ ⚑ ♻︎ ⌂ ☕︎ ⌛︎ ☺︎ ☹︎ ♥︎ ♡ ♠︎ ♣︎ ♪ ♫ ✿ ❀ ☘︎"],
+  ["Kreikka","α β γ δ ε θ λ μ π σ φ ω Δ Σ Ω"],
+  ["Viivat","─ │ ┌ ┐ └ ┘ ├ ┤ ┼ ═ ║ ░ ▒ ▓ █"]
+].map(([t,str])=>[t,str.split(" ").filter(Boolean)]);
+function symInsert(t){
+  const inp=$("newItem"),a=inp.selectionStart==null?inp.value.length:inp.selectionStart,b=inp.selectionEnd==null?a:inp.selectionEnd;
+  inp.value=inp.value.slice(0,a)+t+inp.value.slice(b);const c=a+t.length;try{inp.setSelectionRange(c,c)}catch(e){}
+  inp.dispatchEvent(new Event("input",{bubbles:true}));
+}
+function symPlace(){
+  const pop=$("sympop"),add=$("add");if(!pop||pop.hidden)return;
+  const top=add.getBoundingClientRect().top,h=Math.min(380,Math.max(180,top-70));pop.style.bottom=(innerHeight-top+6)+"px";pop.style.height=h+"px";
+}
+function symOpen(on){
+  let pop=$("sympop");const b=$("symb");
+  if(on&&!pop){
+    pop=el("div",{id:"sympop",role:"dialog","aria-label":"Symbolit"});const tabs=el("div",{"class":"stabs",role:"tablist"}),body=el("div",{"class":"sbody"});
+    const heads=[];
+    SYMS.forEach(([t,list],i)=>{
+      const tb=el("button",{type:"button",role:"tab","aria-selected":String(i===0)},t);
+      tb.onpointerdown=e=>e.preventDefault(); // the field keeps its focus and the keyboard stays up
+      tb.onclick=()=>{body.scrollTo({top:heads[i].offsetTop-4,behavior:"smooth"})};tabs.appendChild(tb);
+      const h=el("h4",{},t);heads.push(h);body.appendChild(h);
+      const g=el("div",{"class":"sgrid"});
+      list.forEach(sym=>{const sb=el("button",{type:"button","aria-label":sym.replace(/\uFE0E/g,"")},sym);sb.onpointerdown=e=>e.preventDefault();sb.onclick=()=>symInsert(sym);g.appendChild(sb)});
+      body.appendChild(g);
+    });
+    // the tab of the part in view lights up while scrolling through all of them
+    body.addEventListener("scroll",()=>{const y=body.scrollTop+12;let k=0;heads.forEach((h,i)=>{if(h.offsetTop<=y)k=i});
+      tabs.querySelectorAll("button").forEach((x,i)=>{const on=i===k;if(x.getAttribute("aria-selected")!==String(on)){x.setAttribute("aria-selected",String(on));if(on)x.scrollIntoView({inline:"nearest",block:"nearest"})}})},{passive:true});
+    pop.append(tabs,body);pop.onpointerdown=e=>{if(e.target===pop)e.preventDefault()};document.body.appendChild(pop);
+  }
+  if(!pop)return;pop.hidden=!on;b.setAttribute("aria-expanded",String(on));if(on){symPlace();setTimeout(symPlace,350)}
+}
+$("symb").onpointerdown=e=>e.preventDefault();
+$("symb").onclick=()=>{const pop=$("sympop");symOpen(!pop||pop.hidden);$("newItem").focus()};
+document.addEventListener("pointerdown",e=>{const pop=$("sympop");if(pop&&!pop.hidden&&!pop.contains(e.target)&&e.target.id!=="symb"&&e.target.id!=="newItem")symOpen(false)},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")symOpen(false)});
+window.addEventListener("resize",symPlace);if(window.visualViewport)visualViewport.addEventListener("resize",symPlace);
 $("add").onsubmit=e=>{
   e.preventDefault();sugHide();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
