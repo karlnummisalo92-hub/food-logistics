@@ -231,7 +231,8 @@ dialog{max-height:78vh;overflow-y:auto}
 .qcheck{display:flex;align-items:center;gap:8px;padding:0 12px;height:2.3rem;font-size:.92rem;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden}
 .qcheck span{overflow:hidden;text-overflow:ellipsis}
 .qcheck input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
-.ied{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--accent);border-radius:6px;padding:4px 6px;box-sizing:border-box}
+span:has(>.ied){display:flex;align-items:center}
+.ied{flex:1;min-width:0;width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--accent);border-radius:6px;padding:4px 6px;box-sizing:border-box}
 .qmenu.qeditm{width:min(32ch,calc(100vw - 24px));max-height:none;overflow:visible}
 .qrows{max-height:calc(10 * 2.6rem);overflow-y:auto}
 .qrow{display:flex;align-items:center;gap:2px;padding:2px 6px;height:2.6rem;box-sizing:border-box}
@@ -334,6 +335,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 #add{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);position:fixed;left:0;right:0;bottom:max(env(keyboard-inset-height,0px),var(--kb,0px));z-index:5}
 #add input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px}
 #add #symb{flex:none;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);padding:0 10px;font-weight:600;font-size:1rem;letter-spacing:-.05em}
+.isymb{flex:none;margin-left:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:4px 8px;font:inherit;font-weight:600;font-size:.9rem;letter-spacing:-.05em;cursor:pointer;vertical-align:middle}
 #add #symb[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
 #sympop{position:fixed;left:8px;right:8px;z-index:55;max-width:620px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}
 #sympop[hidden]{display:none}
@@ -843,7 +845,7 @@ function render(){
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));
   {const sg=$("seg"),pb=sg.querySelector('[aria-pressed="true"]');if(pb&&lv){const l=pb.offsetLeft,r=l+pb.offsetWidth;if(l<sg.scrollLeft)sg.scrollLeft=l-8;else if(r>sg.scrollLeft+sg.clientWidth)sg.scrollLeft=r-sg.clientWidth+8}}$("tabs").hidden=v!=="list";
   $("add").hidden=!((v==="list"&&!isData()&&!isPlan()&&!isBud()&&!isDog())||v==="meal"||v==="stock"||v==="place");
-  if($("add").hidden)symOpen(false);else symPlace();
+  if($("add").hidden||(symTarget&&!symTarget.isConnected))symOpen(false,null);else symPlace();
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
   // redrawing the same view keeps where it was scrolled to (emptying main used to send it back to the top)
   const sk=v+"|"+state.mode+"|"+(cur&&cur.id||"")+"|"+(ui.recipeId||"")+(ui.mealId||"")+(ui.placeId||""),keepTop=ui.sk===sk?main.scrollTop:0;ui.sk=sk;
@@ -1109,11 +1111,12 @@ function inlineEdit(span,text,commit){
     if(span.querySelector("input"))return;
     if(e.target.closest&&e.target.closest("small"))return; // the grey product link has its own tap
     const inp=el("input",{type:"text","class":"ied","aria-label":"Muokkaa: "+text,autocapitalize:"sentences",autocomplete:"off",enterkeyhint:"done"});
-    inp.value=text;span.textContent="";span.appendChild(inp);inp.focus();
+    inp.value=text;span.textContent="";span.append(inp,symBtn(inp));inp.focus();
     let done=false;
-    const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v&&v!==text){commit(cap(v));save()}render()};
+    const fin=ok=>{if(done)return;done=true;if(symTarget===inp)symOpen(false,null);const v=inp.value.trim();if(ok&&v&&v!==text){commit(cap(v));save()}render()};
     inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();fin(true)}else if(ev.key==="Escape"){ev.preventDefault();fin(false)}};
-    inp.onblur=()=>fin(true);inp.onclick=ev=>ev.stopPropagation();
+    // a tap in the symbol menu takes no focus, so the field stays open while symbols are added
+    inp.onblur=()=>{setTimeout(()=>{const pop=$("sympop");if(document.activeElement===inp)return;if(pop&&!pop.hidden&&symTarget===inp&&pop.matches(":hover,:focus-within"))return;fin(true)},0)};inp.onclick=ev=>ev.stopPropagation();
   };
 }
 // ‹ › at the end of the tab row move the selected list one step left or right
@@ -5648,26 +5651,35 @@ sugAttach($("newItem"),SUG.add);
 // ---- Symbols for list text: Unicode signs that every phone and computer shows in its normal fonts.
 // Signs that some phones would turn into colour emoji get U+FE0E, which asks for the plain text form.
 const SYMS=[
-  ["Nuolet","← → ↑ ↓ ↔︎ ↕︎ ↖︎ ↗︎ ↘︎ ↙︎ ⇐ ⇒ ⇑ ⇓ ⇔ ⇄ ⟶ ↺ ↻ ↩︎ ↪︎ ➔ ➜ ➤ ▲ ▼ ◀︎ ▶︎ » «"],
-  ["Merkit","✓ ✔︎ ✗ ✘ ☐ ☑︎ ☒ • ◦ ‣ ○ ● ◎ □ ■ ◆ ◇ ★ ☆ ✦ ✱ ❖ ※ † § ¶ ♦︎ ⁂"],
-  ["Numerot","① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ❶ ❷ ❸ ❹ ❺ Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ ¹ ² ³ ₂"],
-  ["Matikka","+ − × ÷ ± ≠ ≈ ≤ ≥ < > ∞ √ ∑ ∆ π µ % ‰ ° ′ ″ ½ ⅓ ¼ ¾ ∅ ∠ ⊥ ∥"],
-  ["Raha ja yksiköt","€ $ £ ¥ ¢ ₿ © ® ™ ℃ ℉ № Ω m² m³ ⌀ Ø"],
-  ["Välimerkit","– — … · „ “ ” ‘ ’ ‚ « » ¡ ¿ | ~ ^ @ # & * \\ / [ ] { }"],
-  ["Arki","☀︎ ☁︎ ☂︎ ❄︎ ☎︎ ✉︎ ✂︎ ✎ ✏︎ ⚠︎ ⚙︎ ⚑ ♻︎ ⌂ ☕︎ ⌛︎ ☺︎ ☹︎ ♥︎ ♡ ♠︎ ♣︎ ♪ ♫ ✿ ❀ ☘︎"],
-  ["Kreikka","α β γ δ ε θ λ μ π σ φ ω Δ Σ Ω"],
-  ["Viivat","─ │ ┌ ┐ └ ┘ ├ ┤ ┼ ═ ║ ░ ▒ ▓ █"]
+  ["Nuolet","← → ↑ ↓ ↔︎ ↕︎ ↖︎ ↗︎ ↘︎ ↙︎ ⇐ ⇒ ⇑ ⇓ ⇔ ⇕ ⇄ ⇆ ⟵ ⟶ ⟷ ↺ ↻ ↩︎ ↪︎ ➔ ➜ ➝ ➞ ➟ ➠ ➤ ⮕ ▲ ▼ ◀︎ ▶︎ △ ▽ ◁ ▷ » « › ‹"],
+  ["Merkit","✓ ✔︎ ✗ ✘ ☐ ☑︎ ☒ • ◦ ‣ ⁃ ∙ ○ ● ◯ ◎ ◉ □ ■ ▢ ▪︎ ▫︎ ◆ ◇ ◈ ★ ☆ ✦ ✧ ✱ ✲ ✳︎ ✴︎ ❖ ※ † ‡ § ¶ ⁂ ♦︎ ♢"],
+  ["Numerot","① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨ ⑩ ❶ ❷ ❸ ❹ ❺ ❻ ❼ ❽ ❾ ❿ Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ Ⅵ Ⅶ Ⅷ Ⅸ Ⅹ ⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ₀ ₁ ₂ ₃"],
+  ["Matikka","+ − × ÷ ± = ≠ ≈ ≡ < > ≤ ≥ ∞ √ ∛ ∑ ∏ ∆ ∫ π µ % ‰ ° ′ ″ ½ ⅓ ⅔ ¼ ¾ ⅛ ∅ ∈ ∉ ∩ ∪ ⊂ ∠ ⊥ ∥ ∝ ∴ ∵ ¬ ∧ ∨"],
+  ["Raha ja yksiköt","€ $ £ ¥ ¢ ₿ ₽ ₹ ₩ ¤ © ® ™ ℃ ℉ № Ω ℓ m² m³ cm² ㎏ ㎝ ㎜ ㎞ ㎡ ⌀ Ø ø"],
+  ["Välimerkit","– — … · • ‚ „ “ ” ‘ ’ « » ¡ ¿ ‽ ⁄ ¦ | ~ ^ @ # & * _ \\ / [ ] { } ( ) ¨ ´ `"],
+  ["Arki","☀︎ ☁︎ ☂︎ ☃︎ ❄︎ ☎︎ ✉︎ ✂︎ ✎ ✏︎ ✐ ✍︎ ⚠︎ ⚙︎ ⚑ ⚐ ♻︎ ⌂ ⌘ ⏏︎ ⚕︎ ⚘ ♨︎ ☕︎ ⏰︎ ⌛︎ ☺︎ ☹︎ ☻ ♥︎ ♡ ♠︎ ♤ ♣︎ ♧ ♪ ♫ ♩ ♬ ☯︎ ☮︎ ✿ ❀ ❦ ☘︎"],
+  ["Kreikka","α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω"],
+  ["Viivat","─ │ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼ ═ ║ ╔ ╗ ╚ ╝ ╠ ╣ ╦ ╩ ╬ ━ ┃ ╭ ╮ ╯ ╰ ░ ▒ ▓ █ ▌ ▐ ▀ ▄"]
 ].map(([t,str])=>[t,str.split(" ").filter(Boolean)]);
+let symTarget=null; // the field the symbols go into: the add bar, or a row being edited
+const symInp=()=>symTarget&&symTarget.isConnected?symTarget:$("newItem");
 function symInsert(t){
-  const inp=$("newItem"),a=inp.selectionStart==null?inp.value.length:inp.selectionStart,b=inp.selectionEnd==null?a:inp.selectionEnd;
+  const inp=symInp(),a=inp.selectionStart==null?inp.value.length:inp.selectionStart,b=inp.selectionEnd==null?a:inp.selectionEnd;
   inp.value=inp.value.slice(0,a)+t+inp.value.slice(b);const c=a+t.length;try{inp.setSelectionRange(c,c)}catch(e){}
   inp.dispatchEvent(new Event("input",{bubbles:true}));
 }
 function symPlace(){
-  const pop=$("sympop"),add=$("add");if(!pop||pop.hidden)return;
-  const top=add.getBoundingClientRect().top,h=Math.min(380,Math.max(180,top-70));pop.style.bottom=(innerHeight-top+6)+"px";pop.style.height=h+"px";
+  const pop=$("sympop"),add=$("add");if(!pop||pop.hidden)return;const inp=symInp();
+  if(inp.id==="newItem"){const top=add.getBoundingClientRect().top,h=Math.min(380,Math.max(180,top-70));pop.style.top="";pop.style.bottom=(innerHeight-top+6)+"px";pop.style.height=h+"px";return}
+  // beside a row being edited: under it when there is room above the keyboard, else above it
+  const r=inp.getBoundingClientRect(),vv=window.visualViewport,vk=navigator.virtualKeyboard,kr=vk&&vk.boundingRect;
+  let bot=vv?vv.offsetTop+vv.height:innerHeight;if(kr&&kr.height>0)bot=Math.min(bot,kr.y);
+  const below=bot-r.bottom-10,above=r.top-70;
+  if(below>=200||below>=above){pop.style.bottom="";pop.style.top=(r.bottom+6)+"px";pop.style.height=Math.min(380,Math.max(150,below))+"px"}
+  else{pop.style.top="";pop.style.bottom=(innerHeight-r.top+6)+"px";pop.style.height=Math.min(380,Math.max(150,above))+"px"}
 }
-function symOpen(on){
+function symOpen(on,target){
+  if(target!==undefined)symTarget=target;
   let pop=$("sympop");const b=$("symb");
   if(on&&!pop){
     pop=el("div",{id:"sympop",role:"dialog","aria-label":"Symbolit"});const tabs=el("div",{"class":"stabs",role:"tablist"}),body=el("div",{"class":"sbody"});
@@ -5689,8 +5701,15 @@ function symOpen(on){
   if(!pop)return;pop.hidden=!on;b.setAttribute("aria-expanded",String(on));if(on){symPlace();setTimeout(symPlace,350)}
 }
 $("symb").onpointerdown=e=>e.preventDefault();
-$("symb").onclick=()=>{const pop=$("sympop");symOpen(!pop||pop.hidden);$("newItem").focus()};
-document.addEventListener("pointerdown",e=>{const pop=$("sympop");if(pop&&!pop.hidden&&!pop.contains(e.target)&&e.target.id!=="symb"&&e.target.id!=="newItem")symOpen(false)},true);
+$("symb").onclick=()=>{const pop=$("sympop"),open=pop&&!pop.hidden&&symInp().id==="newItem";symOpen(!open,null);$("newItem").focus()};
+// a symbol button for any text field (used by a list row being edited)
+function symBtn(inp){
+  const b=el("button",{type:"button","class":"isymb","aria-label":"Lisää symboli",title:"Symbolit"},"\u2192\u2605");
+  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();const pop=$("sympop"),open=pop&&!pop.hidden&&symTarget===inp;symOpen(!open,inp);inp.focus()};
+  return b;
+}
+document.addEventListener("pointerdown",e=>{const pop=$("sympop"),t=e.target;if(pop&&!pop.hidden&&!pop.contains(t)&&t.id!=="symb"&&!(t.closest&&t.closest(".isymb"))&&t!==symInp())symOpen(false)},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")symOpen(false)});
 window.addEventListener("resize",symPlace);if(window.visualViewport)visualViewport.addEventListener("resize",symPlace);
 $("add").onsubmit=e=>{
