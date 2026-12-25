@@ -398,7 +398,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .kchart{display:block;width:100%;height:auto;margin:4px 0 2px}.dog .kchg{margin-bottom:4px}
 .dog .kmore{background:none;border:0;color:var(--accent);font:inherit;font-size:.85rem;font-weight:600;padding:6px 2px;cursor:pointer}
 .kform h2{margin:0 0 10px}.kform .kfld{display:flex;flex-direction:column;gap:3px;margin:0 0 10px;font-size:.85rem;color:var(--muted)}
-.kform .kfld input,.kform .kfld textarea{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.kform .kfld input,.kform .kfld textarea,.kform .kfld select{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
 .kform .kfld input:focus,.kform .kfld textarea:focus{outline:none;border-color:var(--accent)}
 .kform .kbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}.kform .kdel{margin-right:auto;color:var(--danger)}
 .bud .bcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:0 0 12px}
@@ -4772,6 +4772,7 @@ function setRemoved(a){try{localStorage.setItem(RKEY,JSON.stringify(a.slice(-40)
 // ---- Koira: one tab per dog. x {kind:"dog", breed, born, sex, chip, note}; items by kind k:
 //   w weighing {d, kg, note} · v vaccination {d, text, next, note} · c vet visit {d, text, place, note}
 //   m medication {text, dose, how, s, e, note} · f feeding {text, g (grams a day), n (meals a day), note}
+//   t trick {text, cmd (word or hand sign), lvl (one of KLVL), d, note}
 // Dates are "YYYY-MM-DD". Nothing here is linked to the other sections.
 const kcur=()=>state.klists.find(d=>d.id===state.kactive)||state.klists[0]||null;
 const kToday=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
@@ -4804,10 +4805,11 @@ function kForm(title,fields,o,go,del,kind){
   const d=$("idlg"),box=$("ibox");box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
   const f=el("form",{"class":"kform"});f.appendChild(el("h2",{},title));
   fields.forEach(F=>{
-    const l=el("label",{"class":"kfld"}),i=F.type==="area"?el("textarea",{rows:"2"}):el("input",{type:F.type==="num"?"text":F.type||"text"});
+    const l=el("label",{"class":"kfld"}),i=F.type==="area"?el("textarea",{rows:"2"}):F.type==="sel"?el("select",{}):el("input",{type:F.type==="num"?"text":F.type||"text"});
+    if(F.type==="sel")F.opts.forEach(t=>i.appendChild(el("option",{value:t},t)));
     if(F.type==="num")i.setAttribute("inputmode","decimal");if(F.ph)i.placeholder=F.ph;i.dataset.k=F.k;
     if(kind&&(F.type==="text"||!F.type))sugAttach(i,()=>kPast(kind,F.k));
-    const v=o[F.k];i.value=v==null?"":F.type==="num"?String(v).replace(".",","):v;
+    const v=o[F.k];i.value=v==null?(F.type==="sel"?F.opts[0]:""):F.type==="num"?String(v).replace(".",","):v;
     l.append(el("span",{},F.label),i);f.appendChild(l);
   });
   const r=el("div",{"class":"kbtns"}),ok=btn("Tallenna","btn pri",null);ok.type="submit";
@@ -4818,11 +4820,13 @@ function kForm(title,fields,o,go,del,kind){
   box.appendChild(f);if(!d.open)d.showModal();
   const first=f.querySelector("input,textarea");if(first&&!o.id)setTimeout(()=>first.focus(),50);
 }
+const KLVL=["Harjoittelussa","Osaa","Osaa varmasti"];
 const KF={
   w:{t:"Punnitus",f:[{k:"d",label:"Päivä",type:"date"},{k:"kg",label:"Paino (kg)",type:"num",ph:"esim. 12,4"},{k:"note",label:"Muistiinpano",type:"text"}],need:"kg"},
   v:{t:"Rokotus",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Rokote",type:"text",ph:"esim. Nobivac DHPPi + L4"},{k:"next",label:"Seuraava rokotus",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   c:{t:"Lääkärikäynti",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Syy",type:"text",ph:"esim. vuositarkastus"},{k:"place",label:"Klinikka / eläinlääkäri",type:"text"},{k:"note",label:"Mitä todettiin, ohjeet",type:"area"}],need:"text"},
   m:{t:"Lääkitys",f:[{k:"text",label:"Lääke",type:"text"},{k:"dose",label:"Annos",type:"text",ph:"esim. 1 tabletti, 50 mg"},{k:"how",label:"Kuinka usein",type:"text",ph:"esim. 2 kertaa päivässä"},{k:"s",label:"Alkaen",type:"date"},{k:"e",label:"Päättyy",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
+  t:{t:"Temppu",f:[{k:"text",label:"Temppu",type:"text",ph:"esim. istu, anna tassu, kieri"},{k:"cmd",label:"Käsky tai merkki",type:"text",ph:"esim. \"Istu!\" ja käsimerkki"},{k:"lvl",label:"Taso",type:"sel",opts:KLVL},{k:"d",label:"Opittu / aloitettu",type:"date"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. palkka nameilla"}],need:"text"},
   f:{t:"Ruokinta",f:[{k:"text",label:"Ruoka",type:"text",ph:"esim. kuivaruoka"},{k:"g",label:"Grammaa päivässä",type:"num"},{k:"n",label:"Annosta päivässä",type:"num",ph:"esim. 2"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. aamulla ja illalla"}],need:"text"}
 };
 function kEdit(dog,k,it){
@@ -4904,6 +4908,12 @@ function renderDog(main){
   const meds=I("m").sort((a,b)=>(on(b)-on(a))||((b.s||"")<(a.s||"")?-1:1));
   meds.forEach(m=>line(cm,m,"m",m.text,on(m)?"Käynnissä":m.s&&m.s>today?"Alkaa "+kDate(m.s):"Päättynyt",[[m.dose,m.how].filter(Boolean).join(", "),(m.s?kDate(m.s):"")+(m.e?" \u2013 "+kDate(m.e):m.s?" \u2013":""),m.note].filter(Boolean).join("  ·  "),on(m)?"on":"past"));
   cm._add();
+  // tricks: what the dog can do, the surest first
+  const ts=I("t"),lv=t=>KLVL.indexOf(t.lvl||KLVL[0]),can=ts.filter(t=>lv(t)>0).length;
+  const ct=card("Temput","Lisää temppu","t",ts.length?can+" / "+ts.length+" osaa":"");
+  ts.sort((a,b)=>lv(b)-lv(a)||String(a.text).localeCompare(String(b.text),"fi")).forEach(t=>line(ct,t,"t",t.text,t.lvl||KLVL[0],[t.cmd?"Käsky: "+t.cmd:"",t.d?(lv(t)>0?"Opittu ":"Aloitettu ")+kDate(t.d):"",t.note].filter(Boolean).join("  ·  "),lv(t)===2?"on":lv(t)===1?"soon":"past"));
+  if(!ts.length)ct.appendChild(el("div",{"class":"ks"},"Kirjaa temput ja käskyt, joita koira osaa tai joita harjoittelette."));
+  ct._add();
   // feeding
   const fs=I("f"),gsum=fs.reduce((t,f)=>t+(f.g||0),0),cf=card("Ruokinta","Lisää ruoka","f",gsum?Math.round(gsum)+" g/pv":"");
   fs.forEach(f=>line(cf,f,"f",f.text,f.g?Math.round(f.g)+" g/pv":"",[f.n?f.n+" annosta päivässä"+(f.g?", noin "+Math.round(f.g/f.n)+" g kerralla":""):"",f.note].filter(Boolean).join("  ·  ")));
