@@ -541,13 +541,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .fwarr{border:0;background:none;color:var(--muted);width:24px;height:28px;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:50%}
 .fwarr svg{width:16px;height:16px}
 .fwarr:disabled{opacity:.3;cursor:default}
-@keyframes swInL{from{transform:translateX(28px);opacity:.35}to{transform:none;opacity:1}}
-@keyframes swInR{from{transform:translateX(-28px);opacity:.35}to{transform:none;opacity:1}}
-@keyframes swEdge{0%,100%{transform:none}35%{transform:translateX(8px)}70%{transform:translateX(-5px)}}
-#main.swL>*{animation:swInL .2s ease-out}
-#main.swR>*{animation:swInR .2s ease-out}
-#main.swEdge>*{animation:swEdge .25s ease-out}
-@media (prefers-reduced-motion:reduce){#main.swL>*,#main.swR>*,#main.swEdge>*{animation:none}}
+main.swprev{position:fixed;z-index:4;overflow:hidden;pointer-events:none;background:var(--bg);box-sizing:border-box}
 .fsel option{color:var(--ink);background:var(--surface)}
 .fadd{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;margin-left:8px}
 body.ffull{overflow:hidden}
@@ -1160,27 +1154,67 @@ function tabArrows(tabs,arr,curId,sl){
     if(r.right>lim)tabs.scrollLeft+=r.right-lim+8;else if(r.left<tr.left+16)tabs.scrollLeft-=tr.left+16-r.left;
   }
 }
-// Swipe sideways over a list to go to the next or previous list, in the order of the tabs at the top
+// Swipe sideways over a list to go to the next or previous list, in the order of the tabs at the top.
+// The page follows the finger and the next list slides in beside it; let go past a third of the width
+// (or flick) to change list, or drag back and let go to stay.
 (function(){
-  let t0=null;
+  let g=null; // the gesture in progress
   const skip=el=>el&&el.closest&&el.closest("input:not([type=checkbox]),textarea,select,button,a,.grip,.qwrap,.qanchor,dialog,#sympop,.tsel,[contenteditable=true]");
   const scrollsX=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+2){const o=getComputedStyle(n).overflowX;if(o==="auto"||o==="scroll")return true}}return false};
+  const ok=()=>ui.view==="list"&&!isData()&&!isPlan()&&!isBud()&&!isDog()&&!ui.qopen&&!document.body.classList.contains("is-dragging");
+  const main=()=>$("main");
+  function preview(d){ // d=+1 next list, -1 previous
+    if(g.pv&&g.pd===d)return;if(g.pv){g.pv.remove();g.pv=null}
+    g.pd=d;const arr=L(),j=g.i+d;if(j<0||j>=arr.length)return;
+    const r=main().getBoundingClientRect(),pv=document.createElement("main");pv.className="swprev";pv.setAttribute("aria-hidden","true");
+    Object.assign(pv.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
+    try{renderList(pv,arr[j])}catch(e){}
+    pv.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
+    document.body.appendChild(pv);g.pv=pv;
+  }
+  function place(dx){
+    const w=g.w,arr=L(),d=dx<0?1:-1,has=g.i+d>=0&&g.i+d<arr.length;
+    if(dx!==0)preview(d);
+    const x=has?dx:dx*.3; // no list that way: the page only gives a little
+    main().style.transform="translateX("+x+"px)";
+    if(g.pv)g.pv.style.transform="translateX("+(d>0?w+x:-w+x)+"px)";
+  }
+  function finish(go){
+    const m=main(),pv=g.pv,d=g.pd,w=g.w,cur=g;g=null;
+    const T="transform .2s ease-out";m.style.transition=T;if(pv)pv.style.transition=T;
+    if(go){m.style.transform="translateX("+(d>0?-w:w)+"px)";pv.style.transform="translateX(0)"}
+    else{m.style.transform="translateX(0)";if(pv)pv.style.transform="translateX("+(d>0?w:-w)+"px)"}
+    setTimeout(()=>{
+      if(go){const arr=L();state[AK()]=arr[cur.i+d].id;nav();render();const tb=$("tabs").querySelector('[aria-selected="true"]');if(tb)tb.scrollIntoView({inline:"nearest",block:"nearest"})}
+      m.style.transition="";m.style.transform="";if(pv)pv.remove();
+    },210);
+  }
   document.addEventListener("touchstart",e=>{
-    t0=null;if(e.touches.length!==1||ui.view!=="list"||isData()||isPlan()||isBud()||isDog()||ui.qopen)return;
-    const tg=e.target;if(!$("main").contains(tg)||skip(tg)||scrollsX(tg)||document.body.classList.contains("is-dragging"))return;
-    t0={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}
+    if(g&&g.lock==="x")return;g=null;
+    if(e.touches.length!==1||!ok())return;
+    const tg=e.target;if(!main().contains(tg)||skip(tg)||scrollsX(tg))return;
+    const i=L().findIndex(l=>l.id===state[AK()]);if(i<0)return;
+    const t=e.touches[0];g={x:t.clientX,y:t.clientY,i,w:main().clientWidth,lock:null,dx:0,hist:[[Date.now(),t.clientX]]};
   },{passive:true});
-  document.addEventListener("touchend",e=>{
-    if(!t0)return;const c=e.changedTouches[0],dx=c.clientX-t0.x,dy=c.clientY-t0.y,dt=Date.now()-t0.t;t0=null;
-    if(dt>700||Math.abs(dx)<Math.max(70,innerWidth*.18)||Math.abs(dx)<Math.abs(dy)*1.8||ui.view!=="list"||document.body.classList.contains("is-dragging"))return;
-    const arr=L(),i=arr.findIndex(l=>l.id===state[AK()]),j=i+(dx<0?1:-1);
-    if(i<0||j<0||j>=arr.length){const m=$("main");m.classList.remove("swEdge");void m.offsetWidth;m.classList.add("swEdge");return}
-    state[AK()]=arr[j].id;nav();render();
-    const m=$("main");m.classList.remove("swL","swR","swEdge");void m.offsetWidth;m.classList.add(dx<0?"swL":"swR");
-    const tb=$("tabs").querySelector('[aria-selected="true"]');if(tb)tb.scrollIntoView({inline:"nearest",block:"nearest"});
-  },{passive:true});
-  document.addEventListener("touchcancel",()=>{t0=null},{passive:true});
-  $("main").addEventListener("animationend",()=>$("main").classList.remove("swL","swR","swEdge"));
+  document.addEventListener("touchmove",e=>{
+    if(!g)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+    if(!g.lock){
+      if(Math.abs(dx)<10&&Math.abs(dy)<10)return;
+      if(Math.abs(dx)>Math.abs(dy)*1.3&&ok()){g.lock="x";g.x=t.clientX;g.y=t.clientY;sugHide();}else{g=null;return}
+    }
+    e.preventDefault();
+    g.dx=t.clientX-g.x;g.hist.push([Date.now(),t.clientX]);if(g.hist.length>6)g.hist.shift();
+    place(g.dx);
+  },{passive:false});
+  const end=()=>{
+    if(!g)return;if(g.lock!=="x"){g=null;return}
+    const h=g.hist,a=h[0],b=h[h.length-1],v=(b[1]-a[1])/Math.max(1,b[0]-a[0]); // px per ms
+    const d=g.dx<0?1:-1,arr=L(),has=g.i+d>=0&&g.i+d<arr.length&&g.pv;
+    const go=has&&(Math.abs(g.dx)>g.w*.33||(Math.abs(g.dx)>30&&Math.abs(v)>.35&&Math.sign(v)===Math.sign(g.dx)));
+    finish(go);
+  };
+  document.addEventListener("touchend",end,{passive:true});
+  document.addEventListener("touchcancel",()=>{if(g&&g.lock==="x")finish(false);else g=null},{passive:true});
 })();
 function renderTabs(cur){
   const tabs=$("tabs"),sl=tabs.scrollLeft;tabs.textContent="";
