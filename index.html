@@ -541,6 +541,13 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .fwarr{border:0;background:none;color:var(--muted);width:24px;height:28px;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:50%}
 .fwarr svg{width:16px;height:16px}
 .fwarr:disabled{opacity:.3;cursor:default}
+@keyframes swInL{from{transform:translateX(28px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes swInR{from{transform:translateX(-28px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes swEdge{0%,100%{transform:none}35%{transform:translateX(8px)}70%{transform:translateX(-5px)}}
+#main.swL>*{animation:swInL .2s ease-out}
+#main.swR>*{animation:swInR .2s ease-out}
+#main.swEdge>*{animation:swEdge .25s ease-out}
+@media (prefers-reduced-motion:reduce){#main.swL>*,#main.swR>*,#main.swEdge>*{animation:none}}
 .fsel option{color:var(--ink);background:var(--surface)}
 .fadd{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;margin-left:8px}
 body.ffull{overflow:hidden}
@@ -1153,6 +1160,28 @@ function tabArrows(tabs,arr,curId,sl){
     if(r.right>lim)tabs.scrollLeft+=r.right-lim+8;else if(r.left<tr.left+16)tabs.scrollLeft-=tr.left+16-r.left;
   }
 }
+// Swipe sideways over a list to go to the next or previous list, in the order of the tabs at the top
+(function(){
+  let t0=null;
+  const skip=el=>el&&el.closest&&el.closest("input:not([type=checkbox]),textarea,select,button,a,.grip,.qwrap,.qanchor,dialog,#sympop,.tsel,[contenteditable=true]");
+  const scrollsX=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+2){const o=getComputedStyle(n).overflowX;if(o==="auto"||o==="scroll")return true}}return false};
+  document.addEventListener("touchstart",e=>{
+    t0=null;if(e.touches.length!==1||ui.view!=="list"||isData()||isPlan()||isBud()||isDog()||ui.qopen)return;
+    const tg=e.target;if(!$("main").contains(tg)||skip(tg)||scrollsX(tg)||document.body.classList.contains("is-dragging"))return;
+    t0={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}
+  },{passive:true});
+  document.addEventListener("touchend",e=>{
+    if(!t0)return;const c=e.changedTouches[0],dx=c.clientX-t0.x,dy=c.clientY-t0.y,dt=Date.now()-t0.t;t0=null;
+    if(dt>700||Math.abs(dx)<Math.max(70,innerWidth*.18)||Math.abs(dx)<Math.abs(dy)*1.8||ui.view!=="list"||document.body.classList.contains("is-dragging"))return;
+    const arr=L(),i=arr.findIndex(l=>l.id===state[AK()]),j=i+(dx<0?1:-1);
+    if(i<0||j<0||j>=arr.length){const m=$("main");m.classList.remove("swEdge");void m.offsetWidth;m.classList.add("swEdge");return}
+    state[AK()]=arr[j].id;nav();render();
+    const m=$("main");m.classList.remove("swL","swR","swEdge");void m.offsetWidth;m.classList.add(dx<0?"swL":"swR");
+    const tb=$("tabs").querySelector('[aria-selected="true"]');if(tb)tb.scrollIntoView({inline:"nearest",block:"nearest"});
+  },{passive:true});
+  document.addEventListener("touchcancel",()=>{t0=null},{passive:true});
+  $("main").addEventListener("animationend",()=>$("main").classList.remove("swL","swR","swEdge"));
+})();
 function renderTabs(cur){
   const tabs=$("tabs"),sl=tabs.scrollLeft;tabs.textContent="";
   L().forEach(l=>{
