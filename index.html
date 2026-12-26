@@ -590,6 +590,8 @@ function load(){
   if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"Mukaan",items:[]}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
   if(!s.moves)s.moves=[];
+  // transfers already ticked as moved are cleared when the app starts again (the things stay in their new lists)
+  s.moves=s.moves.filter(m=>!m.done);
   if(!s.recipes)s.recipes=[];if(!Array.isArray(s.rsecs))s.rsecs=[];if(!Array.isArray(s.seeded))s.seeded=[];
   if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideat",items:[]}];s.iactive=id}
   if(!s.tlists||!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"Tehtävät",items:[]}];s.tactive=id}
@@ -5049,17 +5051,31 @@ function renderSync(main){
   const f=el("input",{type:"file",accept:".json,application/json"});f.hidden=true;f.onchange=()=>importJson(f);
   main.appendChild(btn("Tuo varmuuskopio\u2026","btn",()=>f.click()));main.appendChild(f);
 }
+// A top-level thing whose name the target list already has at its top level is not added again:
+// its sub-items go under the one already there. moveAnchor remembers that row for the sub-items that follow.
+let moveAnchor=null;
+const mvKey=t=>String(t||"").trim().toLocaleLowerCase("fi");
 function executeMove(m){
   const to=state.llists.find(l=>l.id===m.to),from=state.llists.find(l=>l.id===m.from);
   if(!to)return;
   if(from){const k=from.items.findIndex(i=>i.id===m.ref);if(k>=0){m.at=k;m.orig=Object.assign({},from.items[k])}from.items=from.items.filter(i=>i.id!==m.ref)}
+  if(!m.indent){
+    const same=to.items.find(i=>!i.indent&&mvKey(i.text)===mvKey(m.text));
+    if(same){m.newId=same.id;m.merged=true;moveAnchor={to:to.id,id:same.id};m.done=true;return}
+    moveAnchor=null;
+  }else if(moveAnchor&&moveAnchor.to===to.id){
+    const k=to.items.findIndex(i=>i.id===moveAnchor.id);
+    if(k>=0){let e=k+1;while(e<to.items.length&&to.items[e].indent>to.items[k].indent)e++;
+      m.newId=uid();to.items.splice(e,0,{id:m.newId,text:m.text,done:false,indent:m.indent});m.done=true;return}
+    moveAnchor=null;
+  }
   m.newId=uid();to.items.push({id:m.newId,text:m.text,done:false,indent:m.indent});
   m.done=true;
 }
 // unticking a transferred item takes it back out of the new place and returns it where it was
 function undoMove(m){
   const to=state.llists.find(l=>l.id===m.to),from=state.llists.find(l=>l.id===m.from);
-  if(to){
+  if(to&&!m.merged){ // a merged row was there before the move, so it stays
     let k=m.newId?to.items.findIndex(i=>i.id===m.newId):-1;
     if(k<0)for(let j=to.items.length-1;j>=0;j--)if(to.items[j].text===m.text){k=j;break} // transfers made before this could be undone
     if(k>=0)to.items.splice(k,1);
@@ -5068,7 +5084,7 @@ function undoMove(m){
     const it=Object.assign({id:m.ref,text:m.text,done:false,indent:m.indent},m.orig||{});
     from.items.splice(Math.min(typeof m.at==="number"?m.at:from.items.length,from.items.length),0,it);
   }
-  m.done=false;delete m.newId;delete m.at;delete m.orig;
+  m.done=false;delete m.newId;delete m.at;delete m.orig;delete m.merged;
 }
 function placeNextTo(items,sel,peers,base){
   const ids=sel.map(i=>i.id),rest=items.filter(i=>ids.indexOf(i.id)<0);
@@ -5124,7 +5140,10 @@ function movesMenu(m){
     arr.forEach((x,gi)=>{
       const r=el("label",{"class":"qcheck"+(x.done?" qdone":"")});r.style.paddingLeft=(12+x.indent*18)+"px";
       const cb=el("input",{type:"checkbox","aria-label":"Merkitse siirretyksi: "+x.text});cb.checked=x.done;
-      cb.onchange=()=>{for(let j=gi;j<end(gi);j++){if(cb.checked&&!arr[j].done)executeMove(arr[j]);else if(!cb.checked&&arr[j].done)undoMove(arr[j])}save();render()};
+      cb.onchange=()=>{moveAnchor=null;const e=end(gi);
+        if(cb.checked){for(let j=gi;j<e;j++)if(!arr[j].done)executeMove(arr[j])}
+        else for(let j=e-1;j>=gi;j--)if(arr[j].done)undoMove(arr[j]); // backwards, so each row returns to its own place
+        save();render()};
       const del=btn("\u00D7","qx qdel",e=>{e.preventDefault();const d=arr.slice(gi,end(gi));state.moves=state.moves.filter(o=>d.indexOf(o)<0);save();render()});
       del.setAttribute("aria-label","Poista "+x.text);
       const t=el("span",{},x.text);t.style.flex="1";r.append(cb,t,del);box.appendChild(r);
