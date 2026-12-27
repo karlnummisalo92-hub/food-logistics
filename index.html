@@ -585,17 +585,17 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const state=load();
 function load(){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(!s||!s.lists||!s.lists.length){const id=uid();s={active:id,lists:[{id:id,name:"Ostokset",items:[]}]}}
+  if(!s||!s.lists||!s.lists.length){const id=uid();s={active:id,lists:[{id:id,name:"Ostokset",items:[],st:1}]}}
   if(!s.meals)s.meals=[];
   if(!s.stock)s.stock=[];if(!Array.isArray(s.stockLinks))s.stockLinks=[];
-  if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"Mukaan",items:[]}];s.lactive=id}
+  if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"Mukaan",items:[],st:1}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
   if(!s.moves)s.moves=[];
   // transfers already ticked as moved are cleared when the app starts again (the things stay in their new lists)
   s.moves=s.moves.filter(m=>!m.done);
   if(!s.recipes)s.recipes=[];if(!Array.isArray(s.rsecs))s.rsecs=[];if(!Array.isArray(s.seeded))s.seeded=[];
-  if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideat",items:[]}];s.iactive=id}
-  if(!s.tlists||!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"Tehtävät",items:[]}];s.tactive=id}
+  if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideat",items:[],st:1}];s.iactive=id}
+  if(!s.tlists||!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"Tehtävät",items:[],st:1}];s.tactive=id}
   if(!Array.isArray(s.dlists))s.dlists=[];
   if(!Array.isArray(s.plists))s.plists=[];
   if(!Array.isArray(s.blists))s.blists=[];
@@ -641,7 +641,7 @@ function restoreSnap(u,what){
   const before=undo.base,d=JSON.parse(u.d);
   for(const k in state)if(NAV.indexOf(k)<0&&!(k in d))delete state[k];
   Object.assign(state,d,u.nav||{});
-  ["lists","llists","ilists","tlists"].forEach(k=>{if(!state[k].length)state[k].push({id:uid(),name:{lists:"Ostokset",llists:"Mukaan",ilists:"Ideat",tlists:"Tehtävät"}[k],items:[]})});
+  ["lists","llists","ilists","tlists"].forEach(k=>{if(!state[k].length)state[k].push({id:uid(),name:{lists:"Ostokset",llists:"Mukaan",ilists:"Ideat",tlists:"Tehtävät"}[k],items:[],st:1})});
   closeMenu();
   if(ui.view==="meal"&&!meal()||ui.view==="place"&&!place()||ui.view==="recipe"&&!recipe())ui.view="list";
   undo.base=snapData();undo.nav=snapNav();undo.at=0;
@@ -727,7 +727,13 @@ function imgGc(){
 }
 function persist(){
   state.lists.concat(state.llists,state.ilists,state.tlists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
-  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  if(persist.off)return false; // a backup is being restored: the page is about to open again with it
+  const put=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){return false}};
+  let ok=put();
+  // the device's storage is full: the history of recent changes is the first thing to give up
+  if(!ok){try{localStorage.removeItem(CKEY)}catch(e){}ok=put()}
+  if(ok===!!persist.full){persist.full=!ok;setTimeout(saveBadge,0);if(!ok)setTimeout(()=>toast("Laitteen muisti on täynnä: muutokset eivät tallennu tälle laitteelle",6000),0)}
+  return ok;
 }
 const logi=()=>state.mode==="logistics";
 const ideas=()=>state.mode==="ideas";
@@ -846,6 +852,8 @@ const CHEV=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" class="chev"><path d=
 const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="13" cy="4" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="13" cy="11" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></svg>';
 
 function render(){
+  if(ui.rkeep&&!(ui.view==="recipe"&&ui.recipeEdit&&ui.rkeep.id===ui.recipeId)){const k=ui.rkeep;ui.rkeep=null;if(k.keep())toast("Muutokset tallennettu")}
+  ui.dataLater=false;ui.drawBusy=null;
   if(ui.view==="recipe"&&!recipe())ui.view="recipes";
   document.querySelectorAll(".qfloat,.qtmp,.dpal,.ffbar").forEach(n=>n.remove());sugHide();document.body.classList.remove("ffull");
   const v=ui.view,cur=current(),main=$("main");
@@ -1128,11 +1136,44 @@ function inlineEdit(span,text,commit){
     const inp=el("input",{type:"text","class":"ied","aria-label":"Muokkaa: "+text,autocapitalize:"sentences",autocomplete:"off",enterkeyhint:"done"});
     inp.value=text;span.textContent="";span.append(inp,symBtn(inp));inp.focus();
     let done=false;
-    const fin=ok=>{if(done)return;done=true;if(symTarget===inp)symOpen(false,null);const v=inp.value.trim();if(ok&&v&&v!==text){commit(cap(v));save()}render()};
+    const fin=ok=>{if(done)return;done=true;if(symTarget===inp)symOpen(false,null);const v=inp.value.trim();if(ok&&v&&(v!==text||inp._kept)){commit(cap(v));save()}else if(inp._kept){commit(text);save()}render()};
+    inp._keep=()=>{const v=inp.value.trim();if(!done&&v&&v!==text&&v!==inp._kept){inp._kept=v;commit(cap(v))}};
     inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();fin(true)}else if(ev.key==="Escape"){ev.preventDefault();fin(false)}};
     // a tap in the symbol menu takes no focus, so the field stays open while symbols are added
     inp.onblur=()=>{setTimeout(()=>{const pop=$("sympop");if(document.activeElement===inp)return;if(pop&&!pop.hidden&&symTarget===inp&&pop.matches(":hover,:focus-within"))return;fin(true)},0)};inp.onclick=ev=>ev.stopPropagation();
   };
+}
+// An editor with several fields (an idea, a recipe). keep() saves what is typed so far: when the view changes or the app
+// goes to the background nothing typed is lost. cancel() brings back what was there when the editor was opened.
+function keeper(o,apply,orig){
+  orig=orig||JSON.stringify(o);let kept=false;
+  return {orig:orig,
+    keep(){const b=JSON.stringify(o);apply();if(JSON.stringify(o)===b)return false;save();kept=true;return true},
+    cancel(){if(!kept&&JSON.stringify(o)===orig)return;const v=JSON.parse(orig);Object.keys(o).forEach(k=>{delete o[k]});Object.assign(o,v);save()}};
+}
+// the app is going to the background and the phone may close it there: store what is being typed right now
+function flushEdits(){
+  const ae=document.activeElement;
+  if(ae&&ae._keep)ae._keep();
+  if(openIdea.k)openIdea.k.keep();
+  if(ui.rkeep)ui.rkeep.keep();
+  if(undo.base!==null&&snapData()!==undo.base)save();else persist();
+}
+// Is something being typed, dragged or drawn on the screen? Then a redraw that nobody here asked for waits until it is finished.
+let ptrAt=0;
+["pointerdown","pointerup","pointercancel"].forEach(t=>window.addEventListener(t,()=>{ptrAt=t==="pointerdown"?Date.now():0},true));
+function busy(){
+  if(ptrAt&&Date.now()-ptrAt<30000)return true;
+  if(ui.view==="recipe"&&ui.recipeEdit||ui.drawBusy&&ui.drawBusy())return true;
+  // a field left open without typing for a minute no longer holds other devices' changes back
+  return !!typingIn()&&Date.now()-typedAt<60000;
+}
+let typedAt=0;["focusin","input","keydown"].forEach(t=>document.addEventListener(t,()=>{typedAt=Date.now()},true));
+function typingIn(){const ae=document.activeElement;return ae&&ae.matches&&ae.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea")&&ae.id!=="newItem"&&!ae.closest("dialog")?ae:null}
+function softRender(){
+  clearTimeout(softRender.t);
+  if(!busy()){const f=typingIn();if(f&&f._keep){f._keep();if(snapData()!==undo.base)save()}render();return}
+  ui.dataLater=true;softRender.t=setTimeout(()=>{if(ui.dataLater)softRender()},400);
 }
 // ‹ › at the end of the tab row move the selected list one step left or right
 function tabArrows(tabs,arr,curId,sl){
@@ -1383,7 +1424,7 @@ function archiveDone(){
   });
   return moved;
 }
-function scheduleArchive(){clearTimeout(scheduleArchive.t);scheduleArchive.t=setTimeout(()=>{if(archiveDone()){save();if(todo()||ui.view==="tdone")render()}},900)}
+function scheduleArchive(){clearTimeout(scheduleArchive.t);scheduleArchive.t=setTimeout(()=>{if(archiveDone()){save();if(todo()||ui.view==="tdone")softRender()}},900)}
 function renderDone(main){
   const q=(ui.tq||"").trim().toLowerCase(),norm=x=>String(x||"").toLowerCase();
   const inp=el("input",{type:"search","class":"done-search",placeholder:"Etsi tehdyistä","aria-label":"Etsi tehdyistä",enterkeyhint:"search"});inp.value=ui.tq||"";
@@ -1452,7 +1493,7 @@ function renderList(main,cur){
       const k=logi()?"llists":ideas()?"ilists":todo()?"tlists":"lists";if(ideas())dropImgs(cur.items);
       state[k]=state[k].filter(l=>l.id!==cur.id);
       if(logi())state.moves=state.moves.filter(m=>m.from!==cur.id&&m.to!==cur.id);
-      if(!state[k].length)state[k].push({id:uid(),name:logi()?"Mukaan":ideas()?"Ideat":todo()?"Tehtävät":"Ostokset",items:[]});
+      if(!state[k].length)state[k].push({id:uid(),name:logi()?"Mukaan":ideas()?"Ideat":todo()?"Tehtävät":"Ostokset",items:[],st:1});
       state[AK()]=state[k][0].id;save();render();
     }}
   ]));
@@ -1510,6 +1551,7 @@ function renderList(main,cur){
     cb.onchange=()=>{
       const items=cur.items,end=k=>{let j=k+1;while(j<items.length&&items[j].indent>items[k].indent)j++;return j};
       it.done=cb.checked;
+      const i=items.indexOf(it);if(i<0){softRender();return} // the row's place now: another device may have added rows above it
       for(let j=i+1;j<end(i);j++)items[j].done=cb.checked;
       let lvl=it.indent;
       for(let k=i-1;k>=0&&lvl>0;k--)if(items[k].indent<lvl){
@@ -1522,7 +1564,7 @@ function renderList(main,cur){
     };
     if(tsel){cb.checked=ui.tsel.has(it.id);cb.setAttribute("aria-label","Valitse "+it.text);cb.onchange=()=>{if(cb.checked)ui.tsel.add(it.id);else ui.tsel.delete(it.id);render()}}
     const t=el("span",{},it.text);
-    if(ideas())t.onclick=()=>openIdea(it,false);else if(tsel)t.onclick=()=>{if(ui.tsel.has(it.id))ui.tsel.delete(it.id);else ui.tsel.add(it.id);render()};else inlineEdit(t,it.text,n=>{it.text=n});
+    if(ideas())t.onclick=()=>openIdea(it,false);else if(tsel)t.onclick=()=>{if(ui.tsel.has(it.id))ui.tsel.delete(it.id);else ui.tsel.add(it.id);render()};else inlineEdit(t,it.text,n=>{it.text=n;if(cur.items.indexOf(it)<0)cur.items.push(it)}); // removed on another device meanwhile: the edit brings it back
     li.append(grip,t);
     if(todo()){
       if(it.dl){const d=btn(dlText(it.dl),"dl "+dlState(it.dl),()=>{ui.qopen="trow-"+it.id;ui.qsub={key:"trow-"+it.id,v:"dl"};render()});d.title="Muuta deadlinea";li.appendChild(d)}
@@ -1549,7 +1591,7 @@ function renderList(main,cur){
       const amt=el("input",{type:"text","class":"amt",placeholder:"määrä","aria-label":"Määrä: "+it.text,maxlength:"12"});
       amt.value=it.amt||"";
       amt.onchange=()=>{const v=amt.value.trim();if(v)it.amt=v;else delete it.amt;save()};
-      amt.onkeydown=e=>{if(e.key==="Enter")amt.blur()};
+      amt._keep=()=>amt.onchange();amt.onkeydown=e=>{if(e.key==="Enter")amt.blur()};
       li.append(amt,q);
     }
     if(pend[it.id])li.appendChild(el("small",{"class":"tag"},"\u2192 "+pend[it.id]));li.append(cb);ul.appendChild(li);
@@ -1604,9 +1646,11 @@ function startDrag(e,li,ul,cur,item){
     const order=[].map.call(ul.children,n=>n.getAttribute("data-id")).filter(id=>kids.indexOf(id)<0);
     const out=[];
     order.forEach(id=>{out.push(id);if(id===item.id)kids.forEach(k=>out.push(k))});
-    cur.items=out.map(id=>byId[id]);
+    // rows another device added during the drag are not on the screen yet: each goes after the row it follows
+    cur.items.forEach((o,i)=>{if(out.indexOf(o.id)<0){const a=i?out.indexOf(cur.items[i-1].id):-1;out.splice(a+1,0,o.id)}});
+    cur.items=out.map(id=>byId[id]).filter(Boolean);
     const delta=level-base;
-    if(delta){item.indent=level;kids.forEach(id=>{const o=byId[id];o.indent=Math.max(0,Math.min(MAX,o.indent+delta))})}
+    if(delta){item.indent=level;kids.forEach(id=>{const o=byId[id];if(o)o.indent=Math.max(0,Math.min(MAX,o.indent+delta))})}
     document.body.classList.remove("is-dragging");
     save();render();
   }
@@ -1726,10 +1770,13 @@ document.addEventListener("pointerdown",e=>{
   const li=t.closest&&t.closest("main li");if(li&&li.dataset.id===d.dataset.id&&t.closest(".nwrap,.t,.sm,span"))return;
   d.close();
 });
+// the editor closes without Tallenna or Peruuta (another section, another idea, the back button): keep what was written
+function ideaKeep(){const k=openIdea.k;openIdea.k=null;if(k&&k.keep()){toast("Idean muutokset tallennettu");if(ideas()&&ui.view==="list")render()}}
 function openIdea(it,editing){
   const d=$("ipop"),box=$("ipbox");
   if(!editing&&d.open&&d.dataset.id===it.id&&d.dataset.edit!=="1"&&!openIdea.again){d.close();return}
   openIdea.again=false;
+  if(openIdea.k)ideaKeep(); // another idea opened while this one was being edited
   box.textContent="";d.dataset.id=it.id;d.dataset.edit=editing?"1":"";
   if(!editing){
     const note=it.note||"",links=it.links||[],imgs=it.images||[];
@@ -1747,7 +1794,7 @@ function openIdea(it,editing){
   }else{
     const imgs=(it.images||[]).slice(),added=[],removed=[];
     const title=el("input",{type:"text","aria-label":"Otsikko",autocapitalize:"sentences"});title.value=it.text;
-    const note=el("textarea",{rows:"4",autocapitalize:"sentences","aria-label":"Details"});note.value=it.note||"";
+    const note=el("textarea",{rows:"4",autocapitalize:"sentences","aria-label":"Tiedot"});note.value=it.note||"";
     const links=el("textarea",{rows:"3",placeholder:"Yksi linkki riville",autocapitalize:"none","aria-label":"Linkit"});links.value=(it.links||[]).join("\n");
     const skl=sks(it).slice();
     const sbox=el("div");
@@ -1779,13 +1826,14 @@ function openIdea(it,editing){
     const lab=t=>el("label",{},t);
     box.append(lab("Otsikko"),title,lab("Tiedot"),note,lab("Linkit"),links,lab("Luonnos"),sbox,lab("Kuvat (pienet esikatselukuvat)"),tbox,btn("+ Lisää kuvia","sm",()=>file.click()),file,msg);
     const bt=el("div",{"class":"dbtns"});
-    bt.appendChild(btn("Tallenna","dok",()=>{
-      it.text=cap(title.value.trim())||it.text;it.note=note.value.trim();
-      it.links=links.value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/^https?:\/\//i.test(l)?l:"https://"+l);
-      it.images=imgs;delete it.sketch;if(skl.length)it.sketches=skl;else delete it.sketches;dropIds(removed);
-      save();render();openIdea.again=true;openIdea(it,false);
-    }));
-    bt.appendChild(btn("Peruuta","",()=>{added.forEach(id=>idbDel(id).catch(()=>{}));openIdea.again=true;openIdea(it,false)}));
+    const lst=current(),K=openIdea.k=keeper(it,()=>{
+      const put=(k,v,n)=>{if(n||it[k]!=null)it[k]=v},ls=links.value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/^https?:\/\//i.test(l)?l:"https://"+l),n=note.value.trim();
+      it.text=cap(title.value.trim())||it.text;put("note",n,n);put("links",ls,ls.length);put("images",imgs.slice(),imgs.length);
+      if(JSON.stringify(skl)!==JSON.stringify(sks(it))){delete it.sketch;if(skl.length)it.sketches=skl.slice();else delete it.sketches}
+      dropIds(removed);if(lst.items.indexOf(it)<0)lst.items.push(it); // removed on another device meanwhile
+    });
+    bt.appendChild(btn("Tallenna","dok",()=>{openIdea.k=null;K.keep();render();openIdea.again=true;openIdea(it,false)}));
+    bt.appendChild(btn("Peruuta","",()=>{openIdea.k=null;K.cancel();added.forEach(id=>idbDel(id).catch(()=>{}));render();openIdea.again=true;openIdea(it,false)}));
     box.appendChild(bt);
   }
   if(!d.open)d.show();
@@ -2062,7 +2110,8 @@ function importJson(f){
     if(!d||d.app!=="food-logistics"||!d.state||!Array.isArray(d.state.lists))return askYes("Tiedosto ei ole Food & Logistics -varmuuskopio.",()=>{});
     askYes("Korvataanko kaikki tämän laitteen tiedot tällä varmuuskopiolla?",async()=>{
       try{for(const id in (d.images||{})){const b=await (await fetch(d.images[id])).blob();await idbPut(id,b)}}catch(e){}
-      try{localStorage.setItem(KEY,JSON.stringify(d.state))}catch(e){}
+      try{localStorage.setItem(KEY,JSON.stringify(d.state))}catch(e){toast("Varmuuskopio ei mahdu laitteen muistiin");return}
+      persist.off=true;try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}
       location.reload();
     });
   });
@@ -4107,7 +4156,7 @@ function renderDrawing(main,p,edit){
     }
   }
   // a polygon being drawn: its corners so far, and a rubber band to the finger
-  let polyP=null;
+  let polyP=null;ui.drawBusy=()=>!!(polyP||arcP);
   function polyShow(q){
     if(q)polyP.q=q;if(polyP.tmp)polyP.tmp.remove();
     const vv=polyP.v.concat(polyP.q?[polyP.q]:[]),o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--ink)",accent:"var(--accent)",labels:[]};
@@ -4710,7 +4759,7 @@ function renderData(main){
         inp.onblur=()=>setTimeout(()=>{
           const inT=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".dt");
           if(!inT){ui.dcell=null;bb.setAttribute("aria-pressed","false")}
-          if(ui.dataLater&&!inT){ui.dataLater=false;render()}
+          if(ui.dataLater&&!inT)softRender();
         },0);
         td.appendChild(inp);
       }else{td.textContent=r.c[j]||"";td.className=(first>=0&&j>=first?"has":"")+(bold?" b":"");if(zOf(r,j))td.style.fontSize=zF(zOf(r,j))+"em"}
@@ -4718,7 +4767,7 @@ function renderData(main){
     }
     if(edit){
       const td=el("td",{"class":"rx"});
-      {const ins=btn("+","dins dinsr",()=>{f.items.splice(i+1,0,newRow(n));save();render();const c=document.querySelector('.dt input[data-r="'+(i+1)+'"][data-c="0"]');if(c)c.focus()});ins.setAttribute("aria-label","Lisää rivi rivin "+(i+1)+" jälkeen");ins.title="Lisää rivi tähän";td.appendChild(ins)}
+      {const ins=btn("+","dins dinsr",()=>{const k=f.items.indexOf(r)+1;f.items.splice(k,0,newRow(n));save();render();const c=document.querySelector('.dt input[data-r="'+k+'"][data-c="0"]');if(c)c.focus()});ins.setAttribute("aria-label","Lisää rivi rivin "+(i+1)+" jälkeen");ins.title="Lisää rivi tähän";td.appendChild(ins)}
       if(f.items.length>1){
         const go=()=>{f.items.splice(f.items.indexOf(r),1);save();render()};
         const x=r.c.some(Boolean)?confirmBtn("×","x","delrow-"+r.id,"Poistetaanko rivi "+(i+1)+"?",go):btn("×","x",go);x.setAttribute("aria-label","Poista rivi "+(i+1));td.appendChild(x)}
@@ -4923,7 +4972,11 @@ function kPast(kind,key){
   return out.slice(0,40);
 }
 function kForm(title,fields,o,go,del,kind){
-  const d=$("idlg"),box=$("ibox");box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
+  const d=$("idlg"),box=$("ibox");box.textContent="";
+  const vals=()=>[...f.querySelectorAll("[data-k]")].map(i=>i.value).join("\n");let was="";
+  // a tap beside the form or the back button closes it only when nothing would be lost
+  d._stay=()=>f.isConnected&&vals()!==was&&(toast("Muutoksia ei ole tallennettu: valitse Tallenna tai Peruuta",3500),true);
+  d.onclick=e=>{if(e.target===d&&!d._stay())d.close()};d.oncancel=e=>{if(d._stay&&d._stay())e.preventDefault()};
   const f=el("form",{"class":"kform"});f.appendChild(el("h2",{},title));
   fields.forEach(F=>{
     const l=el("label",{"class":"kfld"}),i=F.type==="area"?el("textarea",{rows:"2"}):F.type==="sel"?el("select",{}):el("input",{type:F.type==="num"?"text":F.type||"text"});
@@ -4938,7 +4991,7 @@ function kForm(title,fields,o,go,del,kind){
   r.append(btn("Peruuta","btn",()=>d.close()),ok);f.appendChild(r);
   f.onsubmit=e=>{e.preventDefault();const v={};f.querySelectorAll("[data-k]").forEach(i=>{const F=fields.find(x=>x.k===i.dataset.k),t=i.value.trim();v[i.dataset.k]=F.type==="num"?kNum(t):t});
     if(go(v)===false)return;d.close()};
-  box.appendChild(f);if(!d.open)d.showModal();
+  box.appendChild(f);was=vals();if(!d.open)d.showModal();
   const first=f.querySelector("input,textarea");if(first&&!o.id)setTimeout(()=>first.focus(),50);
 }
 const KLVL=["Harjoittelussa","Osaa","Osaa varmasti"];
@@ -5262,8 +5315,8 @@ function renderPlace(main,p,cur){
     const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Valitse "+t});cb.checked=ui.placeSel.has(t);
     cb.onchange=()=>{if(cb.checked)ui.placeSel.add(t);else ui.placeSel.delete(t);upd()};
     const sp=el("span",{},t);
-    inlineEdit(sp,t,n=>{ui.placeSel.delete(t);p.items[i]=n});
-    const x=btn("\u00D7","x",()=>{ui.placeSel.delete(t);p.items.splice(i,1);save();render()});
+    let was=t;inlineEdit(sp,t,n=>{ui.placeSel.delete(was);const k=p.items.indexOf(was);if(k<0)p.items.push(n);else p.items[k]=n;was=n});
+    const x=btn("\u00D7","x",()=>{ui.placeSel.delete(t);const k=p.items.indexOf(t);if(k>=0)p.items.splice(k,1);save();render()});
     x.setAttribute("aria-label","Poista "+t);
     li.append(cb,sp,x);ul.appendChild(li);
   });
@@ -5274,17 +5327,20 @@ function openRecipe(r,edit){ui.recipeId=r.id;ui.recipeEdit=edit;ui.view="recipe"
 function saveBadge(){
   const b=$("sstat"),S=window.FLSync;if(!b)return;
   const st=S?S.status():{state:"off"},set=(t,c,title)=>{b.textContent=t;b.className=c;b.title=title||""};
+  if(persist.full){set("Laitteen muisti täynnä","err");return}
   if(st.state==="off"||st.state==="signedout"&&!st.pending){set("","");return}
-  if(st.state==="error")set("Ei tallennettu · napauta","err",st.msg);
+  if(navigator.onLine===false){set(st.unsent?"Ei verkkoa: tallessa laitteella":"Ei verkkoa","err","Muutokset lähtevät pilveen, kun yhteys palaa.");return}
+  if(st.state==="error")set(st.unsent?"Ei tallennettu · napauta":"Ei yhteyttä pilveen · napauta","err",st.msg);
   else if(st.state==="signedout")set("Ei tallennettu: et ole kirjautunut","err");
-  else if(st.pending||st.state==="syncing")set(navigator.onLine===false?"Ei tallennettu: ei verkkoyhteyttä":"Tallennetaan…",navigator.onLine===false?"err":"wait");
+  else if(st.pending||st.state==="syncing")set("Tallennetaan…","wait");
   else set("Tallennettu","ok");
 }
-$("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();askYes("Ei tallennettu pilveen"+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
+$("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();if(persist.full){askYes("Laitteen muisti on täynnä, joten uudet muutokset eivät tallennu tälle laitteelle. Vapauta tilaa puhelimen asetuksista tai poista vanhoja listoja.",()=>{});return}
+  askYes((st.unsent?"Kaikki muutokset eivät ole vielä pilvessä":"Yhteys pilveen ei toimi")+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
 // closing the tab or window while changes have not reached the cloud: the browser asks "Leave?" and lets you stay
 window.addEventListener("beforeunload",e=>{
   const S=window.FLSync;if(!S)return;const st=S.status();
-  if(st.state!=="off"&&st.pending){try{S.syncNow()}catch(x){}e.preventDefault();e.returnValue="Muutoksia ei ole vielä tallennettu pilveen."}
+  if(st.state!=="off"&&st.unsent&&!persist.off){try{S.syncNow()}catch(x){}e.preventDefault();e.returnValue="Muutoksia ei ole vielä tallennettu pilveen."}
 });
 window.addEventListener("offline",saveBadge);window.addEventListener("online",saveBadge);
 // Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
@@ -5345,6 +5401,7 @@ function renderRecipe(main,r){
     if(!lines.length&&!r.method.trim())main.appendChild(el("div",{"class":"empty"},"Täällä ei ole vielä mitään. Kirjoita resepti Muokkaa-painikkeella."));
     return;
   }
+  const old=ui.rkeep;if(old)old.keep(); // redrawn while editing: what was typed stays in the fields
   const f=el("div",{"class":"fld"});
   const name=el("input",{type:"text","aria-label":"Reseptin nimi",autocapitalize:"sentences"});name.value=r.name;
   const ing=el("textarea",{rows:"8","aria-label":"Ainekset",placeholder:"Yksi aines riville",autocapitalize:"sentences"});ing.value=r.ingredients;
@@ -5356,19 +5413,20 @@ function renderRecipe(main,r){
     sel=el("select",{"aria-label":"Osio"});
     sel.appendChild(el("option",{value:""},"Ei osiota"));
     state.rsecs.forEach(s=>{const o=el("option",{value:s.id},s.name);if(r.sec===s.id)o.selected=true;sel.appendChild(o)});
-    f.append(el("label",{},"Section"),sel);
+    f.append(el("label",{},"Osio"),sel);
   }
   f.append(el("label",{},"Ainekset"),ing,el("label",{},"Valmistus"),met,el("label",{},"Lähdelinkki"),src);
   main.appendChild(f);
   const bt=el("div",{"class":"rtop"});
   bt.style.marginTop="14px";
-  bt.appendChild(btn("Tallenna","pri",()=>{
+  const K=ui.rkeep=keeper(r,()=>{
     r.name=cap(name.value.trim())||r.name;r.ingredients=ing.value.trim();r.method=met.value.trim();
     if(sel){if(sel.value)r.sec=sel.value;else delete r.sec}
     const u=src.value.trim();if(u)r.source=/^https?:\/\//i.test(u)?u:"https://"+u;else delete r.source;
-    save();ui.recipeEdit=false;render();
-  }));
-  bt.appendChild(btn("Peruuta","",()=>{ui.recipeEdit=false;render()}));
+    if(state.recipes.indexOf(r)<0)state.recipes.push(r); // removed on another device meanwhile
+  },old&&old.orig);K.id=r.id;
+  bt.appendChild(btn("Tallenna","pri",()=>{ui.rkeep=null;K.keep();ui.recipeEdit=false;render()}));
+  bt.appendChild(btn("Peruuta","",()=>{ui.rkeep=null;K.cancel();ui.recipeEdit=false;render()}));
   main.appendChild(bt);
 }
 // A row of food-list buttons: which list ingredients or a meal go to (starts as the list you came from)
@@ -5669,10 +5727,10 @@ function stockEditor(m){
   state.stock.forEach((t,i)=>{
     const r=el("div",{"class":"qrow"}),inp=el("input",{type:"text","class":"qtext","aria-label":"Ainesosa "+(i+1)});inp.value=t;
     inp.onchange=()=>{const n=cap(inp.value.trim());if(!n){inp.value=t;return}
-      const lk=slink(t);ui.stockSel.delete(t);state.stock[i]=n;if(lk&&!slink(n))lk.name=n;save()};
+      const lk=slink(t),k=state.stock.indexOf(t);ui.stockSel.delete(t);if(k<0)state.stock.push(n);else state.stock[k]=n;t=n;if(lk&&!slink(n))lk.name=n;save()};
     inp.onkeydown=e=>{if(e.key==="Enter")inp.blur()};
     const lk=slink(t),lb=btn(lk?"Tiedot":"Linkitä","qx qplus",()=>openLink(t));lb.setAttribute("aria-label",(lk?"Ainesosat: ":"Linkitä Open Food Factsiin: ")+t);
-    const x=btn("\u00D7","qx qdel",()=>{ui.stockSel.delete(t);state.stock.splice(i,1);if(state.stock.indexOf(t)<0)state.stockLinks=state.stockLinks.filter(l=>l.name!==t);save();render()});
+    const x=btn("\u00D7","qx qdel",()=>{ui.stockSel.delete(t);const k=state.stock.indexOf(t);if(k>=0)state.stock.splice(k,1);if(state.stock.indexOf(t)<0)state.stockLinks=state.stockLinks.filter(l=>l.name!==t);save();render()});
     x.setAttribute("aria-label","Poista "+t);
     r.append(inp,lb,x);rows.appendChild(r);
   });
@@ -5714,8 +5772,8 @@ function renderMeal(main,m){
   const ul=el("ul");
   m.ingredients.forEach((t,i)=>{
     const li=el("li"),s=el("span",{},t);
-    inlineEdit(s,t,n=>{m.ingredients[i]=n});
-    const x=btn("\u00D7","x",()=>{m.ingredients.splice(i,1);save();render()});
+    let was=t;inlineEdit(s,t,n=>{const k=m.ingredients.indexOf(was);if(k<0)m.ingredients.push(n);else m.ingredients[k]=n;was=n});
+    const x=btn("\u00D7","x",()=>{const k=m.ingredients.indexOf(t);if(k>=0)m.ingredients.splice(k,1);save();render()});
     x.setAttribute("aria-label","Poista "+t);
     li.append(s,x);ul.appendChild(li);
   });
@@ -5750,7 +5808,7 @@ $("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal")?"meals":v==="place"?
 // One extra history entry is kept; each back press uses it up, we step back inside the app and add it again.
 function goBackInApp(){
   const top=["dlg","sdlg","idlg","ipop"].map($).find(d=>d&&d.open);
-  if(top){top.close();return true}
+  if(top){if(!(top._stay&&top._stay()))top.close();return true}
   if(ui.view!=="list"){$("back").click();return true}
   if(isData()&&ui.dataEdit){ui.dataEdit=false;render();return true}
   return false;
@@ -5853,24 +5911,22 @@ function showLast(){
   go();setTimeout(go,120);setTimeout(go,450);
 }
 function afterRemote(){
-  if(!state.lists.length)state.lists.push({id:uid(),name:"Ostokset",items:[]});
-  if(!state.llists.length)state.llists.push({id:uid(),name:"Mukaan",items:[]});
-  if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideat",items:[]});
-  if(!state.tlists.length)state.tlists.push({id:uid(),name:"Tehtävät",items:[]});
+  if(!state.lists.length)state.lists.push({id:uid(),name:"Ostokset",items:[],st:1});
+  if(!state.llists.length)state.llists.push({id:uid(),name:"Mukaan",items:[],st:1});
+  if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideat",items:[],st:1});
+  if(!state.tlists.length)state.tlists.push({id:uid(),name:"Tehtävät",items:[],st:1});
   if(ui.view==="meal"&&!meal())ui.view="list";
   if(ui.view==="place"&&!place())ui.view="list";
   persist();
   // other devices' changes: undo can't step over them, so the history starts again
   const now=snapData();if(now!==undo.base){logChange("remote",undo.base,now);undo.stack=[];undo.redo=[];undo.base=now;undoBtn();imgGc()}
-  // Don't pull the keyboard away while someone is typing in a spreadsheet cell; redraw when they leave it.
-  const ae=document.activeElement;
-  if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
-  render();
+  // don't pull the keyboard away or drop what is being typed, dragged or drawn: the screen is redrawn when that is finished
+  softRender();
 }
-window.FLApp={state:state,afterRemote:afterRemote,keepRemoved:keepRemoved,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
+window.FLApp={state:state,persist:persist,flush:flushEdits,afterRemote:afterRemote,keepRemoved:keepRemoved,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
-$("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
-$("ipop").onclose=()=>{if(!$("idlg").open)iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
+$("idlg").onclose=()=>{$("idlg")._stay=null;iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
+$("ipop").onclose=()=>{if(openIdea.k)ideaKeep();if(!$("idlg").open)iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(navigator.virtualKeyboard)navigator.virtualKeyboard.overlaysContent=true;
 const vv=window.visualViewport;
