@@ -51,7 +51,7 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 .tab.new{border-style:dashed;color:var(--muted)}
 .tabs.pick{padding:0 0 12px;flex-wrap:wrap}
 .tabs.pick .tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bottom,0px) + max(env(keyboard-inset-height,0px),var(--kb,0px)));scroll-padding-bottom:calc(84px + max(env(keyboard-inset-height,0px),var(--kb,0px)))}
+main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + var(--addx,0px) + env(safe-area-inset-bottom,0px) + max(env(keyboard-inset-height,0px),var(--kb,0px)));scroll-padding-bottom:calc(84px + var(--addx,0px) + max(env(keyboard-inset-height,0px),var(--kb,0px)))}
 #sstat{position:absolute;top:env(safe-area-inset-top,0px);right:16px;font-size:.68rem;line-height:14px;font-weight:600;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sstat.err{pointer-events:auto;cursor:pointer}
 #sstat.ok{color:#15803D}#sstat.err{color:#DC2626}#sstat.wait{color:var(--muted)}
@@ -364,6 +364,18 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 #sympop .sgrid button{height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Symbols","Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif;font-size:1.25rem;line-height:1;cursor:pointer;padding:0}
 #sympop .sgrid button:active{background:var(--accent);color:var(--accent-ink)}
 #add button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:0 20px;font-weight:600;cursor:pointer}
+/* shopping list: the amount and the count can be given before adding. Beside the text on a tablet; on a phone on a line
+   of their own above it, shown once the field is tapped or has something in it */
+.addq{display:flex;align-items:center;gap:8px;flex:none}
+#add .addq input{flex:none;width:190px;padding:12px}
+.addq .qty{display:flex;align-items:center;flex:none;height:44px;overflow:hidden;border:1.5px solid var(--line);border-radius:999px;background:var(--surface)}
+.addq .qty b{min-width:22px;text-align:center;font-weight:600}
+#add .addq .qty button{background:none;color:var(--accent);font-size:1.3rem;line-height:1;width:42px;height:100%;padding:0}
+#add .addq .qty button:disabled{color:var(--line);cursor:default}
+@media(max-width:699px){
+  #add{flex-wrap:wrap}.addq{order:-1;flex:1 0 100%;min-width:0}#add .addq input{flex:1;width:0;padding:9px 14px}.addq .qty{height:42px}
+  #add:not(.has):not(:focus-within) .addq{display:none}
+}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pkind{display:grid;gap:10px}
 .pkind button{text-align:left;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;color:var(--ink);font:inherit}
@@ -590,6 +602,7 @@ body.ffull{overflow:hidden}
 <form id="add" autocomplete="off">
   <button type="button" id="symb" aria-label="Lisää symboli" title="Symbolit" aria-expanded="false">&#x2192;&#x2605;</button>
   <input id="newItem" type="text" placeholder="Lisää kohta" aria-label="Uusi kohta" enterkeyhint="done" autocapitalize="sentences">
+  <div class="addq" id="addq" hidden><input id="addAmt" type="text" maxlength="12" placeholder="Määrä, esim. 400 g" aria-label="Määrä" enterkeyhint="done" autocomplete="off"><div class="qty" role="group" aria-label="Kappalemäärä"><button type="button" id="addLess" aria-label="Vähemmän" disabled>&#x2212;</button><b id="addN" aria-live="polite"></b><button type="button" id="addMore" aria-label="Enemmän">+</button></div></div>
   <button type="submit">Lisää</button>
 </form>
 <dialog id="dlg"><form method="dialog"><p id="dmsg"></p><input id="dinp" type="text" autocapitalize="sentences" autocomplete="off"><div class="dbtns"><button value="ok" class="dok">OK</button><button value="cancel" formnovalidate>Peruuta</button></div></form></dialog>
@@ -803,9 +816,9 @@ function sugAttach(inp,src){
       o.onpointerdown=e=>{e.preventDefault();inp.value=t;inp.dispatchEvent(new Event("input",{bubbles:true}));sugHide();inp.focus()};b.appendChild(o)});
     b.hidden=false;sugHide.for=inp;
     // under the field, or above it when the field is in the lower half (the keyboard and the add bar are there)
-    const r=inp.getBoundingClientRect(),vv=window.visualViewport,vh=vv?vv.height+vv.offsetTop:innerHeight,w=Math.max(180,Math.min(r.width,innerWidth-16));
+    const r=inp.getBoundingClientRect(),up=(inp.closest("#add")||inp).getBoundingClientRect().top,vv=window.visualViewport,vh=vv?vv.height+vv.offsetTop:innerHeight,w=Math.max(180,Math.min(r.width,innerWidth-16));
     b.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";b.style.width=w+"px";
-    if(r.top>vh*0.45){b.style.top="";b.style.bottom=(innerHeight-r.top+4)+"px"}else{b.style.bottom="";b.style.top=(r.bottom+4)+"px"}
+    if(r.top>vh*0.45){b.style.top="";b.style.bottom=(innerHeight-up+4)+"px"}else{b.style.bottom="";b.style.top=(r.bottom+4)+"px"}
   };
   inp.addEventListener("input",show);inp.addEventListener("focus",show);
   inp.addEventListener("blur",()=>setTimeout(()=>{if(sugHide.for===inp)sugHide()},120));
@@ -889,6 +902,7 @@ function render(){
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));
   {const sg=$("seg"),pb=sg.querySelector('[aria-pressed="true"]');if(pb&&lv){const l=pb.offsetLeft,r=l+pb.offsetWidth;if(l-40<sg.scrollLeft)sg.scrollLeft=l-40;else if(r+40>sg.scrollLeft+sg.clientWidth)sg.scrollLeft=r-sg.clientWidth+40}segArrows()}$("tabs").hidden=v!=="list";
   $("add").hidden=!((v==="list"&&!isData()&&!isPlan()&&!isBud()&&!isDog())||v==="meal"||v==="stock"||v==="place");
+  $("addq").hidden=!(v==="list"&&state.mode==="food");
   if($("add").hidden||(symTarget&&!symTarget.isConnected))symOpen(false,null);else symPlace();
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
   // redrawing the same view keeps where it was scrolled to (emptying main used to send it back to the top)
@@ -1214,7 +1228,7 @@ function busy(){
   return !!typingIn()&&Date.now()-typedAt<60000;
 }
 let typedAt=0;["focusin","input","keydown"].forEach(t=>document.addEventListener(t,()=>{typedAt=Date.now()},true));
-function typingIn(){const ae=document.activeElement;return ae&&ae.matches&&ae.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea")&&ae.id!=="newItem"&&!ae.closest("dialog")?ae:null}
+function typingIn(){const ae=document.activeElement;return ae&&ae.matches&&ae.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea")&&!ae.closest("#add,dialog")?ae:null}
 function softRender(){
   clearTimeout(softRender.t);
   if(!busy()){const f=typingIn();if(f&&f._keep){f._keep();if(snapData()!==undo.base)save()}render();return}
@@ -5984,17 +5998,30 @@ function symBtn(inp){
 document.addEventListener("pointerdown",e=>{const pop=$("sympop"),t=e.target;if(pop&&!pop.hidden&&!pop.contains(t)&&t.id!=="symb"&&!(t.closest&&t.closest(".isymb"))&&t!==symInp())symOpen(false)},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")symOpen(false)});
 window.addEventListener("resize",symPlace);if(window.visualViewport)visualViewport.addEventListener("resize",symPlace);
+// the amount (400 g) and the count (− n +) of the row about to be added to a shopping list
+const addQ={n:0,
+  show(){$("addN").textContent=this.n||"";$("addLess").disabled=!this.n;$("add").classList.toggle("has",!!($("newItem").value||$("addAmt").value||this.n))},
+  clear(){this.n=0;$("addAmt").value="";this.show()}};
+$("newItem").addEventListener("input",()=>addQ.show());$("addAmt").addEventListener("input",()=>addQ.show());
+[["addLess",-1],["addMore",1]].forEach(([id,d])=>{const b=$(id);
+  b.onpointerdown=b.onmousedown=e=>e.preventDefault(); // the cursor and the keyboard stay in the field
+  b.onclick=()=>{addQ.n=Math.max(0,addQ.n+d);addQ.show()}});
+// a taller bar covers more of the list: the list gets as much more room at its end
+if(window.ResizeObserver)new ResizeObserver(()=>{const a=$("add");document.documentElement.style.setProperty("--addx",a.hidden?"0px":Math.max(0,a.offsetHeight-72)+"px");symPlace()}).observe($("add"));
 $("add").onsubmit=e=>{
   e.preventDefault();sugHide();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
-  if(!t)return;let atTop=false;
+  if(!t){inp.focus();return}let atTop=false;
   if(ui.view==="meal")meal().ingredients.push(t);
   else if(ui.view==="stock")state.stock.push(t);
   else if(ui.view==="place"){const p=place();if(p.items.indexOf(t)<0)p.items.push(t)}
   else if(ideas()&&isUrl){let host=raw;try{host=new URL(raw).hostname.replace(/^www\./,"")}catch(e){}current().items.unshift({id:uid(),text:host,done:false,indent:0,links:[raw],images:[],note:""});atTop=true}
-  else{current().items.unshift({id:uid(),text:t,done:false,indent:0});atTop=true}
+  else{
+    const it={id:uid(),text:t,done:false,indent:0},amt=$("addAmt").value.trim();
+    if(state.mode==="food"){if(addQ.n)it.q=addQ.n;if(amt)it.amt=amt}
+    current().items.unshift(it);atTop=true}
   // a new row goes to the top of the list, and the list shows its top
-  inp.value="";save();render();inp.focus();if(atTop){const m=$("main");m.scrollTop=0;requestAnimationFrame(()=>{m.scrollTop=0})}else showLast();
+  inp.value="";addQ.clear();save();render();inp.focus();if(atTop){const m=$("main");m.scrollTop=0;requestAnimationFrame(()=>{m.scrollTop=0})}else showLast();
 };
 // after adding, the new row (the last one) stays in sight above the add field and the keyboard
 function showLast(){
