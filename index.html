@@ -445,7 +445,11 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .ktop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.dog .kwho{flex:1;min-width:0}
 .dog .kavatar{flex:none;width:100px;height:100px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:var(--bg);padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font:inherit;font-size:1.8rem;font-weight:700;color:var(--muted)}
 .dog .kavatar img{width:100%;height:100%;object-fit:cover;display:block}
-.dog .kavatar.none{border-style:dashed;font-size:1.6rem;font-weight:400}.dog .kname{font-size:1.5rem;font-weight:700}.dog .kbig{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dog .kavatar.none{border-style:dashed;font-size:1.6rem;font-weight:400}
+.dog .kpics{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;margin-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.dog .kpic{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:var(--muted);font-size:.72rem}
+.dog .kpic img{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg);display:block}
+.kpicview img{display:block;width:100%;max-width:320px;max-height:60vh;object-fit:contain;margin:4px auto 8px;border-radius:10px;background:var(--bg)}.dog .kname{font-size:1.5rem;font-weight:700}.dog .kbig{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dog .krem{display:flex;align-items:flex-start;gap:8px;border-top:1px solid var(--line)}
 .dog .krem.ksub{padding-left:30px;border-top-style:dashed}
 .dog .ktoys{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:6px 0 4px}
@@ -5212,6 +5216,7 @@ function setRemoved(a){try{localStorage.setItem(RKEY,JSON.stringify(a.slice(-40)
 //   m medication {text, dose, how, s, e, note} · f feeding {text, g (grams a day), n (meals a day), note}
 //   t trick {text, cmd (word or hand sign), lvl (one of KLVL), s (day started), ld (day learned), note}
 //     (older tricks have one day, d: the day learned if the trick is known, otherwise the day started)
+//   x (the dog's own) also: images (profile pictures, newest first), pic (the one in use), imgd ({picture: day added}), color
 //   y toy {text (the toy's name), what, lvl (one of YLVL), images ([one picture id], as ideas have), note, ng (not given to the dog yet), gv (day given: *), gone (day destroyed: \u2020)}
 //   r reminder {text, due, rep (one of KREP), done, last (day last done), note}
 // Dates are "YYYY-MM-DD". Nothing here is linked to the other sections.
@@ -5292,7 +5297,7 @@ function kImgField(F,val,picked){
   const w=el("div",{"class":"kfld kimgf"}),inp=el("input",{type:"hidden"}),pv=el("div",{"class":"kimgpv"}),msg=el("span",{"class":"ks"});
   inp.dataset.k=F.k;inp.value=val;
   const file=el("input",{type:"file",accept:"image/*"}),cam=el("input",{type:"file",accept:"image/*",capture:"environment"});file.hidden=cam.hidden=true;
-  const shoot=btn("","btn sec",()=>cam.click()),pick=btn("","btn sec",()=>file.click()),rm=btn("Poista kuva","btn sec",()=>{inp.value="";show()});
+  const shoot=btn("","btn sec",()=>cam.click()),pick=btn("","btn sec",()=>file.click()),rm=btn("Poista kuva","btn sec",()=>{inp.value=val&&inp.value!==val&&picked.includes(inp.value)?val:"";show()}); // a picture just taken goes first, back to the one before
   function show(){pv.textContent="";const id=inp.value;shoot.textContent=id?"Ota uusi kuva":"Ota kuva kameralla";pick.textContent=id?"Vaihda kuvista":"Valitse kuvista";rm.hidden=!id;
     if(id){const im=el("img",{alt:"Kuva"});pv.appendChild(im);idbGet(id).then(b=>{if(b){const u=URL.createObjectURL(b);iurls.push(u);im.src=u}else pv.textContent="Kuva ei ole tällä laitteella"}).catch(()=>{})}
     else pv.appendChild(el("span",{"class":"kimgnone"},"\uD83D\uDCF7\uFE0E"))}
@@ -5364,11 +5369,36 @@ function remFields(dog,it){
   }
   return f.length===F.f.length?F:Object.assign({},F,{f:f});
 }
+// a dog's profile picture in use: x.pic, or (as first kept) the first of x.images
+const dogPic=x=>x?("pic" in x?x.pic:(x.images||[])[0])||"":"";
+function dogPicDel(d,id){
+  d.x.images=(d.x.images||[]).filter(i=>i!==id);if(d.x.imgd){delete d.x.imgd[id];if(!Object.keys(d.x.imgd).length)delete d.x.imgd}
+  if(dogPic(d.x)===id||!d.x.images.length){if(d.x.images.length)d.x.pic="";else delete d.x.pic}
+  if(!d.x.images.length)delete d.x.images;dropIds([id]);
+}
+// an earlier profile picture, bigger: put it back in use, or delete it
+function dogOldPic(dog,id){
+  const d=$("idlg"),box=$("ibox"),D=()=>state.klists.find(x=>x.id===dog.id)||dog;box.textContent="";d._stay=null;
+  d.onclick=e=>{if(e.target===d)d.close()};d.oncancel=null;
+  const f=el("div",{"class":"kform kpicview"}),day=dog.x&&dog.x.imgd&&dog.x.imgd[id];
+  f.appendChild(el("h2",{},"Aiempi profiilikuva"));
+  const im=el("img",{alt:"Aiempi profiilikuva"});f.appendChild(im);idbGet(id).then(b=>{if(b){const u=URL.createObjectURL(b);iurls.push(u);im.src=u}}).catch(()=>{});
+  if(day)f.appendChild(el("div",{"class":"ks"},"Lisätty "+kDate(day)));
+  const r=el("div",{"class":"kbtns"});
+  r.append(btn("Poista","btn kdel",()=>askYes("Poistetaanko tämä kuva?",()=>{d.close();const dd=D();if(dd.x)dogPicDel(dd,id);save();render()})),
+    btn("Sulje","btn",()=>d.close()),
+    btn("Profiilikuvaksi","btn pri",()=>{d.close();const dd=D();if(dd.x){dd.x.pic=id}save();render();toast("Profiilikuva vaihdettu")}));
+  f.appendChild(r);box.appendChild(f);if(!d.open)d.showModal();
+}
 function dogInfo(dog){
   kForm("Koiran tiedot",[{k:"img",label:"Profiilikuva",type:"img"},{k:"name",label:"Nimi",type:"text"},{k:"breed",label:"Rotu",type:"text"},{k:"color",label:"Väri",type:"text",ph:"esim. musta, keltainen, tricolor"},{k:"born",label:"Syntymäpäivä",type:"date"},{k:"sex",label:"Sukupuoli",type:"text",ph:"esim. narttu, uros, kastroitu"},{k:"chip",label:"Sirunumero / rekisterinumero",type:"text"},{k:"note",label:"Muuta (allergiat, vakuutus…)",type:"area"}],
-    Object.assign({name:dog.name},dog.x||{},{img:(dog.x&&dog.x.images||[])[0]||""}),v=>{const d=state.klists.find(x=>x.id===dog.id)||dog;if(v.name)d.name=cap(v.name);d.x=d.x||{kind:"dog"};["breed","color","born","sex","chip","note"].forEach(k=>{if(v[k])d.x[k]=v[k];else delete d.x[k]});
-      // the profile picture is kept as a toy's is (small, synced); one replaced goes once no undo needs it
-      const old=(d.x.images||[]).slice();if(v.img)d.x.images=[v.img];else delete d.x.images;dropIds(old.filter(id=>id!==v.img));save();render()},null,"info");
+    Object.assign({name:dog.name},dog.x||{},{img:dogPic(dog.x)}),v=>{const d=state.klists.find(x=>x.id===dog.id)||dog;if(v.name)d.name=cap(v.name);d.x=d.x||{kind:"dog"};["breed","color","born","sex","chip","note"].forEach(k=>{if(v[k])d.x[k]=v[k];else delete d.x[k]});
+      // profile pictures are kept as a toy's are (small, synced). A new one keeps the one before it: x.images has them
+      // all, newest first, x.pic is the one in use and x.imgd the day each was added. "Poista kuva" deletes the one in use.
+      const imgs=(d.x.images||[]).slice(),cur=dogPic(d.x);
+      if(v.img&&v.img!==cur&&!imgs.includes(v.img)){d.x.images=[v.img].concat(imgs);d.x.pic=v.img;d.x.imgd=Object.assign({},d.x.imgd,{[v.img]:kToday()})}
+      else if(!v.img&&cur)dogPicDel(d,cur);
+      save();render()},null,"info");
 }
 // weight over time: a line through the weighings, kg on the left, the first and last date below
 function kChart(ws,born){
@@ -5402,13 +5432,20 @@ function renderDog(main,sub){
   // the dog itself, and what is coming up
   const ws=I("w").filter(w=>w.d&&w.kg!=null).sort((a,b)=>a.d<b.d?-1:1),lastW=ws[ws.length-1];
   const hc=el("div",{"class":"bcard khero"}),top=el("div",{"class":"ktop"}),L=el("div");
-  {const pid=(x.images||[])[0],av=el("button",{type:"button","class":"kavatar"+(pid?"":" none"),"aria-label":pid?"Koiran kuva: muokkaa tietoja":"Lisää koiralle profiilikuva"});av.onclick=()=>dogInfo(dog);
+  {const pid=dogPic(x),av=el("button",{type:"button","class":"kavatar"+(pid?"":" none"),"aria-label":pid?"Koiran kuva: muokkaa tietoja":"Lisää koiralle profiilikuva"});av.onclick=()=>dogInfo(dog);
     if(pid){const im=el("img",{alt:""});av.appendChild(im);idbGet(pid).then(b=>{if(b){const u=URL.createObjectURL(b);iurls.push(u);im.src=u}else{im.remove();av.textContent=String(dog.name||"?").charAt(0).toUpperCase()}}).catch(()=>{})}
     else av.appendChild(el("span",{},"\uD83D\uDCF7\uFE0E"));
     top.appendChild(av)}
   L.className="kwho";
   L.append(el("div",{"class":"kname"},dog.name),el("div",{"class":"ks"},[x.breed,x.color,x.sex,x.born?kAge(x.born)+" (s. "+kDate(x.born)+")":""].filter(Boolean).join("  ·  ")||"Lisää rotu ja syntymäpäivä: Muokkaa tietoja"));
   top.appendChild(L);if(lastW)top.appendChild(el("div",{"class":"kbig"},kKg(lastW.kg)));hc.appendChild(top);
+  {const olds=(x.images||[]).filter(i=>i!==dogPic(x));
+    if(olds.length){const st=el("div",{"class":"kpics",role:"list","aria-label":"Aiemmat profiilikuvat"});
+      olds.forEach(i=>{const b=el("button",{type:"button","class":"kpic",role:"listitem","aria-label":"Aiempi profiilikuva"+(x.imgd&&x.imgd[i]?", lisätty "+kDate(x.imgd[i]):"")}),im=el("img",{alt:"",loading:"lazy",draggable:"false"});
+        b.appendChild(im);if(x.imgd&&x.imgd[i])b.appendChild(el("span",{},kDate(x.imgd[i])));
+        idbGet(i).then(bl=>{if(bl){const u=URL.createObjectURL(bl);iurls.push(u);im.src=u}}).catch(()=>{});
+        b.onclick=()=>dogOldPic(dog,i);st.appendChild(b)});
+      hc.appendChild(st)}}
   if(x.chip)hc.appendChild(el("div",{"class":"ks"},"Siru / rekisteri: "+x.chip));
   if(x.note)hc.appendChild(el("div",{"class":"ks kpre"},x.note));
   const due=[];
