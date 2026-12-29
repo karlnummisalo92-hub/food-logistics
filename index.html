@@ -446,7 +446,22 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .krem{display:flex;align-items:flex-start;gap:8px;border-top:1px solid var(--line)}
 .dog .krem.ksub{padding-left:30px;border-top-style:dashed}
 .dog .ktoys{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:6px 0 4px}
-.dog .ktoy{display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.dog .ktoy{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;font:inherit;color:inherit;min-width:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dog .ktoy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dog .ktoy.kdrag{z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.25);cursor:grabbing;transition:none}
+.dog .ktoy.kins-l{box-shadow:-5px 0 0 var(--accent)}
+.dog .ktoy.kins-r{box-shadow:5px 0 0 var(--accent)}
+.dog .ktpic{position:relative}
+.dog .ktx{position:absolute;right:3px;bottom:3px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dog .ktx input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.dog .ktx span{width:20px;height:20px;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(0,0,0,.35);background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;color:var(--danger);line-height:1;pointer-events:none}
+.dog .ktx input:checked+span{border-color:var(--danger);background:#fff}
+.dog .ktx input:checked+span::before{content:"\2715"}
+.dog .ktx input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.dog .ktoy.kgone .ktpic img{filter:grayscale(1);opacity:.55}
+.dog .ktoy.kgone .ktn{color:var(--muted)}
+.dog .ktoy.kgone .ktini{opacity:.45}
+.dog .khint{margin-top:6px}
 .dog .ktoy .ks{font-size:.78rem;line-height:1.25}
 .dog .ktpic{aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;color:var(--muted);margin-bottom:3px}
 .dog .ktpic img{width:100%;height:100%;object-fit:cover;display:block}
@@ -5196,7 +5211,7 @@ function setRemoved(a){try{localStorage.setItem(RKEY,JSON.stringify(a.slice(-40)
 //   m medication {text, dose, how, s, e, note} · f feeding {text, g (grams a day), n (meals a day), note}
 //   t trick {text, cmd (word or hand sign), lvl (one of KLVL), s (day started), ld (day learned), note}
 //     (older tricks have one day, d: the day learned if the trick is known, otherwise the day started)
-//   y toy {text (the toy's name), what, lvl (one of YLVL), images ([one picture id], as ideas have), note}
+//   y toy {text (the toy's name), what, lvl (one of YLVL), images ([one picture id], as ideas have), note, gone (day destroyed or lost)}
 //   r reminder {text, due, rep (one of KREP), done, last (day last done), note}
 // Dates are "YYYY-MM-DD". Nothing here is linked to the other sections.
 const kcur=()=>state.klists.find(d=>d.id===state.kactive)||state.klists[0]||null;
@@ -5407,7 +5422,7 @@ function renderDog(main,sub){
     ov("m","Lääkitykset",mOn?mOn+" käynnissä":"",mOn?I("m").filter(onM).map(m=>m.text).join(", "):I("m").length?"Ei käynnissä olevia":"Ei lääkityksiä",mOn?"on":"");
     ov("f","Ruokinta",gsum?Math.round(gsum)+" g/pv":"",I("f").map(f=>f.text).join(", ")||"Ei ruokia");
     ov("t","Temput",ts.length?can+" / "+ts.length+" osaa":"",ts.length?"":"Ei temppuja");
-    {const ys=I("y"),kn=ys.filter(y=>YLVL.indexOf(y.lvl||YLVL[0])>0).length;ov("y","Lelut",ys.length?kn+" / "+ys.length+" tunnistaa":"",ys.length?ys.map(y=>y.text).slice(0,6).join(", ")+(ys.length>6?"…":""):"Ei leluja")}
+    {const ys=I("y").filter(y=>!y.gone),kn=ys.filter(y=>YLVL.indexOf(y.lvl||YLVL[0])>0).length;ov("y","Lelut",ys.length?kn+" / "+ys.length+" tunnistaa":"",ys.length?ys.map(y=>y.text).slice(0,6).join(", ")+(ys.length>6?"…":""):"Ei leluja")}
     root.appendChild(co);
     return;
   }
@@ -5522,19 +5537,20 @@ function renderDog(main,sub){
   ct._add();
   }
   if(sub==="y"){
-  // toys and their names, with a small picture each: the dog learns its toys by name
-  const ys=I("y").slice().sort((a,b)=>String(a.text).localeCompare(String(b.text),"fi")),ylv=y=>YLVL.indexOf(y.lvl||YLVL[0]),kn=ys.filter(y=>ylv(y)>0).length;
-  const cy=card("Lelut","Lisää lelu","y",ys.length?kn+" / "+ys.length+" tunnistaa nimeltä":"");
-  if(ys.length){const g=el("div",{"class":"ktoys"});
-    ys.forEach(y=>{const b=el("button",{type:"button","class":"ktoy lv"+ylv(y)}),pic=el("div",{"class":"ktpic"}),id=(y.images||[])[0];
-      if(id){const im=el("img",{alt:"",loading:"lazy"});pic.appendChild(im);idbGet(id).then(bl=>{if(bl){const u=URL.createObjectURL(bl);iurls.push(u);im.src=u}else{pic.textContent=String(y.text||"?").charAt(0).toUpperCase()}}).catch(()=>{})}
-      else pic.textContent=String(y.text||"?").charAt(0).toUpperCase();
-      b.append(pic,el("span",{"class":"ktn"},y.text),el("span",{"class":"ks"},[y.what,y.lvl||YLVL[0]].filter(Boolean).join("  ·  ")));
-      if(y.note)b.appendChild(el("span",{"class":"ks"},y.note));
-      b.onclick=()=>kEdit(dog,"y",y);g.appendChild(b)});
-    cy.appendChild(g)}
-  else cy.appendChild(el("div",{"class":"ks"},"Kirjaa koiran lelut ja niiden nimet, kuvan kanssa. Koira oppii lelunsa nimeltä: merkitse, tunnistaako se jo nimen."));
+  // toys and their names, with a small picture each: the dog learns its toys by name. One destroyed or lost (gone = the
+  // day it was ticked) moves to its own part below. Hold a toy (with a mouse: drag it) to move it; from then on the
+  // toys keep the order they are given (x.yman), until "Järjestä nimen mukaan".
+  const ylv=y=>YLVL.indexOf(y.lvl||YLVL[0]),man=!!(dog.x&&dog.x.yman),all=I("y");
+  const ord=a=>man?a:a.slice().sort((p,q)=>String(p.text).localeCompare(String(q.text),"fi"));
+  const act=ord(all.filter(y=>!y.gone)),lost=ord(all.filter(y=>y.gone)),kn=act.filter(y=>ylv(y)>0).length;
+  const D=()=>state.klists.find(x=>x.id===dog.id)||dog;
+  const grid=(arr,g)=>{const gr=el("div",{"class":"ktoys"});arr.forEach(y=>gr.appendChild(toyTile(dog,y,g,D)));return gr};
+  const cy=card("Lelut","Lisää lelu","y",act.length?kn+" / "+act.length+" tunnistaa nimeltä":"");
+  if(man){cy.classList.add("krcard");cy.querySelector(".bhead").appendChild(dotsMenu("ky-"+dog.id,[{label:"Järjestä nimen mukaan",go:()=>{const d=D();if(d.x)delete d.x.yman;save();render()}}]))}
+  if(act.length){cy.appendChild(grid(act,"a"));cy.appendChild(el("div",{"class":"ks khint"},"Pidä lelua painettuna ja raahaa, niin järjestys vaihtuu. Rasti kuvan kulmassa: lelu on tuhottu tai hukkunut."))}
+  else cy.appendChild(el("div",{"class":"ks"},all.length?"Kaikki lelut ovat tuhottuja tai hukkuneita.":"Kirjaa koiran lelut ja niiden nimet, kuvan kanssa. Koira oppii lelunsa nimeltä: merkitse, tunnistaako se jo nimen."));
   cy._add();
+  if(lost.length){const cg=card("Tuhotut ja hukkuneet",null,"",String(lost.length));cg.classList.add("klost");cg.appendChild(grid(lost,"x"));cg._add()}
   }
   if(sub==="f"){
   // feeding
@@ -5551,6 +5567,59 @@ function remLists(dog){const a=dog.x&&Array.isArray(dog.x.rl)?dog.x.rl.filter(l=
 function remListsEdit(dog){if(!dog.x)dog.x={kind:"dog"};if(!Array.isArray(dog.x.rl)||!dog.x.rl.some(l=>l&&l.id))dog.x.rl=[{id:RL0.id,name:RL0.name}];return dog.x.rl}
 function remListOf(dog,r,ls){ls=ls||remLists(dog);if(r.p){const p=dog.items.find(x=>x.id===r.p&&x.k==="r"&&!x.p);if(p)r=p}return ls.some(l=>l.id===r.l)?r.l:ls[0].id}
 const remCur=dog=>{const ls=remLists(dog);return ls.some(l=>l.id===state.krl)?state.krl:ls[0].id};
+// a toy's card: picture, name, what it is and whether the dog knows the name; the box in the picture's corner
+// marks it destroyed or lost (a small cross) and moves it to the part below
+function toyTile(dog,y,g,D){
+  const lv=YLVL.indexOf(y.lvl||YLVL[0]),w=el("div",{"class":"ktoy lv"+lv+(y.gone?" kgone":""),role:"button",tabindex:"0",
+    "aria-label":[y.text,y.what,y.gone?"tuhottu tai hukkunut":y.lvl||YLVL[0]].filter(Boolean).join(", ")});
+  w.dataset.id=y.id;w.dataset.g=g;
+  const pic=el("div",{"class":"ktpic"}),id=(y.images||[])[0],ini=()=>{pic.insertBefore(el("span",{"class":"ktini"},String(y.text||"?").charAt(0).toUpperCase()),pic.firstChild)};
+  if(id){const im=el("img",{alt:"",loading:"lazy",draggable:"false"});pic.appendChild(im);idbGet(id).then(bl=>{if(bl){const u=URL.createObjectURL(bl);iurls.push(u);im.src=u}else{im.remove();ini()}}).catch(()=>{})}
+  else ini();
+  const x=el("label",{"class":"ktx",title:"Tuhottu / hukkunut"}),cb=el("input",{type:"checkbox","aria-label":"Tuhottu tai hukkunut: "+y.text});cb.checked=!!y.gone;
+  x.append(cb,el("span",{"aria-hidden":"true"}));
+  [x,cb].forEach(n=>{n.addEventListener("click",e=>e.stopPropagation());n.addEventListener("pointerdown",e=>e.stopPropagation())});
+  cb.onchange=()=>{const t=D().items.find(i=>i.id===y.id);if(!t)return;if(cb.checked)t.gone=kToday();else delete t.gone;save();render();
+    toast(cb.checked?"\u201D"+y.text+"\u201D siirretty tuhottuihin ja hukkuneisiin":"\u201D"+y.text+"\u201D palautettu leluihin")};
+  pic.appendChild(x);
+  w.append(pic,el("span",{"class":"ktn"},y.text),el("span",{"class":"ks"},[y.what,y.gone?"Poistui "+kDate(y.gone):y.lvl||YLVL[0]].filter(Boolean).join("  ·  ")));
+  if(y.note)w.appendChild(el("span",{"class":"ks"},y.note));
+  w.onclick=()=>{if(!w._moved)kEdit(dog,"y",y)};
+  w.onkeydown=e=>{if(e.target===w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();kEdit(dog,"y",y)}};
+  w.oncontextmenu=e=>e.preventDefault(); // a long press is for moving, not the picture's own menu
+  w.onpointerdown=e=>toyDrag(e,w,D);
+  return w;
+}
+// moving a toy among the others in its part: a finger holds it for a moment first (so scrolling and swiping still
+// work), a mouse just drags; a line shows where it will go
+function toyDrag(e,w,D){
+  if(e.button>0)return;
+  const touch=e.pointerType!=="mouse",x0=e.clientX,y0=e.clientY,pid=e.pointerId,grid=w.parentElement,main=$("main"),s0=main.scrollTop;
+  let on=false,at=-1,lx=x0,ly=y0,tick=null;const timer=touch?setTimeout(start,350):null;
+  const clear=()=>grid.querySelectorAll(".kins-l,.kins-r").forEach(n=>n.classList.remove("kins-l","kins-r"));
+  function start(){on=true;w._moved=true;w.classList.add("kdrag");document.body.classList.add("is-dragging");try{w.setPointerCapture(pid)}catch(x){}
+    try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}tick=setInterval(auto,30)}
+  function place(){
+    w.style.transform="translate("+(lx-x0)+"px,"+(ly-y0+main.scrollTop-s0)+"px) scale(1.05)";
+    const kids=[...grid.children],orig=kids.indexOf(w),os=kids.filter(n=>n!==w);at=0;
+    os.forEach(o=>{const r=o.getBoundingClientRect();if(ly>r.bottom||(ly>=r.top&&lx>r.left+r.width/2))at++});
+    clear();if(at!==orig&&os.length){if(at<os.length)os[at].classList.add("kins-l");else os[os.length-1].classList.add("kins-r")}
+  }
+  const auto=()=>{const R=main.getBoundingClientRect(),v=ly<R.top+60?-10:ly>R.bottom-60?10:0;if(v){const t=main.scrollTop;main.scrollTop+=v;if(main.scrollTop!==t)place()}};
+  const tm=ev=>{if(on&&ev.cancelable)ev.preventDefault()}; // while a toy is moving the page doesn't scroll
+  const mv=ev=>{if(ev.pointerId!==pid)return;lx=ev.clientX;ly=ev.clientY;const far=Math.abs(lx-x0)>8||Math.abs(ly-y0)>8;
+    if(!on){if(!far)return;if(touch){stop();return}start()}
+    place()};
+  function stop(){clearTimeout(timer);clearInterval(tick);removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);removeEventListener("touchmove",tm,{passive:false});
+    clear();document.body.classList.remove("is-dragging");w.classList.remove("kdrag");w.style.transform=""}
+  function up(ev){if(ev.pointerId!==pid)return;const was=on;stop();if(!was)return;setTimeout(()=>{w._moved=false},0);
+    const kids=[...grid.children],orig=kids.indexOf(w);if(ev.type==="pointercancel"||at<0||at===orig)return;
+    const ids=kids.filter(n=>n!==w).map(n=>n.dataset.id);ids.splice(at,0,w.dataset.id);
+    // every toy in the order shown, so the other part keeps its order too
+    const order=[];w.closest(".dog").querySelectorAll(".ktoys").forEach(gr=>{if(gr===grid)order.push(...ids);else[...gr.children].forEach(n=>order.push(n.dataset.id))});
+    const dd=D();remOrder(dd,order);if(!dd.x)dd.x={kind:"dog"};dd.x.yman=1;save();render()}
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up);addEventListener("touchmove",tm,{passive:false});
+}
 // open reminders: those not ticked whose parent isn't ticked either
 function remOpen(rs){const top=new Map(rs.filter(r=>!r.p).map(r=>[r.id,r]));return rs.filter(r=>!r.done&&!(r.p&&top.get(r.p)&&top.get(r.p).done))}
 // dragging a reminder's handle sideways: right puts it under the reminder above it on screen, left makes it a reminder of its own
