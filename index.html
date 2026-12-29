@@ -449,7 +449,11 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .kpics{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;margin-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .dog .kpic{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:var(--muted);font-size:.72rem}
 .dog .kpic img{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg);display:block}
-.kpicview img{display:block;width:100%;max-width:320px;max-height:60vh;object-fit:contain;margin:4px auto 8px;border-radius:10px;background:var(--bg)}.dog .kname{font-size:1.5rem;font-weight:700}.dog .kbig{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dog .kpic{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+.dog .kpic.kdrag{z-index:5}.dog .kpic.kdrag img{box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.dog .kpic.kins-l img{box-shadow:-5px 0 0 var(--accent)}.dog .kpic.kins-r img{box-shadow:5px 0 0 var(--accent)}
+.dog .kpic.kadd b{width:60px;height:60px;box-sizing:border-box;border:1.5px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:400;color:var(--muted)}
+.kpicview img{display:block;width:100%;max-height:70vh;object-fit:contain;margin:4px auto 8px;border-radius:10px;background:var(--bg);cursor:zoom-out}.dog .kname{font-size:1.5rem;font-weight:700}.dog .kbig{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dog .krem{display:flex;align-items:flex-start;gap:8px;border-top:1px solid var(--line)}
 .dog .krem.ksub{padding-left:30px;border-top-style:dashed}
 .dog .ktoys{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:6px 0 4px}
@@ -5376,19 +5380,33 @@ function dogPicDel(d,id){
   if(dogPic(d.x)===id||!d.x.images.length){if(d.x.images.length)d.x.pic="";else delete d.x.pic}
   if(!d.x.images.length)delete d.x.images;dropIds([id]);
 }
-// an earlier profile picture, bigger: put it back in use, or delete it
-function dogOldPic(dog,id){
-  const d=$("idlg"),box=$("ibox"),D=()=>state.klists.find(x=>x.id===dog.id)||dog;box.textContent="";d._stay=null;
+// a profile picture, big: the one in use (edit the details, delete it), or an earlier one (put it back in use, delete it)
+function dogPicView(dog,id){
+  const d=$("idlg"),box=$("ibox"),D=()=>state.klists.find(x=>x.id===dog.id)||dog,inUse=id===dogPic(dog.x);box.textContent="";d._stay=null;
   d.onclick=e=>{if(e.target===d)d.close()};d.oncancel=null;
   const f=el("div",{"class":"kform kpicview"}),day=dog.x&&dog.x.imgd&&dog.x.imgd[id];
-  f.appendChild(el("h2",{},"Aiempi profiilikuva"));
-  const im=el("img",{alt:"Aiempi profiilikuva"});f.appendChild(im);idbGet(id).then(b=>{if(b){const u=URL.createObjectURL(b);iurls.push(u);im.src=u}}).catch(()=>{});
+  f.appendChild(el("h2",{},inUse?dog.name:"Aiempi profiilikuva"));
+  const im=el("img",{alt:inUse?"Profiilikuva":"Aiempi profiilikuva"});f.appendChild(im);idbGet(id).then(b=>{if(b){const u=URL.createObjectURL(b);iurls.push(u);im.src=u}}).catch(()=>{});
+  im.onclick=()=>d.close();
   if(day)f.appendChild(el("div",{"class":"ks"},"Lisätty "+kDate(day)));
   const r=el("div",{"class":"kbtns"});
   r.append(btn("Poista","btn kdel",()=>askYes("Poistetaanko tämä kuva?",()=>{d.close();const dd=D();if(dd.x)dogPicDel(dd,id);save();render()})),
     btn("Sulje","btn",()=>d.close()),
-    btn("Profiilikuvaksi","btn pri",()=>{d.close();const dd=D();if(dd.x){dd.x.pic=id}save();render();toast("Profiilikuva vaihdettu")}));
+    inUse?btn("Muokkaa tietoja","btn pri",()=>{d.close();dogInfo(D())})
+      :btn("Profiilikuvaksi","btn pri",()=>{d.close();const dd=D();if(dd.x){dd.x.pic=id}save();render();toast("Profiilikuva vaihdettu")}));
   f.appendChild(r);box.appendChild(f);if(!d.open)d.showModal();
+}
+// pictures from the phone into the row (the one in use stays; with none in use, the first becomes it)
+function dogPicsAdd(dog,files){
+  const D=()=>state.klists.find(x=>x.id===dog.id)||dog,got=[];
+  toast("Pienennetään…",8000);
+  Array.from(files).reduce((p,f)=>p.then(()=>makeThumb(f).then(b=>{const id=uid();return idbPut(id,b).then(()=>got.push(id))}).catch(()=>{})),Promise.resolve()).then(()=>{
+    if(!got.length){toast("Kuvia ei voitu lisätä.");return}
+    const dd=D();if(!dd.x)dd.x={kind:"dog"};const had=dogPic(dd.x),day=kToday();
+    dd.x.images=got.slice().reverse().concat(dd.x.images||[]);dd.x.imgd=Object.assign({},dd.x.imgd);got.forEach(i=>dd.x.imgd[i]=day);
+    if(!had)dd.x.pic=got[0];else if(!("pic" in dd.x))dd.x.pic=had;
+    save();render();toast(got.length===1?"Kuva lisätty":"Lisätty "+got.length+" kuvaa");
+  });
 }
 function dogInfo(dog){
   kForm("Koiran tiedot",[{k:"img",label:"Profiilikuva",type:"img"},{k:"name",label:"Nimi",type:"text"},{k:"breed",label:"Rotu",type:"text"},{k:"color",label:"Väri",type:"text",ph:"esim. musta, keltainen, tricolor"},{k:"born",label:"Syntymäpäivä",type:"date"},{k:"sex",label:"Sukupuoli",type:"text",ph:"esim. narttu, uros, kastroitu"},{k:"chip",label:"Sirunumero / rekisterinumero",type:"text"},{k:"note",label:"Muuta (allergiat, vakuutus…)",type:"area"}],
@@ -5432,7 +5450,7 @@ function renderDog(main,sub){
   // the dog itself, and what is coming up
   const ws=I("w").filter(w=>w.d&&w.kg!=null).sort((a,b)=>a.d<b.d?-1:1),lastW=ws[ws.length-1];
   const hc=el("div",{"class":"bcard khero"}),top=el("div",{"class":"ktop"}),L=el("div");
-  {const pid=dogPic(x),av=el("button",{type:"button","class":"kavatar"+(pid?"":" none"),"aria-label":pid?"Koiran kuva: muokkaa tietoja":"Lisää koiralle profiilikuva"});av.onclick=()=>dogInfo(dog);
+  {const pid=dogPic(x),av=el("button",{type:"button","class":"kavatar"+(pid?"":" none"),"aria-label":pid?"Näytä profiilikuva isona":"Lisää koiralle profiilikuva"});av.onclick=()=>{if(pid)dogPicView(dog,pid);else dogInfo(dog)};
     if(pid){const im=el("img",{alt:""});av.appendChild(im);idbGet(pid).then(b=>{if(b){const u=URL.createObjectURL(b);iurls.push(u);im.src=u}else{im.remove();av.textContent=String(dog.name||"?").charAt(0).toUpperCase()}}).catch(()=>{})}
     else av.appendChild(el("span",{},"\uD83D\uDCF7\uFE0E"));
     top.appendChild(av)}
@@ -5440,11 +5458,16 @@ function renderDog(main,sub){
   L.append(el("div",{"class":"kname"},dog.name),el("div",{"class":"ks"},[x.breed,x.color,x.sex,x.born?kAge(x.born)+" (s. "+kDate(x.born)+")":""].filter(Boolean).join("  ·  ")||"Lisää rotu ja syntymäpäivä: Muokkaa tietoja"));
   top.appendChild(L);if(lastW)top.appendChild(el("div",{"class":"kbig"},kKg(lastW.kg)));hc.appendChild(top);
   {const olds=(x.images||[]).filter(i=>i!==dogPic(x));
-    if(olds.length){const st=el("div",{"class":"kpics",role:"list","aria-label":"Aiemmat profiilikuvat"});
+    if((x.images||[]).length){const st=el("div",{"class":"kpics",role:"list","aria-label":"Aiemmat profiilikuvat"});
+      // + adds pictures from the phone to this row
+      const fi=el("input",{type:"file",accept:"image/*",multiple:"multiple"});fi.hidden=true;fi.onchange=()=>{const fs=fi.files;if(fs&&fs.length)dogPicsAdd(dog,fs);fi.value=""};
+      const ad=el("button",{type:"button","class":"kpic kadd","aria-label":"Lisää kuvia galleriasta"});ad.append(el("b",{},"+"),el("span",{},"Lisää"));ad.onclick=()=>fi.click();st.append(ad,fi);
       olds.forEach(i=>{const b=el("button",{type:"button","class":"kpic",role:"listitem","aria-label":"Aiempi profiilikuva"+(x.imgd&&x.imgd[i]?", lisätty "+kDate(x.imgd[i]):"")}),im=el("img",{alt:"",loading:"lazy",draggable:"false"});
         b.appendChild(im);if(x.imgd&&x.imgd[i])b.appendChild(el("span",{},kDate(x.imgd[i])));
         idbGet(i).then(bl=>{if(bl){const u=URL.createObjectURL(bl);iurls.push(u);im.src=u}}).catch(()=>{});
-        b.onclick=()=>dogOldPic(dog,i);st.appendChild(b)});
+        b.dataset.id=i;b.onclick=()=>{if(!b._moved)dogPicView(dog,i)};b.oncontextmenu=e=>e.preventDefault();
+        b.onpointerdown=e=>holdDrag(e,b,ids=>{const dd=state.klists.find(z=>z.id===dog.id)||dog,cur=dogPic(dd.x);dd.x.images=(cur?[cur]:[]).concat(ids);if(!("pic" in dd.x)&&cur)dd.x.pic=cur;save();render()});
+        st.appendChild(b)});
       hc.appendChild(st)}}
   if(x.chip)hc.appendChild(el("div",{"class":"ks"},"Siru / rekisteri: "+x.chip));
   if(x.note)hc.appendChild(el("div",{"class":"ks kpre"},x.note));
@@ -5643,34 +5666,43 @@ function toyTile(dog,y,g,D){
   w.onpointerdown=e=>toyDrag(e,w,D);
   return w;
 }
-// moving a toy among the others in its part: a finger holds it for a moment first (so scrolling and swiping still
-// work), a mouse just drags; a line shows where it will go
+// moving a toy among the others in its part
 function toyDrag(e,w,D){
+  holdDrag(e,w,(ids,grid)=>{
+    // every toy in the order shown, so the other part keeps its order too
+    const order=[];w.closest(".dog").querySelectorAll(".ktoys").forEach(gr=>{if(gr===grid)order.push(...ids);else[...gr.children].forEach(n=>order.push(n.dataset.id))});
+    const dd=D();remOrder(dd,order);if(!dd.x)dd.x={kind:"dog"};dd.x.yman=1;save();render()});
+}
+// moving a picture or card among its neighbours (the children of its parent that have a data-id): a finger holds it
+// for a moment first (so scrolling and swiping still work), a mouse just drags; a line shows where it will go.
+// drop(ids, parent) gets the new order.
+function holdDrag(e,w,drop){
   if(e.button>0)return;
-  const touch=e.pointerType!=="mouse",x0=e.clientX,y0=e.clientY,pid=e.pointerId,grid=w.parentElement,main=$("main"),s0=main.scrollTop;
+  const touch=e.pointerType!=="mouse",x0=e.clientX,y0=e.clientY,pid=e.pointerId,grid=w.parentElement,main=$("main"),s0=main.scrollTop,g0=grid.scrollLeft;
   let on=false,at=-1,lx=x0,ly=y0,tick=null;const timer=touch?setTimeout(start,350):null;
+  const kids=()=>[...grid.children].filter(n=>n.dataset.id);
   const clear=()=>grid.querySelectorAll(".kins-l,.kins-r").forEach(n=>n.classList.remove("kins-l","kins-r"));
   function start(){on=true;w._moved=true;w.classList.add("kdrag");document.body.classList.add("is-dragging");try{w.setPointerCapture(pid)}catch(x){}
     try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}tick=setInterval(auto,30)}
   function place(){
-    w.style.transform="translate("+(lx-x0)+"px,"+(ly-y0+main.scrollTop-s0)+"px) scale(1.05)";
-    const kids=[...grid.children],orig=kids.indexOf(w),os=kids.filter(n=>n!==w);at=0;
+    w.style.transform="translate("+(lx-x0+grid.scrollLeft-g0)+"px,"+(ly-y0+main.scrollTop-s0)+"px) scale(1.05)";
+    const ks=kids(),orig=ks.indexOf(w),os=ks.filter(n=>n!==w);at=0;
     os.forEach(o=>{const r=o.getBoundingClientRect();if(ly>r.bottom||(ly>=r.top&&lx>r.left+r.width/2))at++});
     clear();if(at!==orig&&os.length){if(at<os.length)os[at].classList.add("kins-l");else os[os.length-1].classList.add("kins-r")}
   }
-  const auto=()=>{const R=main.getBoundingClientRect(),v=ly<R.top+60?-10:ly>R.bottom-60?10:0;if(v){const t=main.scrollTop;main.scrollTop+=v;if(main.scrollTop!==t)place()}};
-  const tm=ev=>{if(on&&ev.cancelable)ev.preventDefault()}; // while a toy is moving the page doesn't scroll
+  const auto=()=>{const R=main.getBoundingClientRect(),v=ly<R.top+60?-10:ly>R.bottom-60?10:0;let moved=false;
+    if(v){const t=main.scrollTop;main.scrollTop+=v;moved=main.scrollTop!==t}
+    if(grid.scrollWidth>grid.clientWidth+2){const G=grid.getBoundingClientRect(),h=lx<G.left+40?-8:lx>G.right-40?8:0;if(h){const t=grid.scrollLeft;grid.scrollLeft+=h;moved=moved||grid.scrollLeft!==t}}
+    if(moved)place()};
+  const tm=ev=>{if(on&&ev.cancelable)ev.preventDefault()}; // while it moves the page doesn't scroll
   const mv=ev=>{if(ev.pointerId!==pid)return;lx=ev.clientX;ly=ev.clientY;const far=Math.abs(lx-x0)>8||Math.abs(ly-y0)>8;
     if(!on){if(!far)return;if(touch){stop();return}start()}
     place()};
   function stop(){clearTimeout(timer);clearInterval(tick);removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);removeEventListener("touchmove",tm,{passive:false});
     clear();document.body.classList.remove("is-dragging");w.classList.remove("kdrag");w.style.transform=""}
   function up(ev){if(ev.pointerId!==pid)return;const was=on;stop();if(!was)return;setTimeout(()=>{w._moved=false},0);
-    const kids=[...grid.children],orig=kids.indexOf(w);if(ev.type==="pointercancel"||at<0||at===orig)return;
-    const ids=kids.filter(n=>n!==w).map(n=>n.dataset.id);ids.splice(at,0,w.dataset.id);
-    // every toy in the order shown, so the other part keeps its order too
-    const order=[];w.closest(".dog").querySelectorAll(".ktoys").forEach(gr=>{if(gr===grid)order.push(...ids);else[...gr.children].forEach(n=>order.push(n.dataset.id))});
-    const dd=D();remOrder(dd,order);if(!dd.x)dd.x={kind:"dog"};dd.x.yman=1;save();render()}
+    const ks=kids(),orig=ks.indexOf(w);if(ev.type==="pointercancel"||at<0||at===orig)return;
+    const ids=ks.filter(n=>n!==w).map(n=>n.dataset.id);ids.splice(at,0,w.dataset.id);drop(ids,grid)}
   addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up);addEventListener("touchmove",tm,{passive:false});
 }
 // open reminders: those not ticked whose parent isn't ticked either
