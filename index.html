@@ -454,13 +454,15 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .ktpic{position:relative}
 .dog .ktx{position:absolute;right:3px;bottom:3px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .dog .ktx input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.dog .ktx span{width:20px;height:20px;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(0,0,0,.35);background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;color:var(--danger);line-height:1;pointer-events:none}
-.dog .ktx input:checked+span{border-color:var(--ink);background:rgba(255,255,255,.92)}
-.dog .ktx input:checked+span::before{content:"\2020";color:var(--ink);font-size:1.05rem;font-weight:700;font-family:Georgia,"Times New Roman",serif}
+.dog .ktx span{width:20px;height:20px;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.3);background:rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}
+.dog .ktx input:checked+span{border:0;box-shadow:none;background:none}
+.dog .ktx input:checked+span::before{content:"\2020";color:var(--ink);font-size:1.35rem;font-weight:700;font-family:Georgia,"Times New Roman",serif;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
+.dog .ktoy .kdays{white-space:pre-wrap}
 .dog .ktx input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .dog .ktoy.kgone .ktpic img{filter:grayscale(1);opacity:.55}
 .dog .ktoy.kgone .ktn{color:var(--muted)}
 .dog .ktoy.kgone .ktini{opacity:.45}
+.dog .ktoy.kgone .ktn::after,.dog .ktoy.kng .ktn::after{content:none}
 .dog .ktoy .ktgive{margin-top:5px;align-self:flex-start;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:.82rem;font-weight:600;padding:4px 12px;cursor:pointer}
 .dog .khint{margin-top:6px}
 .dog .ktoy .ks{font-size:.78rem;line-height:1.25}
@@ -5212,7 +5214,7 @@ function setRemoved(a){try{localStorage.setItem(RKEY,JSON.stringify(a.slice(-40)
 //   m medication {text, dose, how, s, e, note} · f feeding {text, g (grams a day), n (meals a day), note}
 //   t trick {text, cmd (word or hand sign), lvl (one of KLVL), s (day started), ld (day learned), note}
 //     (older tricks have one day, d: the day learned if the trick is known, otherwise the day started)
-//   y toy {text (the toy's name), what, lvl (one of YLVL), images ([one picture id], as ideas have), note, ng (not given to the dog yet), gone (day destroyed or lost)}
+//   y toy {text (the toy's name), what, lvl (one of YLVL), images ([one picture id], as ideas have), note, ng (not given to the dog yet), gv (day given: *), gone (day destroyed: \u2020)}
 //   r reminder {text, due, rep (one of KREP), done, last (day last done), note}
 // Dates are "YYYY-MM-DD". Nothing here is linked to the other sections.
 const kcur=()=>state.klists.find(d=>d.id===state.kactive)||state.klists[0]||null;
@@ -5291,16 +5293,17 @@ function kForm(title,fields,o,go,del,kind){
 function kImgField(F,val,picked){
   const w=el("div",{"class":"kfld kimgf"}),inp=el("input",{type:"hidden"}),pv=el("div",{"class":"kimgpv"}),msg=el("span",{"class":"ks"});
   inp.dataset.k=F.k;inp.value=val;
-  const file=el("input",{type:"file",accept:"image/*"});file.hidden=true;
-  const pick=btn("","btn sec",()=>file.click()),rm=btn("Poista kuva","btn sec",()=>{inp.value="";show()});
-  function show(){pv.textContent="";const id=inp.value;pick.textContent=id?"Vaihda kuva":"+ Lisää kuva";rm.hidden=!id;
+  const file=el("input",{type:"file",accept:"image/*"}),cam=el("input",{type:"file",accept:"image/*",capture:"environment"});file.hidden=cam.hidden=true;
+  const shoot=btn("","btn sec",()=>cam.click()),pick=btn("","btn sec",()=>file.click()),rm=btn("Poista kuva","btn sec",()=>{inp.value="";show()});
+  function show(){pv.textContent="";const id=inp.value;shoot.textContent=id?"Ota uusi kuva":"Ota kuva kameralla";pick.textContent=id?"Vaihda kuvista":"Valitse kuvista";rm.hidden=!id;
     if(id){const im=el("img",{alt:"Kuva"});pv.appendChild(im);idbGet(id).then(b=>{if(b){const u=URL.createObjectURL(b);iurls.push(u);im.src=u}else pv.textContent="Kuva ei ole tällä laitteella"}).catch(()=>{})}
     else pv.appendChild(el("span",{"class":"kimgnone"},"\uD83D\uDCF7\uFE0E"))}
-  file.onchange=()=>{const fl=file.files[0];file.value="";if(!fl)return;msg.textContent="Pienennetään…";
+  const got=f=>()=>{const fl=f.files[0];f.value="";if(!fl)return;msg.textContent="Pienennetään…";
     makeThumb(fl).then(b=>{const id=uid();return idbPut(id,b).then(()=>{picked.push(id);inp.value=id;msg.textContent="";show()})}).catch(()=>{msg.textContent="Kuvaa ei voitu lisätä."})};
-  const btns=el("div",{"class":"kimgb"});btns.append(pick,rm);
+  file.onchange=got(file);cam.onchange=got(cam);
+  const btns=el("div",{"class":"kimgb"});btns.append(shoot,pick,rm);
   const row=el("div",{"class":"kimgrow"});row.append(pv,btns);
-  w.append(el("span",{},F.label),row,msg,inp,file);show();return w;
+  w.append(el("span",{},F.label),row,msg,inp,file,cam);show();return w;
 }
 const KLVL=["Harjoittelussa","Osaa","Osaa varmasti"],YLVL=["Opettelee nimeä","Tunnistaa nimen","Tunnistaa varmasti"];
 // a trick's two days; an older trick has only d
@@ -5321,7 +5324,7 @@ const KF={
   c:{t:"Lääkärikäynti",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Syy",type:"text",ph:"esim. vuositarkastus"},{k:"place",label:"Klinikka / eläinlääkäri",type:"text"},{k:"note",label:"Mitä todettiin, ohjeet",type:"area"}],need:"text"},
   m:{t:"Lääkitys",f:[{k:"text",label:"Lääke",type:"text"},{k:"dose",label:"Annos",type:"text",ph:"esim. 1 tabletti, 50 mg"},{k:"how",label:"Kuinka usein",type:"text",ph:"esim. 2 kertaa päivässä"},{k:"s",label:"Alkaen",type:"date"},{k:"e",label:"Päättyy",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   t:{t:"Temppu",f:[{k:"text",label:"Temppu",type:"text",ph:"esim. istu, anna tassu, kieri"},{k:"cmd",label:"Käsky tai merkki",type:"text",ph:"esim. \"Istu!\" ja käsimerkki"},{k:"lvl",label:"Taso",type:"sel",opts:KLVL},{k:"s",label:"Aloitettu",type:"date"},{k:"ld",label:"Opittu",type:"date"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. palkka nameilla"}],need:"text"},
-  y:{t:"Lelu",f:[{k:"img",label:"Kuva",type:"img"},{k:"text",label:"Lelun nimi",type:"text",ph:"esim. Pupu, Possu, Pallo"},{k:"what",label:"Mikä lelu",type:"text",ph:"esim. harmaa pehmopupu"},{k:"lvl",label:"Tunnistaako koira nimen",type:"sel",opts:YLVL},{k:"st",label:"Tila",type:"sel",opts:[["","Käytössä"],["new","Ei vielä annettu koiralle"],["gone","Tuhoutunut"]]},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
+  y:{t:"Lelu",f:[{k:"img",label:"Kuva",type:"img"},{k:"text",label:"Lelun nimi",type:"text",ph:"esim. Pupu, Possu, Pallo"},{k:"what",label:"Mikä lelu",type:"text",ph:"esim. harmaa pehmopupu"},{k:"st",label:"Tila",type:"sel",opts:[["0","Opettelee nimeä"],["1","Tunnistaa nimen"],["2","Tunnistaa varmasti"],["new","Ei vielä annettu koiralle"],["gone","Tuhoutunut"]]},{k:"gv",label:"Annettu koiralle (*)",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   r:{t:"Muistettava asia",f:[{k:"text",label:"Muistettava asia",type:"text",ph:"esim. madotus, osta ruokaa, trimmaus"},{k:"due",label:"Päivä (ei pakollinen)",type:"date"},{k:"rep",label:"Toistuu",type:"sel",opts:KREP.map(x=>x[0])},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   f:{t:"Ruokinta",f:[{k:"text",label:"Ruoka",type:"text",ph:"esim. kuivaruoka"},{k:"g",label:"Grammaa päivässä",type:"num"},{k:"n",label:"Annosta päivässä",type:"num",ph:"esim. 2"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. aamulla ja illalla"}],need:"text"}
 };
@@ -5329,7 +5332,7 @@ function kEdit(dog,k,it){
   const D=()=>state.klists.find(x=>x.id===dog.id)||dog,F=k==="r"?remFields(dog,it):KF[k];
   let o=it||(k==="r"?{l:remCur(dog)}:k==="y"?{}:k==="t"?{s:kToday()}:{d:k==="m"?undefined:kToday(),s:k==="m"?kToday():undefined});
   if(it&&k==="t")o=Object.assign({},it,tDays(it));
-  if(it&&k==="y")o=Object.assign({},it,{img:(it.images||[])[0]||"",st:it.gone?"gone":it.ng?"new":""});
+  if(it&&k==="y")o=Object.assign({},it,{img:(it.images||[])[0]||"",st:it.gone?"gone":it.ng?"new":String(Math.max(0,YLVL.indexOf(it.lvl||YLVL[0])))});
   const oldLvl=it&&it.lvl,oldImgs=(it&&it.images||[]).slice();
   kForm((it?"":"Uusi ")+F.t.toLowerCase().replace(/^./,c=>it?c.toUpperCase():c),F.f,o,v=>{
     if(v[F.need]==null||v[F.need]===""){toast(F.need==="kg"?"Anna paino":"Anna nimi tai kuvaus");return false}
@@ -5343,7 +5346,11 @@ function kEdit(dog,k,it){
     if(k==="t"){delete t.d; // its day is now in s or ld
       if(it&&KLVL.indexOf(oldLvl||KLVL[0])===0&&KLVL.indexOf(t.lvl||KLVL[0])>0&&!t.ld)t.ld=kToday()} // learned just now
     if(k==="y"){if(t.img)t.images=[t.img];else delete t.images;delete t.img; // the picture is kept like an idea's, so it syncs too
-      const st=t.st;delete t.st;if(st==="new"){t.ng=1;delete t.gone}else if(st==="gone"){if(!t.gone)t.gone=kToday();delete t.ng}else{delete t.ng;delete t.gone}
+      // Tila: whether the dog knows the name (the toy is in use), not given yet, or destroyed; the name level is kept meanwhile
+      const st=t.st;delete t.st;
+      if(st==="new"){t.ng=1;delete t.gone}
+      else if(st==="gone"){if(!t.gone)t.gone=kToday();delete t.ng}
+      else{t.lvl=YLVL[+st]||YLVL[0];if(t.ng&&!t.gv&&!v.gv)t.gv=kToday();delete t.ng;delete t.gone}
       dropIds(oldImgs.filter(id=>!(t.images||[]).includes(id)))}
     save();render();
   },it?()=>{const dd=D();dd.items=dd.items.filter(x=>x.id!==it.id);if(k==="y")dropImgs([it]);if(k==="r"){const l=remListOf(dd,it);dd.items.forEach(x=>{if(x.p===it.id){x.l=l;delete x.p;delete x.dw}})}save();render()}:null,k);
@@ -5573,7 +5580,7 @@ const remCur=dog=>{const ls=remLists(dog);return ls.some(l=>l.id===state.krl)?st
 // a toy's card: picture, name, what it is and whether the dog knows the name; the box in the picture's corner
 // marks it destroyed (a small grave cross) and moves it to Tuhoutuneet below
 function toyTile(dog,y,g,D){
-  const lv=YLVL.indexOf(y.lvl||YLVL[0]),w=el("div",{"class":"ktoy lv"+lv+(y.gone?" kgone":""),role:"button",tabindex:"0",
+  const lv=YLVL.indexOf(y.lvl||YLVL[0]),w=el("div",{"class":"ktoy lv"+lv+(y.gone?" kgone":y.ng?" kng":""),role:"button",tabindex:"0",
     "aria-label":[y.text,y.what,y.gone?"tuhoutunut":y.ng?"ei vielä annettu":y.lvl||YLVL[0]].filter(Boolean).join(", ")});
   w.dataset.id=y.id;w.dataset.g=g;
   const pic=el("div",{"class":"ktpic"}),id=(y.images||[])[0],ini=()=>{pic.insertBefore(el("span",{"class":"ktini"},String(y.text||"?").charAt(0).toUpperCase()),pic.firstChild)};
@@ -5585,11 +5592,11 @@ function toyTile(dog,y,g,D){
   cb.onchange=()=>{const t=D().items.find(i=>i.id===y.id);if(!t)return;if(cb.checked){t.gone=kToday();delete t.ng}else delete t.gone;save();render();
     toast(cb.checked?"\u201D"+y.text+"\u201D siirretty tuhoutuneisiin":"\u201D"+y.text+"\u201D palautettu leluihin")};
   if(!y.ng||y.gone)pic.appendChild(x); // one not given yet can't be lost yet
-  const sub=[y.what,y.gone?"\u2020 "+kDate(y.gone):y.ng?"":y.lvl||YLVL[0]].filter(Boolean).join("  ·  ");
-  w.append(pic,el("span",{"class":"ktn"},y.text));if(sub)w.appendChild(el("span",{"class":"ks"},sub));
+  const sub=[y.what,y.gone||y.ng?"":y.lvl||YLVL[0]].filter(Boolean).join("  ·  "),days=[y.gv?"* "+kDate(y.gv):"",y.gone?"\u2020 "+kDate(y.gone):""].filter(Boolean).join("   ");
+  w.append(pic,el("span",{"class":"ktn"},y.text));if(sub)w.appendChild(el("span",{"class":"ks"},sub));if(days)w.appendChild(el("span",{"class":"ks kdays"},days));
   if(y.note)w.appendChild(el("span",{"class":"ks"},y.note));
   if(y.ng&&!y.gone){ // given now: to the toys in use
-    const gb=btn("Annettu","ktgive",()=>{const t=D().items.find(i=>i.id===y.id);if(!t)return;delete t.ng;save();render();toast("\u201D"+y.text+"\u201D annettu koiralle")});
+    const gb=btn("Annettu","ktgive",()=>{const t=D().items.find(i=>i.id===y.id);if(!t)return;delete t.ng;if(!t.gv)t.gv=kToday();save();render();toast("\u201D"+y.text+"\u201D annettu koiralle")});
     gb.setAttribute("aria-label","Merkitse annetuksi koiralle: "+y.text);gb.addEventListener("pointerdown",e=>e.stopPropagation());gb.addEventListener("click",e=>e.stopPropagation());w.appendChild(gb)}
   w.onclick=()=>{if(!w._moved)kEdit(dog,"y",y)};
   w.onkeydown=e=>{if(e.target===w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();kEdit(dog,"y",y)}};
