@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <style>
-:root{--bg:#F1F5F2;--surface:#FFFFFF;--ink:#14211B;--muted:#5D6E65;--line:#D3DDD7;--accent:#0E7C66;--accent-ink:#FFFFFF;--done:#9AA9A1;--danger:#B3382C}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1713;--surface:#18241E;--ink:#E6EFEA;--muted:#93A59B;--line:#27382F;--accent:#3DBB9F;--accent-ink:#06231B;--done:#5F7468;--danger:#E8776C}}
-:root[data-theme="dark"]{--bg:#0F1713;--surface:#18241E;--ink:#E6EFEA;--muted:#93A59B;--line:#27382F;--accent:#3DBB9F;--accent-ink:#06231B;--done:#5F7468;--danger:#E8776C}
+:root{color-scheme:light;--bg:#F1F5F2;--surface:#FFFFFF;--ink:#14211B;--muted:#5D6E65;--line:#D3DDD7;--accent:#0E7C66;--accent-ink:#FFFFFF;--done:#9AA9A1;--danger:#B3382C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1713;--surface:#18241E;--ink:#E6EFEA;--muted:#93A59B;--line:#27382F;--accent:#3DBB9F;--accent-ink:#06231B;--done:#5F7468;--danger:#E8776C}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1713;--surface:#18241E;--ink:#E6EFEA;--muted:#93A59B;--line:#27382F;--accent:#3DBB9F;--accent-ink:#06231B;--done:#5F7468;--danger:#E8776C}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 #sugg{position:fixed;z-index:60;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;max-height:40vh;overflow-y:auto}
@@ -36,6 +36,12 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 #back svg{width:26px;height:26px}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);overflow-x:auto;scrollbar-width:none;margin-right:auto;max-width:100%}
 .seg::-webkit-scrollbar{display:none}
+.segw{position:relative;display:flex;min-width:0;max-width:100%;margin-right:auto}.segw:has(>.seg[hidden]){display:none}
+/* more sections beyond the edge: an arrow there shows it and brings them in */
+.sega{position:absolute;top:1.5px;bottom:1.5px;width:40px;border:0;padding:0 6px;display:flex;align-items:center;color:var(--accent);cursor:pointer}
+.sega svg{width:18px;height:18px;flex:none}
+.sega.r{right:1.5px;justify-content:flex-end;border-radius:0 999px 999px 0;background:linear-gradient(to right,transparent,var(--surface) 55%)}
+.sega.l{left:1.5px;border-radius:999px 0 0 999px;background:linear-gradient(to left,transparent,var(--surface) 55%)}
 .seg button{border:0;background:none;padding:7px 6px;cursor:pointer;font-weight:600;font-size:.86rem;color:var(--muted);white-space:nowrap;flex:1 0 auto}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 12px;scrollbar-width:none}
@@ -45,7 +51,7 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 .tab.new{border-style:dashed;color:var(--muted)}
 .tabs.pick{padding:0 0 12px;flex-wrap:wrap}
 .tabs.pick .tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bottom,0px) + max(env(keyboard-inset-height,0px),var(--kb,0px)));scroll-padding-bottom:calc(84px + max(env(keyboard-inset-height,0px),var(--kb,0px)))}
+main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + var(--addx,0px) + env(safe-area-inset-bottom,0px) + max(env(keyboard-inset-height,0px),var(--kb,0px)));scroll-padding-bottom:calc(84px + var(--addx,0px) + max(env(keyboard-inset-height,0px),var(--kb,0px)))}
 #sstat{position:absolute;top:env(safe-area-inset-top,0px);right:16px;font-size:.68rem;line-height:14px;font-weight:600;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sstat.err{pointer-events:auto;cursor:pointer}
 #sstat.ok{color:#15803D}#sstat.err{color:#DC2626}#sstat.wait{color:var(--muted)}
@@ -58,8 +64,8 @@ main{flex:1;overflow-y:auto;padding:8px 16px calc(84px + env(safe-area-inset-bot
 .btn{display:block;width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px;font-weight:600;margin:0 0 12px;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.stick{position:sticky;top:0;z-index:3;box-shadow:0 4px 12px rgba(0,0,0,.2)}
-.selbar{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;gap:8px;margin:0 0 12px;box-shadow:0 4px 12px rgba(0,0,0,.2);border-radius:12px}
-.selbar button{border:0;border-radius:12px;padding:12px;font-weight:600;cursor:pointer}
+.selbar{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;gap:8px;margin:0 0 12px;pointer-events:none}
+.selbar button{border:0;border-radius:12px;padding:12px;font-weight:600;cursor:pointer;pointer-events:auto;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .selbar .go{flex:1;background:var(--accent);color:var(--accent-ink)}
 .selbar .rm{background:var(--danger);color:#fff;padding:12px 18px}
 li.sel{background:rgba(14,124,102,.14)}
@@ -267,10 +273,10 @@ li .skrow{display:flex;flex-wrap:wrap;gap:4px;cursor:pointer}
 .skthumb path{stroke-width:10}
 .dwrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
 .dt{border-collapse:collapse;width:100%}
-.dt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:10px 12px;min-width:96px;max-width:240px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
+.dt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:10px 12px;min-width:96px;max-width:240px;vertical-align:top;overflow-wrap:break-word;white-space:pre-wrap}
 .dt td:last-child{border-right:0}
 .dt tr:last-child td{border-bottom:0}
-.dt td.b,.dt input.b{font-weight:700}
+.dt td.b,.dt textarea.b{font-weight:700}
 .bar .eb{border:1.5px solid var(--accent);border-radius:8px;padding:5px 16px}
 .bar .eb.on{background:var(--accent);color:var(--accent-ink)}
 .bar .bold{font-weight:800;border:1.5px solid var(--line);border-radius:8px;padding:5px 12px;margin-right:6px;color:var(--ink)}
@@ -278,15 +284,16 @@ li .skrow{display:flex;flex-wrap:wrap;gap:4px;cursor:pointer}
 .bar .bold[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dt:not(.edit) td{height:43px}
 .dt.edit td{padding:0}
-.dt input{display:block;width:100%;min-width:96px;border:0;background:none;padding:10px 12px;font:inherit;color:inherit;border-radius:0}
-.dt input:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.dt textarea{display:block;width:100%;min-width:96px;border:0;background:none;padding:10px 12px;font:inherit;color:inherit;border-radius:0;resize:none;overflow:hidden;overflow-wrap:anywhere}
+.dt.edit td{vertical-align:top;cursor:text}.dt.edit td.rx,.dt.edit .ctl td{cursor:auto}
+.dt textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
 .dt .ctl td{text-align:center;background:none;font-weight:400;position:relative}
 .dt td.rx{position:relative}
 .dt .dins{position:absolute;z-index:2;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);font-weight:700;font-size:.95rem;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.75}
 .dt .dins:hover,.dt .dins:focus-visible{opacity:1;background:var(--accent);color:var(--accent-ink)}
 .dt .dinsc{right:-11px;top:50%;transform:translateY(-50%)}
 .dt .dinsr{bottom:-11px;right:2px}
-.dt tr:last-child .dinsr{bottom:1px}
+.dt tr:last-child .dinsr{bottom:1px}.dt.edit tr:last-child td.rx{padding-bottom:18px}
 .dt td.rx{min-width:0;width:40px;text-align:center}
 .dt .x{background:none;border:0;color:var(--danger);font-size:1.2rem;cursor:pointer;padding:4px 10px}
 .dact .sm:disabled{opacity:.4;cursor:default}
@@ -317,6 +324,15 @@ li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px 
 li:last-child{border-bottom:0}
 li input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
 li span{flex:1;overflow-wrap:anywhere}
+.lrows.meas span{overflow-wrap:normal!important;min-width:0!important}
+li.tight{flex-wrap:wrap;row-gap:8px}
+li.tight>*{order:3}li.tight>.grip{order:0}li.tight>input[type=checkbox]{order:2}
+li.tight>span{order:1;flex:1 1 calc(100% - 76px)!important;min-width:0;hyphens:auto;-webkit-hyphens:auto}
+li.tight>span+*{margin-left:auto}
+.bar>span:first-child{white-space:nowrap}.bar>span>i{font-style:normal}
+.tbar{column-gap:6px}.tbar .mv{margin-right:0}
+.tbar.nar{column-gap:4px}.tbar.nar>span>i{display:none}.tbar[class*=nar] .mv,.tbar[class*=nar] .qbtn{padding:4px 8px;font-size:.84rem}.tbar.nar .qwrap{margin-left:0}
+.tbar.nar2{flex-wrap:wrap;row-gap:6px;justify-content:flex-start}.tbar.nar2>span:first-child{flex:1 0 100%}.tbar.nar2>div:last-child{margin-left:auto}.tbar.nar2 .qwrap{margin:0}
 li .qty{display:flex;align-items:center;flex:none;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
 li .qty b{min-width:16px;text-align:center;font-weight:600;font-size:.95rem}
 li:has(.qty){gap:8px;padding-right:10px}
@@ -348,6 +364,18 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 #sympop .sgrid button{height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Symbols","Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",sans-serif;font-size:1.25rem;line-height:1;cursor:pointer;padding:0}
 #sympop .sgrid button:active{background:var(--accent);color:var(--accent-ink)}
 #add button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:0 20px;font-weight:600;cursor:pointer}
+/* shopping list: the amount and the count can be given before adding. Beside the text on a tablet; on a phone on a line
+   of their own above it, shown once the field is tapped or has something in it */
+.addq{display:flex;align-items:center;gap:8px;flex:none}
+#add .addq input{flex:none;width:190px;padding:12px}
+.addq .qty{display:flex;align-items:center;flex:none;height:44px;overflow:hidden;border:1.5px solid var(--line);border-radius:999px;background:var(--surface)}
+.addq .qty b{min-width:22px;text-align:center;font-weight:600}
+#add .addq .qty button{background:none;color:var(--accent);font-size:1.3rem;line-height:1;width:42px;height:100%;padding:0}
+#add .addq .qty button:disabled{color:var(--line);cursor:default}
+@media(max-width:699px){
+  #add{flex-wrap:wrap}.addq{order:-1;flex:1 0 100%;min-width:0}#add .addq input{flex:1;width:0;padding:9px 14px}.addq .qty{height:42px}
+  #add:not(.has):not(:focus-within) .addq{display:none}
+}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pkind{display:grid;gap:10px}
 .pkind button{text-align:left;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;color:var(--ink);font:inherit}
@@ -367,7 +395,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .gantt .gname{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;min-width:96px;max-width:130px;padding:0 6px;border-right:1px solid var(--line);font-weight:600;color:var(--ink)}
 .gantt td{padding:0;border-bottom:1px solid var(--line);border-left:1px solid rgba(0,0,0,.05)}
 .gantt .gn{background:none;border:0;font:inherit;font-weight:600;color:var(--ink);text-align:left;cursor:pointer;padding:8px 2px;width:100%;overflow-wrap:anywhere}
-.gantt .gn small{color:var(--muted);font-weight:400}
+.gantt .gn small{color:var(--muted);font-weight:400;white-space:nowrap}
 .gantt .gc{display:block;width:34px;height:38px;border:0;background:none;cursor:pointer;padding:0;position:relative}
 .gantt .gc.on::after,.gantt .gc.part::after{content:"";position:absolute;left:3px;right:3px;top:10px;bottom:10px;background:var(--accent);border-radius:6px}
 .gantt .gc.part::after{opacity:.4}
@@ -414,7 +442,10 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .kform h2{margin:0 0 10px}.kform .kfld{display:flex;flex-direction:column;gap:3px;margin:0 0 10px;font-size:.85rem;color:var(--muted)}
 .kform .kfld input,.kform .kfld textarea,.kform .kfld select{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
 .kform .kfld input:focus,.kform .kfld textarea:focus{outline:none;border-color:var(--accent)}
-.kform .kbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}.kform .kdel{margin-right:auto;color:var(--danger)}
+.kform .kbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}.kform .kdel{margin-right:auto}
+#ibox .kform .kfld{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0 0 12px}
+#ibox .kform .kbtns .btn{width:auto;margin:0;padding:10px 18px;background:none;border:1.5px solid var(--line);color:var(--ink)}
+#ibox .kform .kbtns .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#ibox .kform .kbtns .btn.kdel{color:var(--danger)}
 .bud .bcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:0 0 12px}
 .bud .bhero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 14px}
 .bud .bbig{font-size:2.1rem;font-weight:750;letter-spacing:-.02em;line-height:1.05}
@@ -439,7 +470,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud .bsplit{margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .bud .bsh{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
 .bud .bsr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:4px 0;font-variant-numeric:tabular-nums}
-.bud .bsn1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bud .bsp{color:var(--muted)}.bud .bsv{font-weight:700;text-align:right;min-width:6.5em}
+.bud .bsn1{overflow-wrap:anywhere}.bud .bsp{color:var(--muted)}.bud .bsv{font-weight:700;text-align:right;min-width:6.5em}
 .bud .bsn{font-size:.8rem;color:var(--muted);margin-top:4px}
 .bud .bsh2{margin-top:12px}
 .bud.bview .brow textarea.bname,.bud.bview .brow input.bamt{pointer-events:none;cursor:default}
@@ -487,8 +518,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .bud .bgt{height:12px}.bud .bgt b{display:block;height:100%;min-width:2px;background:var(--b-exp);border-radius:0 4px 4px 0}
 .bud .bgv{font-variant-numeric:tabular-nums;font-weight:600}.bud .bgp{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .bud .bbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:-2px 6px 2px;font-size:.75rem;color:var(--muted)}
-.bud .bbar b{display:block;height:4px;border-radius:2px;flex:0 0 auto;max-width:70%}
-.bud .bmeta .bbar span{white-space:nowrap}
+.bud .bbar b{display:block;height:4px;border-radius:2px;flex:0 1 auto;max-width:70%}.bud .bbar span{flex:0 1 auto;min-width:min-content}
 .bud .bmeta select.bgs+select.bgs{max-width:30%}
 .bud .bmeta .bbar{min-width:0;overflow:hidden}
 .bud .bmeta:has(select.bacs) select.bgs{max-width:30%}
@@ -541,6 +571,9 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .fwarr{border:0;background:none;color:var(--muted);width:24px;height:28px;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:50%}
 .fwarr svg{width:16px;height:16px}
 .fwarr:disabled{opacity:.3;cursor:default}
+.fadd{white-space:nowrap}
+/* phones: the floor picker and + Kerros get a line of their own while editing, so the floor's name always shows */
+@media(max-width:640px){.pbar{flex-wrap:wrap;row-gap:8px}.pbar.ped .fwheel{order:5;margin-left:4px;max-width:none;flex:1 1 118px}.pbar.ped .fwmid{flex:1}.pbar.ped .fwstrip{width:100%}.pbar.ped .fadd{order:6;flex:none}.pbar .psum:empty{flex:1}.pbar.ped .psum{font-size:.8rem}.pbar button{white-space:nowrap}.pbar>div:last-child{margin-left:auto}}
 main.swprev{position:fixed;z-index:4;overflow:hidden;pointer-events:none;background:var(--bg);box-sizing:border-box}
 .crash{background:var(--surface);border:1.5px solid #DC2626;border-radius:14px;padding:14px;margin:12px 0}
 .crash b{display:block;font-size:1.05rem;margin-bottom:6px}.crash p{margin:6px 0}
@@ -566,12 +599,13 @@ body.ffull{overflow:hidden}
 </head>
 <body>
 <div id="sstat" role="status" aria-live="polite"></div>
-<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Kauppalista</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button><button type="button" data-m="budget">Budjetti</button><button type="button" data-m="dog">Koira</button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn hund" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn hund" id="redob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span id="redon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
+<header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="segw"><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Kauppalista</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button><button type="button" data-m="budget">Budjetti</button><button type="button" data-m="dog">Koira</button></div><button type="button" class="sega l" hidden tabindex="-1" aria-label="Edelliset osiot"></button><button type="button" class="sega r" hidden tabindex="-1" aria-label="Lisää osioita"></button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn hund" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn hund" id="redob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span id="redon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Listasi"></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
   <button type="button" id="symb" aria-label="Lisää symboli" title="Symbolit" aria-expanded="false">&#x2192;&#x2605;</button>
   <input id="newItem" type="text" placeholder="Lisää kohta" aria-label="Uusi kohta" enterkeyhint="done" autocapitalize="sentences">
+  <div class="addq" id="addq" hidden><input id="addAmt" type="text" maxlength="12" placeholder="Määrä, esim. 400 g" aria-label="Määrä" enterkeyhint="done" autocomplete="off"><div class="qty" role="group" aria-label="Kappalemäärä"><button type="button" id="addLess" aria-label="Vähemmän" disabled>&#x2212;</button><b id="addN" aria-live="polite"></b><button type="button" id="addMore" aria-label="Enemmän">+</button></div></div>
   <button type="submit">Lisää</button>
 </form>
 <dialog id="dlg"><form method="dialog"><p id="dmsg"></p><input id="dinp" type="text" autocapitalize="sentences" autocomplete="off"><div class="dbtns"><button value="ok" class="dok">OK</button><button value="cancel" formnovalidate>Peruuta</button></div></form></dialog>
@@ -603,17 +637,17 @@ function load(){
     try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf("fl-sync-meta-v1-")===0)localStorage.removeItem(k)}}catch(e){}
   }
   sanitize(s);
-  if(!s.lists.length){const id=uid();s.lists=[{id:id,name:"Ostokset",items:[]}];s.active=id}
+  if(!s.lists.length){const id=uid();s.lists=[{id:id,name:"Ostokset",items:[],st:1}];s.active=id}
   if(!s.meals)s.meals=[];
   if(!s.stock)s.stock=[];if(!Array.isArray(s.stockLinks))s.stockLinks=[];
-  if(!s.llists.length){const id=uid();s.llists=[{id:id,name:"Mukaan",items:[]}];s.lactive=id}
+  if(!s.llists.length){const id=uid();s.llists=[{id:id,name:"Mukaan",items:[],st:1}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
   if(!s.moves)s.moves=[];
   // transfers already ticked as moved are cleared when the app starts again (the things stay in their new lists)
   s.moves=s.moves.filter(m=>!m.done);
   if(!s.recipes)s.recipes=[];if(!Array.isArray(s.rsecs))s.rsecs=[];if(!Array.isArray(s.seeded))s.seeded=[];
-  if(!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideat",items:[]}];s.iactive=id}
-  if(!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"Tehtävät",items:[]}];s.tactive=id}
+  if(!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideat",items:[],st:1}];s.iactive=id}
+  if(!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"Tehtävät",items:[],st:1}];s.tactive=id}
   if(!Array.isArray(s.dlists))s.dlists=[];
   if(!Array.isArray(s.plists))s.plists=[];
   if(!Array.isArray(s.blists))s.blists=[];
@@ -647,7 +681,7 @@ function keepView(){try{localStorage.setItem(VKEY,JSON.stringify({view:ui.view,r
 function stored(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify();if(typeof gcAuto==="function"&&!gcBusy)gcAuto()}
 // ---- Undo: the Kumoa button at the top steps back through the last changes (up to UNDO_MAX).
 // Each change keeps a copy of the data as it was before it; moving between sections and lists isn't a change.
-const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive","bactive"];
+const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive","bactive","kactive"];
 const undo={stack:[],redo:[],base:null,nav:null,at:0};
 function snapData(){const o={};for(const k in state)if(NAV.indexOf(k)<0)o[k]=state[k];return JSON.stringify(o)}
 function snapNav(){const o={};NAV.forEach(k=>{if(k in state)o[k]=state[k]});return o}
@@ -656,7 +690,7 @@ function undoTrack(){
   if(undo.base===null)undo.base=now;
   if(now!==undo.base){
     // typing in a spreadsheet cell saves on every key: those count as one change
-    const ae=document.activeElement,cell=ae&&ae.matches&&ae.matches(".dt input,textarea")?ae:null;
+    const ae=document.activeElement,cell=ae&&ae.matches&&ae.matches("textarea")?ae:null;
     if(!(cell&&cell===undo.cell&&Date.now()-undo.at<1500&&undo.stack.length)){undo.stack.push({d:undo.base,nav:undo.nav});if(undo.stack.length>UNDO_MAX)undo.stack.shift()}
     undo.redo=[]; // a new change ends what could be redone
     logChange("local",undo.base,now);
@@ -671,7 +705,7 @@ function restoreSnap(u,what){
   const before=undo.base,d=JSON.parse(u.d);
   for(const k in state)if(NAV.indexOf(k)<0&&!(k in d))delete state[k];
   Object.assign(state,d,u.nav||{});
-  ["lists","llists","ilists","tlists"].forEach(k=>{if(!state[k].length)state[k].push({id:uid(),name:{lists:"Ostokset",llists:"Mukaan",ilists:"Ideat",tlists:"Tehtävät"}[k],items:[]})});
+  ["lists","llists","ilists","tlists"].forEach(k=>{if(!state[k].length)state[k].push({id:uid(),name:{lists:"Ostokset",llists:"Mukaan",ilists:"Ideat",tlists:"Tehtävät"}[k],items:[],st:1})});
   closeMenu();
   if(ui.view==="meal"&&!meal()||ui.view==="place"&&!place()||ui.view==="recipe"&&!recipe())ui.view="list";
   undo.base=snapData();undo.nav=snapNav();undo.at=0;
@@ -755,17 +789,17 @@ function imgGc(){
   a.filter(id=>keep.indexOf(id)<0).forEach(id=>idbDel(id).catch(()=>{}));
   try{localStorage.setItem(IGC,JSON.stringify(keep))}catch(e){}
 }
-let saveErr=null; // the last save on this device that failed (storage full or blocked), or null
 function persist(){
   state.lists.concat(state.llists,state.ilists,state.tlists).forEach(l=>(l.items||[]).forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
-  const was=saveErr,json=JSON.stringify(state);
-  try{localStorage.setItem(KEY,json);saveErr=null}
-  catch(e){
-    // storage full: the change history is only a convenience, so it goes first, then try again
-    try{localStorage.removeItem("fl-changes-v1");localStorage.removeItem("fl-corrupt-v1");localStorage.setItem(KEY,json);saveErr=null}catch(e2){saveErr=e2||e}
-  }
-  if(!!was!==!!saveErr&&typeof saveBadge==="function")saveBadge();
+  if(persist.off)return false; // a backup is being restored: the page is about to open again with it
+  const put=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){return false}};
+  let ok=put();
+  // the device's storage is full: the history of recent changes is the first thing to give up, then the kept unreadable copy
+  if(!ok){try{localStorage.removeItem(CKEY)}catch(e){}ok=put()}
+  if(!ok){try{localStorage.removeItem("fl-corrupt-v1")}catch(e){}ok=put()}
+  if(ok===!!persist.full){persist.full=!ok;setTimeout(saveBadge,0);if(!ok)setTimeout(()=>toast("Laitteen muisti on täynnä: muutokset eivät tallennu tälle laitteelle",6000),0)}
   try{bakSoon()}catch(e){}
+  return ok;
 }
 const logi=()=>state.mode==="logistics";
 const ideas=()=>state.mode==="ideas";
@@ -814,9 +848,9 @@ function sugAttach(inp,src){
       o.onpointerdown=e=>{e.preventDefault();inp.value=t;inp.dispatchEvent(new Event("input",{bubbles:true}));sugHide();inp.focus()};b.appendChild(o)});
     b.hidden=false;sugHide.for=inp;
     // under the field, or above it when the field is in the lower half (the keyboard and the add bar are there)
-    const r=inp.getBoundingClientRect(),vv=window.visualViewport,vh=vv?vv.height+vv.offsetTop:innerHeight,w=Math.max(180,Math.min(r.width,innerWidth-16));
+    const r=inp.getBoundingClientRect(),up=(inp.closest("#add")||inp).getBoundingClientRect().top,vv=window.visualViewport,vh=vv?vv.height+vv.offsetTop:innerHeight,w=Math.max(180,Math.min(r.width,innerWidth-16));
     b.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";b.style.width=w+"px";
-    if(r.top>vh*0.45){b.style.top="";b.style.bottom=(innerHeight-r.top+4)+"px"}else{b.style.bottom="";b.style.top=(r.bottom+4)+"px"}
+    if(r.top>vh*0.45){b.style.top="";b.style.bottom=(innerHeight-up+4)+"px"}else{b.style.bottom="";b.style.top=(r.bottom+4)+"px"}
   };
   inp.addEventListener("input",show);inp.addEventListener("focus",show);
   inp.addEventListener("blur",()=>setTimeout(()=>{if(sugHide.for===inp)sugHide()},120));
@@ -915,6 +949,8 @@ function logErr(e,where){
 window.addEventListener("error",e=>logErr(e.error||e.message,"error"));
 window.addEventListener("unhandledrejection",e=>logErr(e.reason,"promise"));
 function renderView(){
+  if(ui.rkeep&&!(ui.view==="recipe"&&ui.recipeEdit&&ui.rkeep.id===ui.recipeId)){const k=ui.rkeep;ui.rkeep=null;if(k.keep())toast("Muutokset tallennettu")}
+  ui.dataLater=false;ui.drawBusy=null;
   if(ui.view==="recipe"&&!recipe())ui.view="recipes";
   document.querySelectorAll(".qfloat,.qtmp,.dpal,.ffbar").forEach(n=>n.remove());sugHide();document.body.classList.remove("ffull");
   const v=ui.view,cur=current(),main=$("main");
@@ -927,8 +963,9 @@ function renderView(){
     if(o)queueMicrotask(()=>openFloat(b,k==="stock"?stockMenu:k==="meals"?mealsMenu:movesMenu))});
   queueMicrotask(placeIpop);
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===state.mode)));
-  {const sg=$("seg"),pb=sg.querySelector('[aria-pressed="true"]');if(pb&&lv){const l=pb.offsetLeft,r=l+pb.offsetWidth;if(l<sg.scrollLeft)sg.scrollLeft=l-8;else if(r>sg.scrollLeft+sg.clientWidth)sg.scrollLeft=r-sg.clientWidth+8}}$("tabs").hidden=v!=="list";
+  {const sg=$("seg"),pb=sg.querySelector('[aria-pressed="true"]');if(pb&&lv){const l=pb.offsetLeft,r=l+pb.offsetWidth;if(l-40<sg.scrollLeft)sg.scrollLeft=l-40;else if(r+40>sg.scrollLeft+sg.clientWidth)sg.scrollLeft=r-sg.clientWidth+40}segArrows()}$("tabs").hidden=v!=="list";
   $("add").hidden=!((v==="list"&&!isData()&&!isPlan()&&!isBud()&&!isDog())||v==="meal"||v==="stock"||v==="place");
+  $("addq").hidden=!(v==="list"&&state.mode==="food");
   if($("add").hidden||(symTarget&&!symTarget.isConnected))symOpen(false,null);else symPlace();
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
   // redrawing the same view keeps where it was scrolled to (emptying main used to send it back to the top)
@@ -948,10 +985,31 @@ function renderView(){
   else if(v==="place"){$("title").textContent=place().name;renderPlace(main,place(),cur)}
   else if(v==="meal"){$("title").textContent=meal().name;renderMeal(main,meal())}
   else{ui.view="list";render();return}
+  fitRows();
   if(keepTop)main.scrollTop=keepTop;
   document.body.dataset.v=v;
   if(v==="list"&&(isData()||isPlan()))document.body.dataset.wide="1";else delete document.body.dataset.wide;
   keepView();
+}
+function segArrows(){
+  const sg=$("seg"),max=sg.scrollWidth-sg.clientWidth,[l,r]=document.querySelectorAll(".sega");
+  l.hidden=sg.hidden||max<6||sg.scrollLeft<4;r.hidden=sg.hidden||max<6||sg.scrollLeft>max-4;
+}
+// Narrow screens: a row whose text would be cut in the middle of a word (or squeezed into a tall column) puts its text on
+// a line of its own with the tick, and the buttons go under it. The bar above drops a word before anything goes over the edge.
+function fitRows(){
+  const main=$("main"),bar=main.querySelector(".tbar"),ul=main.querySelector(".lrows");
+  if(bar){
+    const over=()=>bar.scrollWidth>bar.clientWidth+1||bar.firstChild.scrollWidth>bar.firstChild.clientWidth+1;
+    bar.classList.remove("nar","nar2");
+    if(over()){bar.classList.add("nar");if(over()){bar.classList.remove("nar");bar.classList.add("nar2")}}
+  }
+  if(!ul)return;
+  const rows=[...ul.children];rows.forEach(li=>li.classList.remove("tight"));
+  if(ul.clientWidth>560)return;
+  ul.classList.add("meas");
+  const tight=rows.filter(li=>{const t=li.querySelector(":scope>span");return !!t&&(t.scrollWidth>t.clientWidth+1||t.clientHeight>76&&t.clientWidth<ul.clientWidth*.6)});
+  ul.classList.remove("meas");tight.forEach(li=>li.classList.add("tight"));
 }
 // ---- Quick menus: small dropdowns, about 20 characters wide and 10 rows high.
 // "task": beside a Todo list's count, a tap adds a frequent task to the open list.
@@ -973,8 +1031,7 @@ function quickMenu(bar,cur){
     const m=el("div",{"class":"qmenu"+(state.tqcats.length||ui.qnewcat?" qwide":"")});
     quickTabs(m,cat);
     quickBox(m,src,q=>{
-      cur.items.push({id:uid(),text:q.text,done:false,indent:0});save();render();
-      const n=$("main").querySelector("ul li:last-child");if(n)n.scrollIntoView({block:"nearest"});
+      cur.items.unshift({id:uid(),text:q.text,done:false,indent:0});save();render();$("main").scrollTop=0; // to the top, like a typed task
     });
     w.appendChild(m);fitMenu(m);
     setTimeout(()=>{const f=m.querySelector("[data-focus]");if(f)f.focus()},0);
@@ -1197,11 +1254,48 @@ function inlineEdit(span,text,commit){
     const inp=el("input",{type:"text","class":"ied","aria-label":"Muokkaa: "+text,autocapitalize:"sentences",autocomplete:"off",enterkeyhint:"done"});
     inp.value=text;span.textContent="";span.append(inp,symBtn(inp));inp.focus();
     let done=false;
-    const fin=ok=>{if(done)return;done=true;if(symTarget===inp)symOpen(false,null);const v=inp.value.trim();if(ok&&v&&v!==text){commit(cap(v));save()}render()};
+    const fin=(ok,next)=>{if(done)return;done=true;if(symTarget===inp)symOpen(false,null);const v=inp.value.trim(),put=ok&&v&&(v!==text||inp._kept);if(put){commit(cap(v));save()}else if(inp._kept){commit(text);save()}
+      // another row's field was opened by the same tap: only this row is put back, so the new field stays open
+      if(next){text=put?cap(v):text;span.textContent=text;softRender()}else render()};
+    inp._keep=()=>{const v=inp.value.trim();if(!done&&v&&v!==text&&v!==inp._kept){inp._kept=v;commit(cap(v))}};
     inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();fin(true)}else if(ev.key==="Escape"){ev.preventDefault();fin(false)}};
     // a tap in the symbol menu takes no focus, so the field stays open while symbols are added
-    inp.onblur=()=>{setTimeout(()=>{const pop=$("sympop");if(document.activeElement===inp)return;if(pop&&!pop.hidden&&symTarget===inp&&pop.matches(":hover,:focus-within"))return;fin(true)},0)};inp.onclick=ev=>ev.stopPropagation();
+    inp.onblur=()=>afterTap(()=>{const pop=$("sympop"),ae=document.activeElement;if(ae===inp)return;if(pop&&!pop.hidden&&symTarget===inp&&pop.matches(":hover,:focus-within"))return;fin(true,!!(ae&&ae.classList.contains("ied")))});inp.onclick=ev=>ev.stopPropagation();
   };
+}
+// An editor with several fields (an idea, a recipe). keep() saves what is typed so far: when the view changes or the app
+// goes to the background nothing typed is lost. cancel() brings back what was there when the editor was opened.
+function keeper(o,apply,orig){
+  orig=orig||JSON.stringify(o);let kept=false;
+  return {orig:orig,
+    keep(){const b=JSON.stringify(o);apply();if(JSON.stringify(o)===b)return false;save();kept=true;return true},
+    cancel(){if(!kept&&JSON.stringify(o)===orig)return;const v=JSON.parse(orig);Object.keys(o).forEach(k=>{delete o[k]});Object.assign(o,v);save()}};
+}
+// the app is going to the background and the phone may close it there: store what is being typed right now
+function flushEdits(){
+  const ae=document.activeElement;
+  if(ae&&ae._keep)ae._keep();
+  if(openIdea.k)openIdea.k.keep();
+  if(ui.rkeep)ui.rkeep.keep();
+  if(undo.base!==null&&snapData()!==undo.base)save();else persist();
+}
+// Is something being typed, dragged or drawn on the screen? Then a redraw that nobody here asked for waits until it is finished.
+let ptrAt=0;
+// run fn once the tap or click going on now has reached its target (a redraw in the middle of it would lose it)
+function afterTap(fn){setTimeout(()=>{if(ptrAt&&Date.now()-ptrAt<1500)afterTap(fn);else fn()},ptrAt?30:0)}
+["pointerdown","pointerup","pointercancel"].forEach(t=>window.addEventListener(t,()=>{ptrAt=t==="pointerdown"?Date.now():0},true));
+function busy(){
+  if(ptrAt&&Date.now()-ptrAt<30000)return true;
+  if(ui.view==="recipe"&&ui.recipeEdit||ui.drawBusy&&ui.drawBusy())return true;
+  // a field left open without typing for a minute no longer holds other devices' changes back
+  return !!typingIn()&&Date.now()-typedAt<60000;
+}
+let typedAt=0;["focusin","input","keydown"].forEach(t=>document.addEventListener(t,()=>{typedAt=Date.now()},true));
+function typingIn(){const ae=document.activeElement;return ae&&ae.matches&&ae.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea")&&!ae.closest("#add,dialog")?ae:null}
+function softRender(){
+  clearTimeout(softRender.t);
+  if(!busy()){const f=typingIn();if(f&&f._keep){f._keep();if(snapData()!==undo.base)save()}render();return}
+  ui.dataLater=true;softRender.t=setTimeout(()=>{if(ui.dataLater)softRender()},400);
 }
 // ‹ › at the end of the tab row move the selected list one step left or right
 function tabArrows(tabs,arr,curId,sl){
@@ -1294,7 +1388,7 @@ function renderTabs(cur){
   });
   const pl=logi();
   tabs.appendChild(menuBtn("+ Uusi lista \u25BE","tab new","list",m=>savedNamesMenu(m,state.mode,{
-    none:pl?"Ei vielä tallennettuja paikkoja":"Ei vielä tallennettuja listoja",ph:pl?"Uusi paikan nimi":"Uusi listan nimi",field:pl?"Uuden paikan nimi":"Uuden listan nimi",
+    none:pl?"Ei vielä tallennettuja paikkoja":"Ei vielä tallennettuja listoja",ph:pl?"Uuden paikan nimi":"Uuden listan nimi",field:pl?"Uuden paikan nimi":"Uuden listan nimi",
     make:n=>{const id=uid();L().push({id:id,name:n,items:[]});state[AK()]=id;save();render()}})));
   tabArrows(tabs,L(),cur.id,sl);
 }
@@ -1452,7 +1546,7 @@ function archiveDone(){
   });
   return moved;
 }
-function scheduleArchive(){clearTimeout(scheduleArchive.t);scheduleArchive.t=setTimeout(()=>{if(archiveDone()){save();if(todo()||ui.view==="tdone")render()}},900)}
+function scheduleArchive(){clearTimeout(scheduleArchive.t);scheduleArchive.t=setTimeout(()=>{if(archiveDone()){save();if(todo()||ui.view==="tdone")softRender()}},900)}
 function renderDone(main){
   const q=(ui.tq||"").trim().toLowerCase(),norm=x=>String(x||"").toLowerCase();
   const inp=el("input",{type:"search","class":"done-search",placeholder:"Etsi tehdyistä","aria-label":"Etsi tehdyistä",enterkeyhint:"search"});inp.value=ui.tq||"";
@@ -1491,7 +1585,7 @@ function renderDone(main){
 function renderList(main,cur){
   const left=cur.items.filter(i=>!i.done).length;
   const bar=el("div",{"class":"bar"});
-  bar.appendChild(el("span",{},logi()?cur.items.filter(i=>i.done).length+" / "+cur.items.length+" valittu":left+" / "+cur.items.length+" jäljellä"));
+  {const c=el("span",{},(logi()?cur.items.filter(i=>i.done).length:left)+" / "+cur.items.length);c.appendChild(el("i",{},logi()?" valittu":" jäljellä"));bar.appendChild(c)}
   if(todo())quickMenu(bar,cur);else if(ui.qopen==="task")ui.qopen=false;
   if(todo()){const tb=btn("Tehdyt"+(state.tdone.length?" ("+state.tdone.length+")":""),"mv",()=>{closeMenu();ui.tq="";ui.tlim=0;ui.view="tdone";render()});tb.title="Tehdyt tehtävät";bar.appendChild(tb);
     const xb=btn(ui.ttext?"Lista":"Teksti","mv",()=>{closeMenu();ui.ttext=!ui.ttext;render()});xb.setAttribute("aria-pressed",String(!!ui.ttext));xb.title=ui.ttext?"Näytä tavallisena listana":"Näytä lista tekstinä";bar.appendChild(xb)}
@@ -1515,13 +1609,14 @@ function renderList(main,cur){
     {label:"Nimeä",rename:cur.name,go:n=>{cur.name=n}},
     state.mode==="food"&&{label:"Lisää ainesosiin\u2026",disabled:!cur.items.length,build:m=>ingPick(m,cur)},
     todo()?{label:"Valitse useita",disabled:!cur.items.length,go:()=>{ui.tsel=new Set();render()}}:
+    logi()&&{label:"Paikkojen tavarat"+(state.places.length?" ("+state.places.length+")":""),go:()=>{ui.view="places";render()}},
     logi()?{label:"Poista valinnat",disabled:!ticked,go:()=>{cur.items.forEach(i=>i.done=false);save();render()}}
           :{label:"Poista rastitetut"+(ticked?" ("+ticked+")":""),disabled:!ticked,go:()=>{dropImgs(cur.items.filter(i=>i.done));cur.items=cur.items.filter(i=>!i.done);save();render()}},
     {label:"Poista lista",del:true,confirm:"Poistetaanko lista \""+cur.name+"\" ja kaikki sen kohdat?",go:()=>{
       const k=logi()?"llists":ideas()?"ilists":todo()?"tlists":"lists";if(ideas())dropImgs(cur.items);
       state[k]=state[k].filter(l=>l.id!==cur.id);
       if(logi())state.moves=state.moves.filter(m=>m.from!==cur.id&&m.to!==cur.id);
-      if(!state[k].length)state[k].push({id:uid(),name:logi()?"Mukaan":ideas()?"Ideat":todo()?"Tehtävät":"Ostokset",items:[]});
+      if(!state[k].length)state[k].push({id:uid(),name:logi()?"Mukaan":ideas()?"Ideat":todo()?"Tehtävät":"Ostokset",items:[],st:1});
       state[AK()]=state[k][0].id;save();render();
     }}
   ]));
@@ -1545,8 +1640,8 @@ function renderList(main,cur){
   }
   const nsel=cur.items.filter(i=>i.done).length;
   if(logi()&&nsel){
-    const sb=el("div",{"class":"selbar"}),pl=nsel===1?"":"s";
-    sb.appendChild(confirmBtn("Poista","rm","delsel","Poistetaanko "+nsel+" valittu"+(nsel===1?"":"a")+" kohta"+(nsel===1?"":"a")+"?",()=>{
+    const sb=el("div",{"class":"selbar"});
+    sb.appendChild(confirmBtn("Poista valitut","rm","delsel","Poistetaanko "+nsel+" valittu"+(nsel===1?"":"a")+" kohta"+(nsel===1?"":"a")+"?",()=>{
       const ids=new Set(cur.items.filter(i=>i.done).map(i=>i.id));
       cur.items=cur.items.filter(i=>!ids.has(i.id));
       state.moves=state.moves.filter(m=>m.done||!ids.has(m.ref));
@@ -1563,10 +1658,11 @@ function renderList(main,cur){
     r.appendChild(btn("Kopioi teksti","sm",async()=>{try{await navigator.clipboard.writeText(txt);toast("Kopioitu")}catch(e){ta.focus();ta.select();toast("Valittu: kopioi valikosta")}}));
     main.appendChild(r);return;
   }
-  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"Ei vielä ideoita. Kirjoita otsikko alle tai liitä linkki.":logi()?"Lista on tyhjä. Kirjoita kohta alle tai valitse tavaroita paikasta Paikat-painikkeella.":todo()?"Ei vielä tehtäviä. Kirjoita tehtävä alle.":"Lista on tyhjä. Kirjoita kohta alle tai lisää aterian ainesosat Ateriat-painikkeella."));return}
+  if(!cur.items.length){main.appendChild(el("div",{"class":"empty"},ideas()?"Ei vielä ideoita. Kirjoita otsikko alle tai liitä linkki.":logi()?"Lista on tyhjä. Kirjoita kohta alle.":todo()?"Ei vielä tehtäviä. Kirjoita tehtävä alle.":"Lista on tyhjä. Kirjoita kohta alle tai lisää aterian ainesosat Ateriat-painikkeella."));return}
+  if(todo())bar.classList.add("tbar");
   const pend={};
   state.moves.forEach(m=>{if(!m.done&&m.from===cur.id){const d=state.llists.find(l=>l.id===m.to);if(d)pend[m.ref]=d.name}});
-  const ul=el("ul");
+  const ul=el("ul",{"class":"lrows"});
   cur.items.forEach((it,i)=>{
     const kids=cur.items[i+1]&&cur.items[i+1].indent>it.indent;
     const tsel=todo()&&ui.tsel;
@@ -1579,6 +1675,7 @@ function renderList(main,cur){
     cb.onchange=()=>{
       const items=cur.items,end=k=>{let j=k+1;while(j<items.length&&items[j].indent>items[k].indent)j++;return j};
       it.done=cb.checked;
+      const i=items.indexOf(it);if(i<0){softRender();return} // the row's place now: another device may have added rows above it
       for(let j=i+1;j<end(i);j++)items[j].done=cb.checked;
       let lvl=it.indent;
       for(let k=i-1;k>=0&&lvl>0;k--)if(items[k].indent<lvl){
@@ -1591,7 +1688,7 @@ function renderList(main,cur){
     };
     if(tsel){cb.checked=ui.tsel.has(it.id);cb.setAttribute("aria-label","Valitse "+it.text);cb.onchange=()=>{if(cb.checked)ui.tsel.add(it.id);else ui.tsel.delete(it.id);render()}}
     const t=el("span",{},it.text);
-    if(ideas())t.onclick=()=>openIdea(it,false);else if(tsel)t.onclick=()=>{if(ui.tsel.has(it.id))ui.tsel.delete(it.id);else ui.tsel.add(it.id);render()};else inlineEdit(t,it.text,n=>{it.text=n});
+    if(ideas())t.onclick=()=>openIdea(it,false);else if(tsel)t.onclick=()=>{if(ui.tsel.has(it.id))ui.tsel.delete(it.id);else ui.tsel.add(it.id);render()};else inlineEdit(t,it.text,n=>{it.text=n;if(cur.items.indexOf(it)<0)cur.items.push(it)}); // removed on another device meanwhile: the edit brings it back
     li.append(grip,t);
     if(todo()){
       if(it.dl){const d=btn(dlText(it.dl),"dl "+dlState(it.dl),()=>{ui.qopen="trow-"+it.id;ui.qsub={key:"trow-"+it.id,v:"dl"};render()});d.title="Muuta deadlinea";li.appendChild(d)}
@@ -1618,7 +1715,7 @@ function renderList(main,cur){
       const amt=el("input",{type:"text","class":"amt",placeholder:"määrä","aria-label":"Määrä: "+it.text,maxlength:"12"});
       amt.value=it.amt||"";
       amt.onchange=()=>{const v=amt.value.trim();if(v)it.amt=v;else delete it.amt;save()};
-      amt.onkeydown=e=>{if(e.key==="Enter")amt.blur()};
+      amt._keep=()=>amt.onchange();amt.onkeydown=e=>{if(e.key==="Enter")amt.blur()};
       li.append(amt,q);
     }
     if(pend[it.id])li.appendChild(el("small",{"class":"tag"},"\u2192 "+pend[it.id]));li.append(cb);ul.appendChild(li);
@@ -1673,9 +1770,11 @@ function startDrag(e,li,ul,cur,item){
     const order=[].map.call(ul.children,n=>n.getAttribute("data-id")).filter(id=>kids.indexOf(id)<0);
     const out=[];
     order.forEach(id=>{out.push(id);if(id===item.id)kids.forEach(k=>out.push(k))});
-    cur.items=out.map(id=>byId[id]);
+    // rows another device added during the drag are not on the screen yet: each goes after the row it follows
+    cur.items.forEach((o,i)=>{if(out.indexOf(o.id)<0){const a=i?out.indexOf(cur.items[i-1].id):-1;out.splice(a+1,0,o.id)}});
+    cur.items=out.map(id=>byId[id]).filter(Boolean);
     const delta=level-base;
-    if(delta){item.indent=level;kids.forEach(id=>{const o=byId[id];o.indent=Math.max(0,Math.min(MAX,o.indent+delta))})}
+    if(delta){item.indent=level;kids.forEach(id=>{const o=byId[id];if(o)o.indent=Math.max(0,Math.min(MAX,o.indent+delta))})}
     document.body.classList.remove("is-dragging");
     save();render();
   }
@@ -1712,6 +1811,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 async function replaceAll(d,msg){
   await bakNow("safe");
   try{localStorage.setItem(KEY,JSON.stringify(sanitize(d)))}catch(e){return ask("Tallennus ei onnistunut: laitteen tila on täynnä.",null,()=>{})}
+  persist.off=true;try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}
   try{sessionStorage.setItem("fl-msg",msg||"")}catch(e){}
   location.reload();
 }
@@ -1817,7 +1917,10 @@ function placeIpop(){
   const r=li.getBoundingClientRect(),vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
   const below=vh-r.bottom-12,above=r.top-12,up=below<260&&above>below;
   d.style.left=Math.max(8,r.left)+"px";d.style.width=Math.min(r.width,document.documentElement.clientWidth-16)+"px";
-  d.style.maxHeight=Math.max(160,up?above:below)+"px";
+  // too little room beside the row (a phone on its side, or the keyboard open): the window takes the whole height
+  const top0=window.visualViewport?window.visualViewport.offsetTop:0,room=up?above:below;
+  if(room<(d.dataset.edit==="1"?360:200)&&d.scrollHeight>room){d.style.bottom="";d.style.top=(top0+8)+"px";d.style.maxHeight=(vh-16)+"px";return}
+  d.style.maxHeight=Math.max(160,room)+"px";
   if(up){d.style.top="";d.style.bottom=(window.innerHeight-r.top+4)+"px"}else{d.style.bottom="";d.style.top=(r.bottom+4)+"px"}
 }
 document.addEventListener("pointerdown",e=>{
@@ -1827,10 +1930,13 @@ document.addEventListener("pointerdown",e=>{
   const li=t.closest&&t.closest("main li");if(li&&li.dataset.id===d.dataset.id&&t.closest(".nwrap,.t,.sm,span"))return;
   d.close();
 });
+// the editor closes without Tallenna or Peruuta (another section, another idea, the back button): keep what was written
+function ideaKeep(){const k=openIdea.k;openIdea.k=null;if(k&&k.keep()){toast("Idean muutokset tallennettu");if(ideas()&&ui.view==="list")render()}}
 function openIdea(it,editing){
   const d=$("ipop"),box=$("ipbox");
   if(!editing&&d.open&&d.dataset.id===it.id&&d.dataset.edit!=="1"&&!openIdea.again){d.close();return}
   openIdea.again=false;
+  if(openIdea.k)ideaKeep(); // another idea opened while this one was being edited
   box.textContent="";d.dataset.id=it.id;d.dataset.edit=editing?"1":"";
   if(!editing){
     const note=it.note||"",links=it.links||[],imgs=it.images||[];
@@ -1848,7 +1954,7 @@ function openIdea(it,editing){
   }else{
     const imgs=(it.images||[]).slice(),added=[],removed=[];
     const title=el("input",{type:"text","aria-label":"Otsikko",autocapitalize:"sentences"});title.value=it.text;
-    const note=el("textarea",{rows:"4",autocapitalize:"sentences","aria-label":"Details"});note.value=it.note||"";
+    const note=el("textarea",{rows:"4",autocapitalize:"sentences","aria-label":"Tiedot"});note.value=it.note||"";
     const links=el("textarea",{rows:"3",placeholder:"Yksi linkki riville",autocapitalize:"none","aria-label":"Linkit"});links.value=(it.links||[]).join("\n");
     const skl=sks(it).slice();
     const sbox=el("div");
@@ -1880,13 +1986,14 @@ function openIdea(it,editing){
     const lab=t=>el("label",{},t);
     box.append(lab("Otsikko"),title,lab("Tiedot"),note,lab("Linkit"),links,lab("Luonnos"),sbox,lab("Kuvat (pienet esikatselukuvat)"),tbox,btn("+ Lisää kuvia","sm",()=>file.click()),file,msg);
     const bt=el("div",{"class":"dbtns"});
-    bt.appendChild(btn("Tallenna","dok",()=>{
-      it.text=cap(title.value.trim())||it.text;it.note=note.value.trim();
-      it.links=links.value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/^https?:\/\//i.test(l)?l:"https://"+l);
-      it.images=imgs;delete it.sketch;if(skl.length)it.sketches=skl;else delete it.sketches;dropIds(removed);
-      save();render();openIdea.again=true;openIdea(it,false);
-    }));
-    bt.appendChild(btn("Peruuta","",()=>{added.forEach(id=>idbDel(id).catch(()=>{}));openIdea.again=true;openIdea(it,false)}));
+    const lst=current(),K=openIdea.k=keeper(it,()=>{
+      const put=(k,v,n)=>{if(n||it[k]!=null)it[k]=v},ls=links.value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/^https?:\/\//i.test(l)?l:"https://"+l),n=note.value.trim();
+      it.text=cap(title.value.trim())||it.text;put("note",n,n);put("links",ls,ls.length);put("images",imgs.slice(),imgs.length);
+      if(JSON.stringify(skl)!==JSON.stringify(sks(it))){delete it.sketch;if(skl.length)it.sketches=skl.slice();else delete it.sketches}
+      dropIds(removed);if(lst.items.indexOf(it)<0)lst.items.push(it); // removed on another device meanwhile
+    });
+    bt.appendChild(btn("Tallenna","dok",()=>{openIdea.k=null;K.keep();render();openIdea.again=true;openIdea(it,false)}));
+    bt.appendChild(btn("Peruuta","",()=>{openIdea.k=null;K.cancel();added.forEach(id=>idbDel(id).catch(()=>{}));render();openIdea.again=true;openIdea(it,false)}));
     box.appendChild(bt);
   }
   if(!d.open)d.show();
@@ -1912,7 +2019,7 @@ function saveFile(name,text,type){
   document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
 }
-const stamp=()=>new Date().toISOString().slice(0,10);
+const stamp=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}; // the day here, not in Greenwich
 async function exportJson(){
   const ids=[],images={};
   state.ilists.forEach(l=>l.items.forEach(i=>(i.images||[]).forEach(id=>ids.push(id))));
@@ -1920,17 +2027,17 @@ async function exportJson(){
   download("food-logistics-backup-"+stamp()+".json",JSON.stringify({app:"food-logistics",version:1,exported:new Date().toISOString(),state:state,images:images}),"application/json");
 }
 function exportCsv(){
-  const rows=[["section","list","indent","status","text","note","links"]];
+  const rows=[["Osio","Lista","Taso","Tila","Teksti","Kpl","Määrä","Deadline","Muistiinpano","Linkit"]];
   [["Kauppalista",state.lists],["Todo",state.tlists],["Logistiikka",state.llists],["Ideat",state.ilists]].forEach(a=>a[1].forEach(l=>{
-    if(!l.items.length)rows.push([a[0],l.name,"","","","",""]);
-    l.items.forEach(i=>rows.push([a[0],l.name,i.indent,i.done?"ticked":"",i.text,i.note||"",(i.links||[]).join(" ")]));
+    if(!l.items.length)rows.push([a[0],l.name,"","","","","","","",""]);
+    l.items.forEach(i=>rows.push([a[0],l.name,i.indent,i.done?"rastitettu":"",i.text,i.q||"",i.amt||"",(i.dl||"").replace("T"," "),i.note||"",(i.links||[]).join(" ")]));
   }));
-  state.meals.forEach(m=>m.ingredients.forEach(t=>rows.push(["Ateria",m.name,0,"",t,"",""])));
-  state.stock.forEach(t=>rows.push(["Ainesosat","",0,"",t,"",""]));
-  state.places.forEach(p=>p.items.forEach(t=>rows.push(["Paikka",p.name,0,"",t,"",""])));
-  state.recipes.forEach(r=>rows.push(["Resepti",r.name,0,"",r.ingredients,r.method,""]));
+  state.meals.forEach(m=>m.ingredients.forEach(t=>rows.push(["Ateria",m.name,0,"",t,"","","","",""])));
+  state.stock.forEach(t=>rows.push(["Ainesosat","",0,"",t,"","","","",""]));
+  state.places.forEach(p=>p.items.forEach(t=>rows.push(["Paikka",p.name,0,"",t,"","","","",""])));
+  state.recipes.forEach(r=>rows.push(["Resepti",r.name,0,"",r.ingredients,"","","",r.method,r.source||""]));
   const nm=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:"?"};
-  state.moves.forEach(m=>rows.push(["Transfer",nm(m.from)+" -> "+nm(m.to),m.indent,m.done?"moved":"planned",m.text,"",""]));
+  state.moves.forEach(m=>rows.push(["Siirto",nm(m.from)+" -> "+nm(m.to),m.indent,m.done?"siirretty":"suunniteltu",m.text,"","","","",""]));
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   download("food-logistics-"+stamp()+".csv","\uFEFF"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv");
 }
@@ -2075,7 +2182,7 @@ function schedIcs(p){
 }
 async function exportAll(){
   const files=[],used={};
-  const fname=s=>{s=String(s||"untitled").replace(/[\\\/:*?"<>|\x00-\x1F]+/g," ").replace(/\s+/g," ").trim().slice(0,60)||"untitled";return s};
+  const fname=s=>{s=String(s||"nimetön").replace(/[\\\/:*?"<>|\x00-\x1F]+/g," ").replace(/\s+/g," ").trim().slice(0,60)||"nimetön";return s};
   const add=(path,data)=>{let p=path,k=2;while(used[p.toLowerCase()]){p=path.replace(/(\.[^.\/]+)$/," ("+k+++")$1")}used[p.toLowerCase()]=1;files.push([p,data])};
   const readme=["Food & Logistics - kaikki tiedot, viety "+new Date().toLocaleString("fi-FI"),"",
     "backup.json      Koko sovellus. Asetukset > Tuo varmuuskopio lukee sen takaisin.",
@@ -2091,12 +2198,12 @@ async function exportAll(){
   // lists: one CSV per section plus one Markdown checklist per list
   const imgs=[];
   for(const [dir,key,food] of [["food","lists",true],["todo","tlists",false],["logistics","llists",false],["ideas","ilists",false]]){
-    const rows=[["list","level","ticked","text"].concat(food?["quantity","amount"]:[]).concat(["note","links"]).concat(dir==="ideas"?["images"]:[])];
+    const rows=[["lista","taso","rastitettu","teksti"].concat(food?["kpl","määrä"]:[]).concat(["muistiinpano","linkit"]).concat(dir==="ideas"?["kuvat"]:[])];
     for(const l of state[key]){
       const md=["# "+l.name,""];
       for(const i of l.items){
         const im=(i.images||[]).map(id=>{imgs.push(id);return "images/"+id});
-        rows.push([l.name,i.indent|0,i.done?"yes":"",i.text].concat(food?[i.q||"",i.amt||""]:[]).concat([i.note||"",(i.links||[]).join(" ")]).concat(dir==="ideas"?[im.join(" ")]:[]));
+        rows.push([l.name,i.indent|0,i.done?"kyllä":"",i.text].concat(food?[i.q||"",i.amt||""]:[]).concat([i.note||"",(i.links||[]).join(" ")]).concat(dir==="ideas"?[im.join(" ")]:[]));
         md.push("  ".repeat(i.indent|0)+"- ["+(i.done?"x":" ")+"] "+i.text+(food&&(i.q||i.amt)?" ("+[i.q?i.q+" x":"",i.amt||""].filter(Boolean).join(" ")+")":""));
         if(i.note)md.push("  ".repeat((i.indent|0)+1)+i.note.replace(/\n/g," "));
         (i.links||[]).forEach(u=>md.push("  ".repeat((i.indent|0)+1)+"<"+u+">"));
@@ -2104,34 +2211,34 @@ async function exportAll(){
       }
       add(dir+"/"+fname(l.name)+".md",md.join("\n")+"\n");
     }
-    add(dir+"/"+dir+" lists.csv",csvText(rows));
+    add(dir+"/"+{food:"Kauppalistat",todo:"Todo-listat",logistics:"Logistiikkalistat",ideas:"Idealistat"}[dir]+".csv",csvText(rows));
   }
   for(const id of imgs){try{const b=await idbGet(id);if(b){const ext=(b.type.split("/")[1]||"jpg").replace("jpeg","jpg").replace(/\W.*/,"");add("ideas/images/"+id+"."+ext,new Uint8Array(await b.arrayBuffer()))}}catch(e){}}
-  add("food/meals.csv",csvText([["meal","ingredient"]].concat(...state.meals.map(m=>m.ingredients.length?m.ingredients.map(t=>[m.name,t]):[[m.name,""]]))));
+  add("food/meals.csv",csvText([["ateria","ainesosa"]].concat(...state.meals.map(m=>m.ingredients.length?m.ingredients.map(t=>[m.name,t]):[[m.name,""]]))));
   const nut=[...new Set([].concat(...state.stockLinks.map(l=>(l.nutrition&&l.nutrition.rows||[]).map(r=>r.n))))];
-  add("food/ingredients.csv",csvText([["ingredient","product","brand","size","barcode","ingredients","allergens","nutrition per"].concat(nut).concat(["source"])].concat(
+  add("food/ingredients.csv",csvText([["ainesosa","tuote","merkki","koko","viivakoodi","ainekset","allergeenit","ravintoarvot per"].concat(nut).concat(["lähde"])].concat(
     state.stock.map(t=>{const l=slink(t)||{},nr=l.nutrition&&l.nutrition.rows||[];return [t,l.product||"",l.brand||"",l.qty||"",l.code||"",l.ingredients||"",(l.allergens||[]).join(", "),l.nutrition&&l.nutrition.per||""].concat(nut.map(n=>{const r=nr.find(x=>x.n===n);return r?r.v:""})).concat([l.source||""])}))));
   if(state.stockLinks.length)add("food/ingredients.md",ingText(state.stockLinks)+"\n");
-  add("food/places.csv",csvText([["place","item"]].concat(...state.places.map(p=>p.items.length?p.items.map(t=>[p.name,t]):[[p.name,""]]))));
+  add("food/places.csv",csvText([["paikka","tavara"]].concat(...state.places.map(p=>p.items.length?p.items.map(t=>[p.name,t]):[[p.name,""]]))));
   const ln=id=>{const l=state.llists.find(x=>x.id===id);return l?l.name:""};
-  add("food/transfers.csv",csvText([["from","to","text","status"]].concat(state.moves.map(m=>[ln(m.from),ln(m.to),m.text,m.done?"moved":"planned"]))));
+  add("food/transfers.csv",csvText([["mistä","minne","teksti","tila"]].concat(state.moves.map(m=>[ln(m.from),ln(m.to),m.text,m.done?"siirretty":"suunniteltu"]))));
   // recipes
   const sec=id=>{const s=state.rsecs.find(x=>x.id===id);return s?s.name:""};
-  add("recipes/recipes.csv",csvText([["section","recipe","ingredients","method"]].concat(state.recipes.map(r=>[sec(r.sec),r.name,r.ingredients||"",r.method||""]))));
-  add("recipes/recipes.md",state.recipes.map(r=>"# "+r.name+(sec(r.sec)?"\n\n*"+sec(r.sec)+"*":"")+"\n\n## Ingredients\n\n"+(r.ingredients||"").split("\n").filter(s=>s.trim()).map(s=>"- "+s.replace(/^[-•]\s*/,"")).join("\n")+"\n\n## Method\n\n"+(r.method||"")).join("\n\n---\n\n")+"\n");
+  add("recipes/recipes.csv",csvText([["osio","resepti","ainekset","valmistus"]].concat(state.recipes.map(r=>[sec(r.sec),r.name,r.ingredients||"",r.method||""]))));
+  add("recipes/recipes.md",state.recipes.map(r=>"# "+r.name+(sec(r.sec)?"\n\n*"+sec(r.sec)+"*":"")+"\n\n## Ainekset\n\n"+(r.ingredients||"").split("\n").filter(s=>s.trim()).map(s=>"- "+s.replace(/^[-•]\s*/,"")).join("\n")+"\n\n## Valmistus\n\n"+(r.method||"")).join("\n\n---\n\n")+"\n");
   // forms
   for(const f of state.dlists){
     const n=fnorm(f);add("data/"+fname(f.name)+".csv",csvText(f.items.map(r=>{const c=[];for(let j=0;j<n;j++)c.push(r.c[j]||"");return c})));
     add("data/"+fname(f.name)+".xlsx",new Uint8Array(await exportXlsx(f,true).arrayBuffer()));
   }
-  if(state.tdone.length)add("todo/Tehdyt.csv",csvText([["done","task","list","under","deadline"]].concat(state.tdone.map(d=>[new Date(d.at).toISOString(),d.text,d.list||"",d.p||"",d.dl||""]))));
+  if(state.tdone.length)add("todo/Tehdyt.csv",csvText([["tehty","tehtävä","lista","yläkohta","deadline"]].concat(state.tdone.map(d=>[new Date(d.at).toISOString(),d.text,d.list||"",d.p||"",d.dl||""]))));
   // plans
-  for(const b of state.blists)add("budget/"+fname(b.name)+".csv",csvText([["type","name","amount","per","per month"]].concat(b.items.map(r=>[{i:"income",e:"expense",s:"investment"}[r.k],r.text,bnum(r.a),{m:"month",w:"week",y:"year"}[r.f||"m"],Math.round(bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0]*100)/100]))));
+  for(const b of state.blists)add("budget/"+fname(b.name)+".csv",csvText([["laji","nimi","summa","jakso","kuukaudessa"]].concat(b.items.map(r=>[{i:"tulo",e:"meno",s:"sijoitus"}[r.k],r.text,bnum(r.a),{m:"kuukausi",w:"viikko",y:"vuosi"}[r.f||"m"]||r.f,Math.round(bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0]*100)/100]))));
   for(const p of state.plists){
     if(!p.x)continue;
     if(p.x.kind==="schedule"){
       schedUpgrade(p);
-      add("planner/"+fname(p.name)+".csv",csvText([["phase","start","end","days"]].concat(...p.items.map(r=>(r.d||[]).length?r.d.map(([a,b])=>[r.text,isoD(ddate(a)),isoD(ddate(b)),b-a+1]):[[r.text,"","",0]]))));
+      add("planner/"+fname(p.name)+".csv",csvText([["vaihe","alkaa","päättyy","päiviä"]].concat(...p.items.map(r=>(r.d||[]).length?r.d.map(([a,b])=>[r.text,isoD(ddate(a)),isoD(ddate(b)),b-a+1]):[[r.text,"","",0]]))));
       add("planner/"+fname(p.name)+".ics",schedIcs(p));
       add("planner/"+fname(p.name)+".pdf",new Uint8Array(await schedPdf(p,true).arrayBuffer()));
     }else if(p.x.kind==="drawing"){
@@ -2190,7 +2297,14 @@ const BFREQ={m:[1,"/kk"],w:[52/12,"/vk"],y:[1/12,"/v"]};
 const bcur=()=>state.blists.find(b=>b.id===state.bactive)||state.blists[0]||null;
 const euro=(v,dec)=>new Intl.NumberFormat("fi-FI",{maximumFractionDigits:dec||0,minimumFractionDigits:dec||0}).format(Math.round(v*(dec?100:1))/(dec?100:1))+" \u20AC";
 const pct=v=>(Math.round(v*10)/10).toString().replace(".",",")+" %";
-const bnum=v=>{const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",","."));return isFinite(n)?n:0};
+// a sum as people write it: 1 234,50 · 1.234,50 · 1,234.50 · 12.5 (the last separator is the decimal one; 1.234 is a thousand)
+const bnum=v=>{
+  if(typeof v==="number")return isFinite(v)?v:0;
+  let t=String(v==null?"":v).replace(/[\s€]/g,"").replace(/\u2212/g,"-");const c=t.lastIndexOf(","),d=t.lastIndexOf(".");
+  if(c>=0&&d>=0)t=c>d?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,"");
+  else if(/^-?\d{1,3}(\.\d{3})+$/.test(t)||/^-?\d{1,3}(,\d{3}){2,}$/.test(t))t=t.replace(/[.,]/g,"");
+  else t=t.replace(",",".");
+  const n=parseFloat(t);return isFinite(n)?n:0};
 function bsum(b){
   const per=k=>b.items.filter(r=>r.k===k).reduce((t,r)=>t+bnum(r.a)*(BFREQ[r.f||"m"]||BFREQ.m)[0],0);
   const inc=per("i"),exp=per("e"),inv=per("s");return {inc,exp,inv,left:inc-exp-inv};
@@ -2316,7 +2430,7 @@ function renderBudget(main){
       const sh=el("div",{"class":"bbar","data-share":r.id});
       const rid=r.id,RR=()=>B().items.find(y=>y.id===rid);
       t.oninput=()=>{const q=RR();if(q)q.text=t.value.replace(/\n/g," ");fitT()};t.onchange=()=>{const q=RR();if(q){q.text=t.value.replace(/\s+/g," ").trim();save()}};
-      a.oninput=()=>{const q=RR();if(q)q.a=a.value.trim()===""?"":bnum(a.value);setTot();paint()};a.onchange=()=>{const q=RR();if(q){q.a=a.value.trim()===""?"":bnum(a.value);bsort(B());save();bRedraw()}};
+      a.oninput=()=>{const q=RR();if(q)q.a=a.value.trim()===""?"":bnum(a.value);setTot();paint()};a.onchange=()=>{const q=RR();if(q){q.a=a.value.trim()===""?"":bnum(a.value);bsort(B());save();afterTap(bRedraw)}};
       fq.onchange=()=>{const q=RR();if(q){if(fq.value==="m")delete q.f;else q.f=fq.value;bsort(B());save();bRedraw()}};
       // a tap on the sum selects it all, so typing replaces it; the field is kept clear of the keyboard
       a.onfocus=()=>{const v0=a.value;setTimeout(()=>{if(a.value===v0)try{a.select()}catch(e){}},0);bVisible(a)};t.onfocus=()=>bVisible(t);
@@ -2565,7 +2679,7 @@ function renderPlanTabs(){
     b.onclick=()=>{state.pactive=p.id;ui.moreFor=null;ui.planEdit=null;nav();render()};
     tabs.appendChild(b);
   });
-  tabs.appendChild(menuBtn("+ Uusi suunnitelma \u25BE","tab new","list",m=>savedNamesMenu(m,"planner",{none:"Ei vielä tallennettuja nimiä",ph:"Uusi suunnitelman nimi",field:"Uuden suunnitelman nimi",
+  tabs.appendChild(menuBtn("+ Uusi suunnitelma \u25BE","tab new","list",m=>savedNamesMenu(m,"planner",{none:"Ei vielä tallennettuja nimiä",ph:"Uuden suunnitelman nimi",field:"Uuden suunnitelman nimi",
     make:name=>{const p={id:uid(),name:name,items:[]};state.plists.push(p);state.pactive=p.id;save();render()}})));
   if(cur)tabArrows(tabs,state.plists,cur.id,sl);
 }
@@ -2573,9 +2687,8 @@ function renderPlan(main){
   const p=pcurrent();
   if(!p){main.appendChild(el("div",{"class":"empty"},"Ei vielä suunnitelmia. Tee aikataulu tai pohjapiirros painikkeella + Uusi suunnitelma."));return}
   state.pactive=p.id;
-  const bar=el("div",{"class":"bar"});
   // plans open for viewing; Edit (same spot as in forms) turns on changes, so a stray tap changes nothing
-  const edit=!p.x||ui.planEdit===p.id;
+  const edit=!p.x||ui.planEdit===p.id,bar=el("div",{"class":"bar pbar"+(edit?" ped":"")});
   if(p.x)bar.appendChild(edit?btn("Valmis","eb on",()=>{ui.planEdit=null;ui.moreFor=null;render()}):btn("Muokkaa","eb",()=>{ui.planEdit=p.id;ui.moreFor=null;render()}));
   if(p.x&&p.x.kind==="floor"){
     const fl=pfloors(p),cf=curFloor(p);
@@ -2727,7 +2840,7 @@ function renderSchedule(main,p,edit){
   p.items.forEach((r,ri)=>{
     const tr=el("tr"),nm=el("th",{"class":"gname"});
     const t=btn(r.text,"gn",()=>askText("Vaiheen nimi:",r.text,v=>{r.text=v;save();render()},SUG.phase));t.disabled=!edit;
-    const days=rowDays(r);if(days)t.appendChild(el("small",{}," "+durText(days,u).replace(" viikkoa"," vk").replace(" viikko"," vk").replace(" päivää"," pv").replace(" päivä"," pv")));
+    const days=rowDays(r);if(days)t.append(" ",el("small",{},durText(days,u).replace(" viikkoa"," vk").replace(" viikko"," vk").replace(" päivää"," pv").replace(" päivä"," pv")));
     nm.appendChild(t);tr.appendChild(nm);
     // how full each column is: 2 = every day marked, 1 = some days, 0 = none
     const lvl=cols.map(([a,b])=>{const c=covered(r.d,a,b);return c===0?0:c===b-a+1?2:1});
@@ -3407,7 +3520,11 @@ function renderFloor(main,p,edit){
   function shape(it,fs,labels){
     if(it.v){const g=sv("g",{});groundShape(it,g,labels,fs);return g}
     const [ax,ay]=it.a,[bx,by]=it.b||it.a,g=sv("g",{}); // room names have only one point
-    if(it.t==="r"){if(!fHide()){const ns=3.6*FS.ns/100,t=sv("text",{x:it.a[0],y:it.a[1]+ns*0.36,"font-size":ns,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)"});t.textContent=it.text||"";g.appendChild(t)}}
+    if(it.t==="r"){if(!fHide()){const ns=3.6*FS.ns/100,t=sv("text",{x:it.a[0],y:it.a[1]+ns*0.36,"font-size":ns,"font-weight":600,"text-anchor":"middle",fill:"var(--ink)"}),w=(it.text||"").split(" ");
+        // a long name goes on two lines, so it stays inside its room
+        if(w.length>1&&it.text.length>12){let k=1,b=1e9;for(let i=1;i<w.length;i++){const d=Math.abs(w.slice(0,i).join(" ").length-w.slice(i).join(" ").length);if(d<b){b=d;k=i}}
+          [w.slice(0,k),w.slice(k)].forEach((x,i)=>{const u=sv("tspan",{x:it.a[0],y:it.a[1]+ns*(i?0.96:-0.24)});u.textContent=x.join(" ");t.appendChild(u)})}
+        else t.textContent=it.text||"";g.appendChild(t)}}
     else if(it.t==="f"&&it.o){
       const b=furnBox(it),on=ui.fsel===it.id,o=OUTK[it.o]||OUTK.terassi,fl=o[4],ln=o[5],cx=it.a[0],cy=it.a[1],rx=it.w/2,ry=it.h/2,thin=Math.min(0.25,Math.min(it.w,it.h)/20);
       const line=(x1,y1,x2,y2,c,wd,op)=>g.appendChild(sv("line",{x1,y1,x2,y2,stroke:c,"stroke-width":wd,opacity:op||1}));
@@ -3544,14 +3661,22 @@ function renderFloor(main,p,edit){
   const fit=()=>{const r=svg.getBoundingClientRect(),s=Math.min(r.width/v.w,r.height/(v.w*H));return {r,s,ox:(r.width-v.w*s)/2,oy:(r.height-v.w*H*s)/2}};
   const toPlan=(cx,cy)=>{const f=fit();return [v.x+(cx-f.r.left-f.ox)/f.s,v.y+(cy-f.r.top-f.oy)/f.s]};
   const pair=()=>{const [a,b]=[...touches.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2}};
+  let downAt=[0,0];
   function startPinch(){
     if(drag&&drag.ln){drag.ln.remove();drag.lab.remove()}
+    // something was already being moved: a short nudge goes back, a real move is finished and saved
+    if(drag&&drag.moved){
+      const id=[...touches.keys()][0],t=touches.get(id);
+      if(Math.hypot(t.x-downAt[0],t.y-downAt[1])>30){svg.onpointerup({type:"pointerup",pointerId:id,clientX:t.x,clientY:t.y});return}
+      if(undo.length)p.items=JSON.parse(undo.pop());drag=null;draw();
+    }
     const P=pair();drag={pinch:1,d0:P.d,w0:v.w,p0:toPlan(P.mx,P.my)};
   }
   svg.onpointerdown=e=>{
     if(e.button>0)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(x){}
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(touches.size===2){startPinch();return}
+    if(touches.size===1)downAt=[e.clientX,e.clientY];
     if(touches.size>2||(drag&&drag.pinch))return;
     // a tap that closes a menu does nothing else on the plan
     if(touches.size===1&&document.querySelector(".qfloat")){touches.delete(e.pointerId);if(!ui.qopen)document.querySelectorAll(".qfloat,.qtmp").forEach(n=>n.remove());return}
@@ -3943,9 +4068,9 @@ function drawingPdf(p,paper,k,ret){
   const X=x=>(ox+(x-b[0])*k)*MM,Y=y=>(H-(oy+(y-b[1])*k))*MM,pt=q=>n(X(q[0]))+" "+n(Y(q[1]));
   const s=[],FS=3.5/k; // label size: 3.5 mm on paper, whatever the scale
   const txt=(t,x,y,mm,ang,centre)=>{ // x, y in points; mm = letter height on paper
-    t=String(t).replace(/[^\x20-\x7E\xA0-\xFF]/g,"?").replace(/[\\()]/g,"\\$&");const size=mm*MM*1.4;
+    t=pdfText(t);const size=mm*MM*1.4;
     const c=Math.cos(ang||0),si=Math.sin(ang||0),dx=centre?-t.length*size*0.27:0;
-    s.push("BT /F1 "+n(size)+" Tf "+n(c)+" "+n(si)+" "+n(-si)+" "+n(c)+" "+n(x+dx*c)+" "+n(y+dx*si)+" Tm ("+t+") Tj ET");
+    s.push("BT /F1 "+n(size)+" Tf "+n(c)+" "+n(si)+" "+n(-si)+" "+n(c)+" "+n(x+dx*c)+" "+n(y+dx*si)+" Tm "+t.show(n(size))+" ET");
   };
   // a label along p→q in the drawing, on the side away from the screen's "down", gap drawing-mm off the line
   const label=(p0,q0,t,gap)=>{
@@ -4207,7 +4332,7 @@ function renderDrawing(main,p,edit){
     }
   }
   // a polygon being drawn: its corners so far, and a rubber band to the finger
-  let polyP=null;
+  let polyP=null;ui.drawBusy=()=>!!(polyP||arcP);
   function polyShow(q){
     if(q)polyP.q=q;if(polyP.tmp)polyP.tmp.remove();
     const vv=polyP.v.concat(polyP.q?[polyP.q]:[]),o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--ink)",accent:"var(--accent)",labels:[]};
@@ -4331,7 +4456,7 @@ function renderDrawing(main,p,edit){
   svg.onpointerdown=e=>{
     if(e.button>0)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(x){}
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(touches.size===2){if(drag&&drag.tmp)drag.tmp.remove();const P=pair();drag={pinch:1,d0:P.d,w0:v.w,p0:toPlan(P.mx,P.my)};return}
+    if(touches.size===2){if(drag&&drag.tmp)drag.tmp.remove();if(drag&&drag.moved)save();const P=pair();drag={pinch:1,d0:P.d,w0:v.w,p0:toPlan(P.mx,P.my)};return}
     if(touches.size>2||(drag&&drag.pinch))return;
     const q=toPt(e);
     if(tool==="m"){drag={m:1,cx:e.clientX,cy:e.clientY,x:v.x,y:v.y,k:v.w/svg.getBoundingClientRect().width};return}
@@ -4517,9 +4642,9 @@ function floorPdf(p,paper,D,ret){
   const X=x=>((ox+(x-b[0])*k)*MM),Y=y=>((H-(oy+(y-b[1])*k))*MM),n=v=>(Math.round(v*100)/100).toString();
   const s=[];
   const txt=(t,x,y,size,ang,centre)=>{
-    t=String(t).replace(/[^\x20-\x7E\xA0-\xFF]/g,"?").replace(/[\\()]/g,"\\$&");
+    t=pdfText(t);
     const c=Math.cos(ang||0),si=Math.sin(ang||0),dx=centre?-t.length*size*0.26:0;
-    s.push("BT /F1 "+n(size)+" Tf "+n(c)+" "+n(si)+" "+n(-si)+" "+n(c)+" "+n(x+dx*c)+" "+n(y+dx*si)+" Tm ("+t+") Tj ET");
+    s.push("BT /F1 "+n(size)+" Tf "+n(c)+" "+n(si)+" "+n(-si)+" "+n(c)+" "+n(x+dx*c)+" "+n(y+dx*si)+" Tm "+t.show(n(size))+" ET");
   };
   const line=(a,bb,wd,rgb,cap)=>s.push(rgb+" RG "+n(wd)+" w "+(cap||0)+" J "+n(X(a[0]))+" "+n(Y(a[1]))+" m "+n(X(bb[0]))+" "+n(Y(bb[1]))+" l S");
   // a frame and a title block in the bottom right corner, as on architectural drawings
@@ -4601,17 +4726,38 @@ function floorPdf(p,paper,D,ret){
   put("%PDF-1.4\n");
   obj(1,["<< /Type /Catalog /Pages 2 0 R >>"]);
   obj(2,["<< /Type /Pages /Kids [3 0 R] /Count 1 >>"]);
-  obj(3,["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+n(W*MM)+" "+n(H*MM)+"] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>"]);
+  obj(3,["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+n(W*MM)+" "+n(H*MM)+"] /Resources << /Font << /F1 5 0 R /F2 << /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >> >> >> /Contents 4 0 R >>"]);
   obj(4,["<< /Length "+bytes.length+" >>\nstream\n",bytes,"\nendstream"]);
   obj(5,["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]);
   const xo=len;let x="xref\n0 6\n0000000000 65535 f \n";for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
   put(x+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF\n");
-  const safe=(p.name||"pohjapiirros").replace(/[^\w\- ]+/g,"").trim()||"pohjapiirros";
+  const safe=dfile(p.name||"pohjapiirros");
   if(ret)return new Blob(chunks,{type:"application/pdf"});
   download(safe+"-1-"+D+"-"+paper+"-"+stamp()+".pdf",new Blob(chunks,{type:"application/pdf"}),"application/pdf");
 }
 // ---- schedule PDF: the chart on A4 landscape pages, in the view (days/weeks/months/years) that is on screen.
 // Bars are drawn to the exact day, so a phase that ends mid-month ends mid-column.
+// Text for the fonts every PDF reader has: Helvetica for letters (€, – and quotes have codes of their own there) and
+// ZapfDingbats for signs like ★ ✓ →. show(size) gives the drawing commands. What neither font has gets a near match.
+const PDFWIN={"€":128,"‚":130,"ƒ":131,"„":132,"…":133,"†":134,"‡":135,"ˆ":136,"‰":137,"Š":138,"‹":139,"Œ":140,"Ž":142,"‘":145,"’":146,"“":147,"”":148,"•":149,"–":150,"—":151,"˜":152,"™":153,"š":154,"›":155,"œ":156,"ž":158,"Ÿ":159};
+const PDFDING={"☎":37,"★":72,"☆":73,"●":108,"○":109,"◯":109,"■":110,"□":111,"☐":111,"▢":111,"☑":51,"☒":56,"▲":115,"▼":116,"◆":117,"♣":168,"♦":169,"♥":170,"♡":170,"♠":171,"→":213,"⟶":213,"↔":214,"↕":215,"➔":212};
+const PDFNEAR={"−":"-","‐":"-","‑":"-","←":"<-","⟵":"<-","↑":"^","⇒":"=>","⇐":"<=","≤":"<=","≥":">=","≈":"~","≠":"!=","◦":"o","▪":"-","⌀":"Ø","ℓ":"l","№":"No"};
+function pdfText(t){
+  const runs=[];let len=0;
+  const put=(f,c)=>{const l=runs[runs.length-1];if(l&&l[0]===f)l[1]+=c;else runs.push([f,c]);len++};
+  for(const ch of String(t==null?"":t).normalize("NFC").replace(/[\uFE0E\uFE0F\u200B-\u200D\n\r]/g,"")){
+    const cp=ch.codePointAt(0);
+    if(cp>=32&&cp<127||cp>=160&&cp<256)put(1,ch);
+    else if(PDFWIN[ch])put(1,String.fromCharCode(PDFWIN[ch]));
+    else if(PDFDING[ch])put(2,String.fromCharCode(PDFDING[ch]));
+    else if(cp>=0x2701&&cp<=0x275E)put(2,String.fromCharCode(cp-0x2700+32));
+    else if(cp>=0x2460&&cp<=0x2469)put(2,String.fromCharCode(cp-0x2460+172));
+    else if(cp>=0x2776&&cp<=0x277F)put(2,String.fromCharCode(cp-0x2776+182));
+    else if(cp>=0x2798&&cp<=0x27AF)put(2,String.fromCharCode(cp-0x2798+216));
+    else if(cp<0x10000){const a=PDFNEAR[ch]||ch.normalize("NFKD").replace(/[\u0300-\u036f]/g,"");[.../^[\x20-\x7E\xA0-\xFF]+$/.test(a)?a:"?"].forEach(c=>put(1,c))}
+  }
+  return {length:len,show:size=>(runs.length?runs:[[1,""]]).map(([f,x])=>"/F"+f+" "+size+" Tf ("+x.replace(/[\\()]/g,"\\$&")+") Tj").join(" ")};
+}
 function pdfBlob(pages,W,H){ // pages: PDF drawing commands per page; W,H in points; Helvetica (Latin-1)
   const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
   const put=x=>{const b=typeof x==="string"?enc.encode(x):x;chunks.push(b);len+=b.length};
@@ -4624,7 +4770,7 @@ function pdfBlob(pages,W,H){ // pages: PDF drawing commands per page; W,H in poi
   obj(3,["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]);
   pages.forEach((s,i)=>{
     const b=bytes(s);
-    obj(4+2*i,["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W.toFixed(2)+" "+H.toFixed(2)+"] /Resources << /Font << /F1 3 0 R >> >> /Contents "+(5+2*i)+" 0 R >>"]);
+    obj(4+2*i,["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W.toFixed(2)+" "+H.toFixed(2)+"] /Resources << /Font << /F1 3 0 R /F2 << /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >> >> >> /Contents "+(5+2*i)+" 0 R >>"]);
     obj(5+2*i,["<< /Length "+b.length+" >>\nstream\n",b,"\nendstream"]);
   });
   const n=4+2*N,xo=len;let x="xref\n0 "+n+"\n0000000000 65535 f \n";for(let i=1;i<n;i++)x+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
@@ -4640,14 +4786,13 @@ function schedPdf(p,ret){
   const cols=[];for(let i=0;i<400;i++){const c=colRange(x,i);cols.push(c);if(span?c[1]>=span[1]:i>=UCOLS[u]-1)break}
   const perPage=Math.max(1,Math.floor((W-2*M-NW)/CW)),rowsPer=Math.max(1,Math.floor((H-2*M-16-HH-6)/RH));
   const n=v=>(Math.round(v*100)/100).toString(),X=v=>n(v*MM),Y=v=>n((H-v)*MM);
-  const clean=t=>String(t).replace(/\u2013/g,"\x96").replace(/\u2014/g,"\x97").replace(/\u2026/g,"\x85").replace(/[^\x20-\x7E\x85\x96\x97\xA0-\xFF]/g,"?").replace(/[\\()]/g,"\\$&"); // WinAnsi codes for – — …
   const MON=["Tam","Hel","Maa","Huh","Tou","Kes","Hei","Elo","Syy","Lok","Mar","Jou"];
   const today=dnum(new Date()),pages=[];
   const colChunks=[];for(let i=0;i<cols.length;i+=perPage)colChunks.push(i);
   const rowChunks=[];for(let i=0;i<Math.max(1,p.items.length);i+=rowsPer)rowChunks.push(i);
   rowChunks.forEach(r0=>colChunks.forEach(c0=>{
     const s=[],cs=cols.slice(c0,c0+perPage),rows=p.items.slice(r0,r0+rowsPer);
-    const txt=(t,xm,ym,size,rgb,centre)=>{t=clean(t);const dx=centre?-t.length*size*0.26/MM:0;s.push(rgb+" rg BT /F1 "+n(size)+" Tf "+X(xm+dx)+" "+Y(ym)+" Td ("+t+") Tj ET")};
+    const txt=(t,xm,ym,size,rgb,centre)=>{t=pdfText(t);const dx=centre?-t.length*size*0.26/MM:0;s.push(rgb+" rg BT /F1 "+n(size)+" Tf "+X(xm+dx)+" "+Y(ym)+" Td "+t.show(n(size))+" ET")};
     const rect=(x0,y0,w,h,rgb)=>s.push(rgb+" rg "+X(x0)+" "+Y(y0+h)+" "+n(w*MM)+" "+n(h*MM)+" re f");
     const line=(x0,y0,x1,y1,rgb,wd)=>s.push(rgb+" RG "+n(wd)+" w "+X(x0)+" "+Y(y0)+" m "+X(x1)+" "+Y(y1)+" l S");
     txt(p.name,M,M+5,14,"0.07 0.07 0.07");
@@ -4679,12 +4824,12 @@ function schedPdf(p,ret){
       const days=rowDays(r);if(days)txt(durText(days,u),M+NW-15,yy+RH/2+1.1,6.5,"0.45 0.47 0.5");
       (r.d||[]).forEach(([a,b])=>{if(b<first||a>last)return;const x0=xOf(a),x1=xOf(b+1);rect(x0+0.3,yy+1.6,Math.max(0.6,x1-x0-0.6),RH-3.2,"0.05 0.49 0.4")});
     });
-    if(today>=first&&today<=last){const tx=xOf(today)+(xOf(today+1)-xOf(today))/2;line(tx,top+HH-1,tx,bottom+1,"0.8 0.2 0.15",0.8);txt("today",tx,bottom+4,6,"0.8 0.2 0.15",true)}
+    if(today>=first&&today<=last){const tx=xOf(today)+(xOf(today+1)-xOf(today))/2;line(tx,top+HH-1,tx,bottom+1,"0.8 0.2 0.15",0.8);txt("tänään",tx,bottom+4,6,"0.8 0.2 0.15",true)}
     pages.push(s.join("\n"));
   }));
   const blob=pdfBlob(pages,W*MM,H*MM);
   if(ret)return blob;
-  const safe=(p.name||"schedule").replace(/[^\w\- ]+/g,"").trim()||"schedule";
+  const safe=dfile(p.name||"aikataulu");
   download(safe+"-"+stamp()+".pdf",blob,"application/pdf");
 }
 function renderFormTabs(){
@@ -4694,7 +4839,7 @@ function renderFormTabs(){
     b.onclick=()=>{state.dactive=f.id;ui.dataEdit=false;ui.moreFor=null;nav();render()};
     tabs.appendChild(b);
   });
-  tabs.appendChild(menuBtn("+ Uusi lomake \u25BE","tab new","list",m=>savedNamesMenu(m,"data",{none:"Ei vielä tallennettuja nimiä",ph:"Uusi lomakkeen nimi",field:"Uuden lomakkeen nimi",
+  tabs.appendChild(menuBtn("+ Uusi lomake \u25BE","tab new","list",m=>savedNamesMenu(m,"data",{none:"Ei vielä tallennettuja nimiä",ph:"Uuden lomakkeen nimi",field:"Uuden lomakkeen nimi",
     make:name=>{const f={id:uid(),name:name,items:[]};for(let i=0;i<10;i++)f.items.push(newRow(2));
       state.dlists.push(f);state.dactive=f.id;ui.dataEdit=true;save();render()}})));
   const file=el("input",{type:"file",accept:".csv,.tsv,.txt,text/csv,text/plain"});file.hidden=true;
@@ -4745,7 +4890,7 @@ function renderData(main){
     bb=btn("B","bold",()=>{
       const c=ui.dcell;if(!c)return;const r=f.items.find(x=>x.id===c.id);if(!r)return;
       if(!r.b)r.b=[];r.b[c.j]=!r.b[c.j];for(let k=0;k<r.b.length;k++)r.b[k]=!!r.b[k];save();
-      const inp=tb.querySelector('input[data-r="'+f.items.indexOf(r)+'"][data-c="'+c.j+'"]');if(inp)inp.classList.toggle("b",r.b[c.j]);
+      const inp=tb.querySelector('textarea[data-r="'+f.items.indexOf(r)+'"][data-c="'+c.j+'"]');if(inp){inp.classList.toggle("b",r.b[c.j]);fitCells([inp])}
       bb.setAttribute("aria-pressed",String(r.b[c.j]));
     });
     bb.onpointerdown=e=>e.preventDefault();bb.onmousedown=e=>e.preventDefault();
@@ -4756,7 +4901,7 @@ function renderData(main){
       const c=ui.dcell;if(!c)return;const r=f.items.find(x=>x.id===c.id);if(!r)return;
       const z=Math.max(ZMIN,Math.min(ZMAX,zOf(r,c.j)+d));if(z===zOf(r,c.j))return;
       if(!r.z)r.z=[];r.z[c.j]=z;for(let k=0;k<r.z.length;k++)r.z[k]=r.z[k]|0;if(r.z.every(v=>!v))delete r.z;save();
-      const inp=tb.querySelector('input[data-r="'+f.items.indexOf(r)+'"][data-c="'+c.j+'"]');if(inp)inp.style.fontSize=z?zF(z)+"em":"";
+      const inp=tb.querySelector('textarea[data-r="'+f.items.indexOf(r)+'"][data-c="'+c.j+'"]');if(inp){inp.style.fontSize=z?zF(z)+"em":"";fitCells([inp])}
     };
     [["A\u2212",-1,"Pienennä tekstiä"],["A+",1,"Suurenna tekstiä"]].forEach(([t,d,l])=>{
       const b=btn(t,"bold fsz",()=>size(d));b.onpointerdown=e=>e.preventDefault();b.onmousedown=e=>e.preventDefault();
@@ -4795,6 +4940,9 @@ function renderData(main){
     }
     tr.appendChild(el("td",{"class":"rx"}));tb.appendChild(tr);
   }
+  // editing: a cell grows with its text, and a column with long texts is given more room
+  const fitCells=a=>{a.forEach(t=>{t.style.height="auto"});const h=a.map(t=>t.scrollHeight);a.forEach((t,i)=>{t.style.height=h[i]+"px"})};
+  const colW=[];if(edit)for(let j=0;j<n;j++){let L=0,W=0;f.items.forEach(r=>{const t=r.c[j]||"";L=Math.max(L,t.length);t.split(/\s+/).forEach(w=>{W=Math.max(W,w.length*(r.b&&r.b[j]?9.6:9)*zF(zOf(r,j)))})});colW.push(Math.round(Math.max(96,Math.min(220,Math.max(L*5+40,W+28)))))}
   f.items.forEach((r,i)=>{
     const tr=el("tr");
     // the faint line starts under the first cell with text and runs to the right edge
@@ -4802,15 +4950,18 @@ function renderData(main){
     for(let j=0;j<n;j++){
       const td=el("td"),bold=!!(r.b&&r.b[j]);
       if(edit){
-        const inp=el("input",{type:"text",autocomplete:"off",autocapitalize:"sentences","aria-label":"Rivi "+(i+1)+", sarake "+(j+1),"data-r":String(i),"data-c":String(j)});
+        const inp=el("textarea",{rows:"1",enterkeyhint:"next",autocomplete:"off",autocapitalize:"sentences","aria-label":"Rivi "+(i+1)+", sarake "+(j+1),"data-r":String(i),"data-c":String(j)});
         inp.value=r.c[j]||"";if(bold)inp.className="b";if(zOf(r,j))inp.style.fontSize=zF(zOf(r,j))+"em";
-        inp.oninput=()=>{r.c[j]=inp.value;save()};sugAttach(inp,SUG.data(f,j));
+        inp.style.minWidth=colW[j]+"px";td.onclick=e=>{if(e.target===td)inp.focus()};
+        inp.oninput=()=>{r.c[j]=inp.value;fitCells([inp]);save()};sugAttach(inp,SUG.data(f,j));
         inp.onfocus=()=>{ui.dcell={id:r.id,j:j};bb.setAttribute("aria-pressed",String(!!(r.b&&r.b[j])))};
-        inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const nx=tb.querySelector('input[data-r="'+(i+1)+'"][data-c="'+j+'"]');if(nx)nx.focus();else inp.blur()}};
+        const down=()=>{const nx=tb.querySelector('textarea[data-r="'+(i+1)+'"][data-c="'+j+'"]');if(nx)nx.focus();else inp.blur()};
+        inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();down()}};
+        inp.onbeforeinput=e=>{if(e.inputType==="insertLineBreak"||e.inputType==="insertParagraph"){e.preventDefault();down()}}; // phone keyboards that don't send the Enter key itself
         inp.onblur=()=>setTimeout(()=>{
           const inT=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".dt");
           if(!inT){ui.dcell=null;bb.setAttribute("aria-pressed","false")}
-          if(ui.dataLater&&!inT){ui.dataLater=false;render()}
+          if(ui.dataLater&&!inT)softRender();
         },0);
         td.appendChild(inp);
       }else{td.textContent=r.c[j]||"";td.className=(first>=0&&j>=first?"has":"")+(bold?" b":"");if(zOf(r,j))td.style.fontSize=zF(zOf(r,j))+"em"}
@@ -4818,7 +4969,7 @@ function renderData(main){
     }
     if(edit){
       const td=el("td",{"class":"rx"});
-      {const ins=btn("+","dins dinsr",()=>{f.items.splice(i+1,0,newRow(n));save();render();const c=document.querySelector('.dt input[data-r="'+(i+1)+'"][data-c="0"]');if(c)c.focus()});ins.setAttribute("aria-label","Lisää rivi rivin "+(i+1)+" jälkeen");ins.title="Lisää rivi tähän";td.appendChild(ins)}
+      {const ins=btn("+","dins dinsr",()=>{const k=f.items.indexOf(r)+1;f.items.splice(k,0,newRow(n));save();render();const c=document.querySelector('.dt textarea[data-r="'+k+'"][data-c="0"]');if(c)c.focus()});ins.setAttribute("aria-label","Lisää rivi rivin "+(i+1)+" jälkeen");ins.title="Lisää rivi tähän";td.appendChild(ins)}
       if(f.items.length>1){
         const go=()=>{f.items.splice(f.items.indexOf(r),1);save();render()};
         const x=r.c.some(Boolean)?confirmBtn("×","x","delrow-"+r.id,"Poistetaanko rivi "+(i+1)+"?",go):btn("×","x",go);x.setAttribute("aria-label","Poista rivi "+(i+1));td.appendChild(x)}
@@ -4828,6 +4979,7 @@ function renderData(main){
   });
   wrap.appendChild(tb);main.appendChild(wrap);
   if(edit){
+    fitCells([...tb.querySelectorAll("textarea")]);
     const row=el("div",{"class":"srow dact"});
     row.appendChild(btn("Valmis","sm pri",()=>{ui.dataEdit=false;render()}));
     main.appendChild(row);
@@ -4873,7 +5025,7 @@ function exportXlsx(f,ret){
     }
     rows+='<row r="'+(i+1)+'">'+cells+'</row>';
   });
-  const sheetName=xesc((f.name||"Form").replace(/[\[\]:*?\/\\]/g," ").slice(0,31)||"Form");
+  const sheetName=xesc((f.name||"Lomake").replace(/[\[\]:*?\/\\]/g," ").slice(0,31)||"Lomake");
   const blob=zipFiles([
     ["[Content_Types].xml",X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
     ["_rels/.rels",X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
@@ -4882,7 +5034,7 @@ function exportXlsx(f,ret){
     ["xl/styles.xml",X+'<styleSheet xmlns="'+M+'"><fonts count="'+xs.length+'">'+xs.map(k=>{const [b,z]=k.split(":");return '<font>'+(b==="1"?'<b/>':'')+'<sz val="'+Math.round(11*zF(+z)*2)/2+'"/><name val="Calibri"/></font>'}).join("")+'</fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xs.length+'">'+xs.map((k,i)=>'<xf numFmtId="0" fontId="'+i+'" fillId="0" borderId="0" xfId="0"'+(i?' applyFont="1"':'')+'/>').join("")+'</cellXfs></styleSheet>'],
     ["xl/worksheets/sheet1.xml",X+'<worksheet xmlns="'+M+'"><cols><col min="1" max="'+n+'" width="18" customWidth="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>']
   ]);
-  const safe=(f.name||"form").replace(/[^\w\- ]+/g,"").trim()||"form";
+  const safe=dfile(f.name||"lomake");
   if(ret)return blob;
   download(safe+"-"+stamp()+".xlsx",blob,blob.type);
 }
@@ -4916,7 +5068,7 @@ function exportPdf(f){
   const newPage=first=>{
     ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);y=M;
     if(first){
-      ctx.fillStyle="#111";ctx.font="700 17px "+FONT;ctx.fillText(f.name||"Form",M,y+16);
+      ctx.fillStyle="#111";ctx.font="700 17px "+FONT;ctx.fillText(f.name||"Lomake",M,y+16);
       ctx.fillStyle="#8A939C";ctx.font="400 9px "+FONT;ctx.fillText(new Date().toLocaleDateString("fi-FI"),M,y+31);y+=46;
     }
   };
@@ -4937,7 +5089,7 @@ function exportPdf(f){
   });
   pages.push(cv.toDataURL("image/jpeg",.9));
   const blob=buildPdf(pages,cv.width,cv.height,W,H);
-  const safe=(f.name||"form").replace(/[^\w\- ]+/g,"").trim()||"form";
+  const safe=dfile(f.name||"lomake");
   download(safe+"-"+stamp()+".pdf",blob,"application/pdf");
 }
 function buildPdf(jpegs,pw,ph,W,H){
@@ -5023,7 +5175,11 @@ function kPast(kind,key){
   return out.slice(0,40);
 }
 function kForm(title,fields,o,go,del,kind){
-  const d=$("idlg"),box=$("ibox");box.textContent="";d.onclick=e=>{if(e.target===d)d.close()};
+  const d=$("idlg"),box=$("ibox");box.textContent="";
+  const vals=()=>[...f.querySelectorAll("[data-k]")].map(i=>i.value).join("\n");let was="";
+  // a tap beside the form or the back button closes it only when nothing would be lost
+  d._stay=()=>f.isConnected&&vals()!==was&&(toast("Muutoksia ei ole tallennettu: valitse Tallenna tai Peruuta",3500),true);
+  d.onclick=e=>{if(e.target===d&&!d._stay())d.close()};d.oncancel=e=>{if(d._stay&&d._stay())e.preventDefault()};
   const f=el("form",{"class":"kform"});f.appendChild(el("h2",{},title));
   fields.forEach(F=>{
     const l=el("label",{"class":"kfld"}),i=F.type==="area"?el("textarea",{rows:"2"}):F.type==="sel"?el("select",{}):el("input",{type:F.type==="num"?"text":F.type||"text"});
@@ -5034,11 +5190,11 @@ function kForm(title,fields,o,go,del,kind){
     l.append(el("span",{},F.label),i);f.appendChild(l);
   });
   const r=el("div",{"class":"kbtns"}),ok=btn("Tallenna","btn pri",null);ok.type="submit";
-  if(del)r.appendChild(btn("Poista","btn kdel",()=>{if(confirm("Poistetaanko?")){d.close();del()}}));
+  if(del)r.appendChild(btn("Poista","btn kdel",()=>askYes("Poistetaanko tämä merkintä?",()=>{d._stay=null;d.close();del()})));
   r.append(btn("Peruuta","btn",()=>d.close()),ok);f.appendChild(r);
   f.onsubmit=e=>{e.preventDefault();const v={};f.querySelectorAll("[data-k]").forEach(i=>{const F=fields.find(x=>x.k===i.dataset.k),t=i.value.trim();v[i.dataset.k]=F.type==="num"?kNum(t):t});
     if(go(v)===false)return;d.close()};
-  box.appendChild(f);if(!d.open)d.showModal();
+  box.appendChild(f);was=vals();if(!d.open)d.showModal();
   const first=f.querySelector("input,textarea");if(first&&!o.id)setTimeout(()=>first.focus(),50);
 }
 const KLVL=["Harjoittelussa","Osaa","Osaa varmasti"];
@@ -5347,10 +5503,7 @@ function movesMenu(m){
   m.appendChild(box);
 }
 function renderPlaces(main){
-  main.appendChild(btn("+ Uusi paikka","btn",()=>{
-    const n=prompt("Paikan nimi (talo, mökki tai osoite):");
-    if(n&&n.trim()){const p={id:uid(),name:n.trim(),items:[]};state.places.push(p);ui.placeId=p.id;ui.placeSel.clear();ui.view="place";save();render()}
-  }));
+  main.appendChild(btn("+ Uusi paikka","btn",()=>askText("Paikan nimi (talo, mökki tai osoite):","",n=>{const p={id:uid(),name:n,items:[]};state.places.push(p);ui.placeId=p.id;ui.placeSel.clear();ui.view="place";save();render()})));
   if(!state.places.length){main.appendChild(el("div",{"class":"empty"},"Ei vielä paikkoja. Tee oma paikka jokaiselle talolle tai mökille, jossa säilytät tavaroita."));return}
   const ul=el("ul");
   state.places.forEach(p=>{
@@ -5366,10 +5519,9 @@ function renderPlace(main,p,cur){
   bar.appendChild(el("span",{},p.items.length+" tavaraa täällä"));
   const acts=el("div");
   acts.appendChild(renameBtn("Nimeä","","ren-"+p.id,p.name,n=>{p.name=n}));
-  acts.appendChild(btn("Poista paikka","del",()=>{
-    if(!confirm("Poistetaanko paikka \""+p.name+"\" ja sen tavarat?"))return;
+  acts.appendChild(btn("Poista paikka","del",()=>askYes("Poistetaanko paikka \""+p.name+"\" ja sen tavarat?",()=>{
     state.places=state.places.filter(o=>o.id!==p.id);save();ui.view="places";render();
-  }));
+  })));
   bar.appendChild(acts);main.appendChild(bar);
   main.appendChild(el("div",{"class":"note"},"Rastita, mitä otat mukaan."));
   const add=btn("","btn",()=>{
@@ -5394,8 +5546,8 @@ function renderPlace(main,p,cur){
     const li=el("li"),cb=el("input",{type:"checkbox","aria-label":"Valitse "+t});cb.checked=ui.placeSel.has(t);
     cb.onchange=()=>{if(cb.checked)ui.placeSel.add(t);else ui.placeSel.delete(t);upd()};
     const sp=el("span",{},t);
-    inlineEdit(sp,t,n=>{ui.placeSel.delete(t);p.items[i]=n});
-    const x=btn("\u00D7","x",()=>{ui.placeSel.delete(t);p.items.splice(i,1);save();render()});
+    let was=t;inlineEdit(sp,t,n=>{ui.placeSel.delete(was);const k=p.items.indexOf(was);if(k<0)p.items.push(n);else p.items[k]=n;was=n});
+    const x=btn("\u00D7","x",()=>{ui.placeSel.delete(t);const k=p.items.indexOf(t);if(k>=0)p.items.splice(k,1);save();render()});
     x.setAttribute("aria-label","Poista "+t);
     li.append(cb,sp,x);ul.appendChild(li);
   });
@@ -5406,20 +5558,20 @@ function openRecipe(r,edit){ui.recipeId=r.id;ui.recipeEdit=edit;ui.view="recipe"
 function saveBadge(){
   const b=$("sstat"),S=window.FLSync;if(!b)return;
   const st=S?S.status():{state:"off"},set=(t,c,title)=>{b.textContent=t;b.className=c;b.title=title||""};
-  if(saveErr){set("Ei tallennettu laitteelle · napauta","err","Laitteen tallennustila on täynnä tai estetty");return}
+  if(persist.full){set("Laitteen muisti täynnä","err");return}
   if(st.state==="off"||st.state==="signedout"&&!st.pending){set("","");return}
-  if(st.state==="error")set("Ei tallennettu · napauta","err",st.msg);
+  if(navigator.onLine===false){set(st.unsent?"Ei verkkoa: tallessa laitteella":"Ei verkkoa","err","Muutokset lähtevät pilveen, kun yhteys palaa.");return}
+  if(st.state==="error")set(st.unsent?"Ei tallennettu · napauta":"Ei yhteyttä pilveen · napauta","err",st.msg);
   else if(st.state==="signedout")set("Ei tallennettu: et ole kirjautunut","err");
-  else if(st.pending||st.state==="syncing")set(navigator.onLine===false?"Ei tallennettu: ei verkkoyhteyttä":"Tallennetaan…",navigator.onLine===false?"err":"wait");
+  else if(st.pending||st.state==="syncing")set("Tallennetaan…","wait");
   else set("Tallennettu","ok");
 }
-$("sstat").onclick=()=>{
-  if(saveErr){ask("Viimeisintä muutosta ei voitu tallentaa tälle laitteelle: tallennustila on täynnä tai selain estää sen. Vie varmuuskopio nyt, ettei mitään katoa. Kuvien poistaminen ideoista vapauttaa tilaa.",null,()=>exportJson());return}
-  const S=window.FLSync;if(!S)return;const st=S.status();askYes("Ei tallennettu pilveen"+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
+$("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();if(persist.full){askYes("Laitteen muisti on täynnä, joten uudet muutokset eivät tallennu tälle laitteelle. Vapauta tilaa puhelimen asetuksista tai poista vanhoja listoja.",()=>{});return}
+  askYes((st.unsent?"Kaikki muutokset eivät ole vielä pilvessä":"Yhteys pilveen ei toimi")+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
 // closing the tab or window while changes have not reached the cloud: the browser asks "Leave?" and lets you stay
 window.addEventListener("beforeunload",e=>{
   const S=window.FLSync;if(!S)return;const st=S.status();
-  if(st.state!=="off"&&st.pending){try{S.syncNow()}catch(x){}e.preventDefault();e.returnValue="Muutoksia ei ole vielä tallennettu pilveen."}
+  if(st.state!=="off"&&st.unsent&&!persist.off){try{S.syncNow()}catch(x){}e.preventDefault();e.returnValue="Muutoksia ei ole vielä tallennettu pilveen."}
 });
 window.addEventListener("offline",saveBadge);window.addEventListener("online",saveBadge);
 // Recipes can sit in sections (state.rsecs = [{id,name}], recipe.sec = section id)
@@ -5480,6 +5632,7 @@ function renderRecipe(main,r){
     if(!lines.length&&!r.method.trim())main.appendChild(el("div",{"class":"empty"},"Täällä ei ole vielä mitään. Kirjoita resepti Muokkaa-painikkeella."));
     return;
   }
+  const old=ui.rkeep;if(old)old.keep(); // redrawn while editing: what was typed stays in the fields
   const f=el("div",{"class":"fld"});
   const name=el("input",{type:"text","aria-label":"Reseptin nimi",autocapitalize:"sentences"});name.value=r.name;
   const ing=el("textarea",{rows:"8","aria-label":"Ainekset",placeholder:"Yksi aines riville",autocapitalize:"sentences"});ing.value=r.ingredients;
@@ -5491,19 +5644,20 @@ function renderRecipe(main,r){
     sel=el("select",{"aria-label":"Osio"});
     sel.appendChild(el("option",{value:""},"Ei osiota"));
     state.rsecs.forEach(s=>{const o=el("option",{value:s.id},s.name);if(r.sec===s.id)o.selected=true;sel.appendChild(o)});
-    f.append(el("label",{},"Section"),sel);
+    f.append(el("label",{},"Osio"),sel);
   }
   f.append(el("label",{},"Ainekset"),ing,el("label",{},"Valmistus"),met,el("label",{},"Lähdelinkki"),src);
   main.appendChild(f);
   const bt=el("div",{"class":"rtop"});
   bt.style.marginTop="14px";
-  bt.appendChild(btn("Tallenna","pri",()=>{
+  const K=ui.rkeep=keeper(r,()=>{
     r.name=cap(name.value.trim())||r.name;r.ingredients=ing.value.trim();r.method=met.value.trim();
     if(sel){if(sel.value)r.sec=sel.value;else delete r.sec}
     const u=src.value.trim();if(u)r.source=/^https?:\/\//i.test(u)?u:"https://"+u;else delete r.source;
-    save();ui.recipeEdit=false;render();
-  }));
-  bt.appendChild(btn("Peruuta","",()=>{ui.recipeEdit=false;render()}));
+    if(state.recipes.indexOf(r)<0)state.recipes.push(r); // removed on another device meanwhile
+  },old&&old.orig);K.id=r.id;
+  bt.appendChild(btn("Tallenna","pri",()=>{ui.rkeep=null;K.keep();ui.recipeEdit=false;render()}));
+  bt.appendChild(btn("Peruuta","",()=>{ui.rkeep=null;K.cancel();ui.recipeEdit=false;render()}));
   main.appendChild(bt);
 }
 // A row of food-list buttons: which list ingredients or a meal go to (starts as the list you came from)
@@ -5554,7 +5708,7 @@ function openLink(name,searching){
       box.appendChild(tb);
     }
     if(lk.code){const a=el("a",{"class":"rsrc",href:"https://world.openfoodfacts.org/product/"+encodeURIComponent(lk.code),target:"_blank",rel:"noopener noreferrer"},"Viivakoodi "+lk.code+" Open Food Factsissa");box.appendChild(a)}
-    if(lk.source){box.appendChild(el("a",{"class":"rsrc",href:lk.source,target:"_blank",rel:"noopener noreferrer"},"Source: "+lk.source.replace(/^https?:\/\/(www\.)?/i,"").slice(0,70)))}
+    if(lk.source){box.appendChild(el("a",{"class":"rsrc",href:lk.source,target:"_blank",rel:"noopener noreferrer"},"Lähde: "+lk.source.replace(/^https?:\/\/(www\.)?/i,"").slice(0,70)))}
     box.appendChild(el("p",{"class":"note"},"Tallennettu sovellukseen"+(lk.at?" "+new Date(lk.at).toLocaleDateString("fi-FI"):"")+", joten se aukeaa ilman verkkoyhteyttä."));
     const bt=el("div",{"class":"dbtns"});
     bt.appendChild(btn("Sulje","dok",()=>d.close()));
@@ -5582,7 +5736,7 @@ function openLink(name,searching){
   // search results come without nutrition values, so fetch the chosen product in full before saving it
   const pick=p=>{
     if(p.nutriments||!p.code)return save1(p);
-    msg.textContent="Saving…";
+    msg.textContent="Tallennetaan…";
     fetch("https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(p.code)+".json?fields="+OFF_FIELDS)
       .then(r=>r.json()).then(j=>save1(j&&j.product?Object.assign({},p,j.product,{code:p.code}):p)).catch(()=>save1(p));
   };
@@ -5804,10 +5958,10 @@ function stockEditor(m){
   state.stock.forEach((t,i)=>{
     const r=el("div",{"class":"qrow"}),inp=el("input",{type:"text","class":"qtext","aria-label":"Ainesosa "+(i+1)});inp.value=t;
     inp.onchange=()=>{const n=cap(inp.value.trim());if(!n){inp.value=t;return}
-      const lk=slink(t);ui.stockSel.delete(t);state.stock[i]=n;if(lk&&!slink(n))lk.name=n;save()};
+      const lk=slink(t),k=state.stock.indexOf(t);ui.stockSel.delete(t);if(k<0)state.stock.push(n);else state.stock[k]=n;t=n;if(lk&&!slink(n))lk.name=n;save()};
     inp.onkeydown=e=>{if(e.key==="Enter")inp.blur()};
     const lk=slink(t),lb=btn(lk?"Tiedot":"Linkitä","qx qplus",()=>openLink(t));lb.setAttribute("aria-label",(lk?"Ainesosat: ":"Linkitä Open Food Factsiin: ")+t);
-    const x=btn("\u00D7","qx qdel",()=>{ui.stockSel.delete(t);state.stock.splice(i,1);if(state.stock.indexOf(t)<0)state.stockLinks=state.stockLinks.filter(l=>l.name!==t);save();render()});
+    const x=btn("\u00D7","qx qdel",()=>{ui.stockSel.delete(t);const k=state.stock.indexOf(t);if(k>=0)state.stock.splice(k,1);if(state.stock.indexOf(t)<0)state.stockLinks=state.stockLinks.filter(l=>l.name!==t);save();render()});
     x.setAttribute("aria-label","Poista "+t);
     r.append(inp,lb,x);rows.appendChild(r);
   });
@@ -5849,8 +6003,8 @@ function renderMeal(main,m){
   const ul=el("ul");
   m.ingredients.forEach((t,i)=>{
     const li=el("li"),s=el("span",{},t);
-    inlineEdit(s,t,n=>{m.ingredients[i]=n});
-    const x=btn("\u00D7","x",()=>{m.ingredients.splice(i,1);save();render()});
+    let was=t;inlineEdit(s,t,n=>{const k=m.ingredients.indexOf(was);if(k<0)m.ingredients.push(n);else m.ingredients[k]=n;was=n});
+    const x=btn("\u00D7","x",()=>{const k=m.ingredients.indexOf(t);if(k>=0)m.ingredients.splice(k,1);save();render()});
     x.setAttribute("aria-label","Poista "+t);
     li.append(s,x);ul.appendChild(li);
   });
@@ -5885,7 +6039,7 @@ $("back").onclick=()=>{const v=ui.view;ui.view=(v==="meal")?"meals":v==="place"?
 // One extra history entry is kept; each back press uses it up, we step back inside the app and add it again.
 function goBackInApp(){
   const top=["dlg","sdlg","idlg","ipop"].map($).find(d=>d&&d.open);
-  if(top){top.close();return true}
+  if(top){if(!(top._stay&&top._stay()))top.close();return true}
   if(ui.view!=="list"){$("back").click();return true}
   if(isData()&&ui.dataEdit){ui.dataEdit=false;render();return true}
   return false;
@@ -5902,6 +6056,8 @@ $("meals").setAttribute("aria-haspopup","menu");
   b.onclick=()=>{ui.qopen=ui.qopen===k?false:k;ui.qedit=false;if(k==="stock")ui.stockSel.clear();render()}});
 $("setb").onclick=()=>{ui.view="settings";render()};
 $("recipes").onclick=()=>{ui.view="recipes";render()};
+document.querySelectorAll(".sega").forEach(b=>{const L=b.classList.contains("l");b.innerHTML=CHEV(L?"l":"r");b.onclick=()=>$("seg").scrollBy({left:$("seg").clientWidth*(L?-.6:.6),behavior:"smooth"})});
+$("seg").addEventListener("scroll",segArrows,{passive:true});window.addEventListener("resize",()=>{segArrows();fitRows()});
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.view="list";ui.dataEdit=false;nav();render()});
 sugAttach($("newItem"),SUG.add);
 // ---- Symbols for list text: Unicode signs that every phone and computer shows in its normal fonts.
@@ -5968,17 +6124,30 @@ function symBtn(inp){
 document.addEventListener("pointerdown",e=>{const pop=$("sympop"),t=e.target;if(pop&&!pop.hidden&&!pop.contains(t)&&t.id!=="symb"&&!(t.closest&&t.closest(".isymb"))&&t!==symInp())symOpen(false)},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")symOpen(false)});
 window.addEventListener("resize",symPlace);if(window.visualViewport)visualViewport.addEventListener("resize",symPlace);
+// the amount (400 g) and the count (− n +) of the row about to be added to a shopping list
+const addQ={n:0,
+  show(){$("addN").textContent=this.n||"";$("addLess").disabled=!this.n;$("add").classList.toggle("has",!!($("newItem").value||$("addAmt").value||this.n))},
+  clear(){this.n=0;$("addAmt").value="";this.show()}};
+$("newItem").addEventListener("input",()=>addQ.show());$("addAmt").addEventListener("input",()=>addQ.show());
+[["addLess",-1],["addMore",1]].forEach(([id,d])=>{const b=$(id);
+  b.onpointerdown=b.onmousedown=e=>e.preventDefault(); // the cursor and the keyboard stay in the field
+  b.onclick=()=>{addQ.n=Math.max(0,addQ.n+d);addQ.show()}});
+// a taller bar covers more of the list: the list gets as much more room at its end
+if(window.ResizeObserver)new ResizeObserver(()=>{const a=$("add");document.documentElement.style.setProperty("--addx",a.hidden?"0px":Math.max(0,a.offsetHeight-72)+"px");symPlace()}).observe($("add"));
 $("add").onsubmit=e=>{
   e.preventDefault();sugHide();
   const inp=$("newItem"),raw=inp.value.trim(),isUrl=/^https?:\/\/\S+$/i.test(raw),t=isUrl?raw:cap(raw);
-  if(!t)return;let atTop=false;
+  if(!t){inp.focus();return}let atTop=false;
   if(ui.view==="meal")meal().ingredients.push(t);
   else if(ui.view==="stock")state.stock.push(t);
   else if(ui.view==="place"){const p=place();if(p.items.indexOf(t)<0)p.items.push(t)}
   else if(ideas()&&isUrl){let host=raw;try{host=new URL(raw).hostname.replace(/^www\./,"")}catch(e){}current().items.unshift({id:uid(),text:host,done:false,indent:0,links:[raw],images:[],note:""});atTop=true}
-  else{current().items.unshift({id:uid(),text:t,done:false,indent:0});atTop=true}
+  else{
+    const it={id:uid(),text:t,done:false,indent:0},amt=$("addAmt").value.trim();
+    if(state.mode==="food"){if(addQ.n)it.q=addQ.n;if(amt)it.amt=amt}
+    current().items.unshift(it);atTop=true}
   // a new row goes to the top of the list, and the list shows its top
-  inp.value="";save();render();inp.focus();if(atTop){const m=$("main");m.scrollTop=0;requestAnimationFrame(()=>{m.scrollTop=0})}else showLast();
+  inp.value="";addQ.clear();save();render();inp.focus();if(atTop){const m=$("main");m.scrollTop=0;requestAnimationFrame(()=>{m.scrollTop=0})}else showLast();
 };
 // after adding, the new row (the last one) stays in sight above the add field and the keyboard
 function showLast(){
@@ -5988,24 +6157,22 @@ function showLast(){
   go();setTimeout(go,120);setTimeout(go,450);
 }
 function afterRemote(){
-  if(!state.lists.length)state.lists.push({id:uid(),name:"Ostokset",items:[]});
-  if(!state.llists.length)state.llists.push({id:uid(),name:"Mukaan",items:[]});
-  if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideat",items:[]});
-  if(!state.tlists.length)state.tlists.push({id:uid(),name:"Tehtävät",items:[]});
+  if(!state.lists.length)state.lists.push({id:uid(),name:"Ostokset",items:[],st:1});
+  if(!state.llists.length)state.llists.push({id:uid(),name:"Mukaan",items:[],st:1});
+  if(!state.ilists.length)state.ilists.push({id:uid(),name:"Ideat",items:[],st:1});
+  if(!state.tlists.length)state.tlists.push({id:uid(),name:"Tehtävät",items:[],st:1});
   if(ui.view==="meal"&&!meal())ui.view="list";
   if(ui.view==="place"&&!place())ui.view="list";
   persist();
   // other devices' changes: undo can't step over them, so the history starts again
   const now=snapData();if(now!==undo.base){logChange("remote",undo.base,now);undo.stack=[];undo.redo=[];undo.base=now;undoBtn();imgGc()}
-  // Don't pull the keyboard away while someone is typing in a spreadsheet cell; redraw when they leave it.
-  const ae=document.activeElement;
-  if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
-  render();
+  // don't pull the keyboard away or drop what is being typed, dragged or drawn: the screen is redrawn when that is finished
+  softRender();
 }
-window.FLApp={state:state,afterRemote:afterRemote,keepRemoved:keepRemoved,toast:toast,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
+window.FLApp={state:state,persist:persist,flush:flushEdits,afterRemote:afterRemote,keepRemoved:keepRemoved,toast:toast,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
-$("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
-$("ipop").onclose=()=>{if(!$("idlg").open)iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
+$("idlg").onclose=()=>{$("idlg")._stay=null;iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
+$("ipop").onclose=()=>{if(openIdea.k)ideaKeep();if(!$("idlg").open)iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(navigator.virtualKeyboard)navigator.virtualKeyboard.overlaysContent=true;
 const vv=window.visualViewport;
