@@ -49,6 +49,7 @@ function nice(e) {
   if (c.indexOf("popup-closed") >= 0 || c.indexOf("cancelled-popup") >= 0) return "Kirjautumisikkuna suljettiin.";
   if (c.indexOf("popup-blocked") >= 0) return "Selain esti kirjautumisikkunan.";
   if (c.indexOf("user-mismatch") >= 0) return "Valitse sama Google-tili, jolla olet kirjautunut sovellukseen.";
+  if (c.indexOf("invalid-argument") >= 0 || /exceeds|too large|maximum/i.test((e && e.message) || "")) return (e.listName ? "Lista \"" + e.listName + "\" on" : "Yksi lista on") + " liian suuri pilveen tallennettavaksi. Jaa se pienempiin osiin. Muut listat tallentuvat.";
   return (e && e.message) ? e.message : "Tuntematon virhe";
 }
 
@@ -119,6 +120,40 @@ function pullImages(items) {
   }));
 }
 
+// Safety check before sending: changes that look like this device lost its data, not like something you did.
+// Deleting lists happens one at a time, so half of them (at least 3) going at once, or the recipes, meals, places and
+// done tasks all emptying at once, is not sent. Instead the cloud's copy is fetched back to this device.
+function suspicious() {
+  const bad = [];
+  const lists = Object.keys(meta.docs).filter(id => id.indexOf("lists/") === 0 && meta.docs[id].json && !meta.docs[id].del);
+  const dels = lists.filter(id => meta.docs[id].dirty && meta.docs[id].dirty.del);
+  if (dels.length >= 3 && dels.length >= lists.length * 0.5) bad.push(...dels);
+  const mm = meta.docs["misc/main"];
+  if (mm && mm.json && mm.dirty && !mm.dirty.del) {
+    try {
+      const n = o => ["meals", "recipes", "places", "tdone", "tquick", "stock"].reduce((a, f) => a + ((o && o[f]) || []).length, 0);
+      if (n(JSON.parse(mm.json)) >= 5 && n(JSON.parse(mm.dirty.json)) === 0) bad.push("misc/main");
+    } catch (e) {}
+  }
+  return bad;
+}
+async function refetch(ids) {
+  let changed = false;
+  for (const id of ids) {
+    const m = meta.docs[id], prev = { json: m.json, u: m.u, del: m.del };
+    let snap;
+    // if the cloud can't be reached now, nothing is sent: everything stays as it was and is tried again later
+    try { const parts = id.split("/"); snap = await timed(fb.getDoc(fb.doc(db, "users", space, parts[0], parts[1]))); }
+    catch (e) { Object.assign(m, prev, { dirty: null }); saveMeta(); throw e; }
+    m.dirty = null; m.json = null; m.u = 0; m.del = false;
+    if (snap.exists()) changed = applyRemote(id, snap.data()) || changed;
+    else m.del = true; // not in the cloud either: nothing to bring back
+  }
+  saveMeta();
+  if (changed) A().afterRemote();
+  if (A().toast) A().toast("Pilvessä olevat tiedot palautettiin tälle laitteelle (" + ids.length + "), koska ne olivat kadonneet täältä yhtäkkiä.", 7000);
+}
+
 // send local changes to the cloud
 async function push() {
   if (!uid) return;
@@ -130,23 +165,33 @@ async function push() {
     do {
       again = false;
       scan();
+      const bad = suspicious();
+      if (bad.length) { await refetch(bad); scan(); }
       if (Object.values(meta.docs).some(m => m.dirty)) setStatus("syncing");
+      // each document on its own: one that the cloud refuses (too big, say) doesn't hold back the others
+      let firstErr = null;
       for (const id of Object.keys(meta.docs)) {
         const m = meta.docs[id], d = m.dirty;
         if (!d) continue;
-        const parts = id.split("/");
-        const ref = fb.doc(db, "users", space, parts[0], parts[1]);
-        let payload;
-        if (d.del) payload = { deleted: true, u: d.u };
-        else {
-          const c = JSON.parse(d.json);
-          if (parts[0] === "lists") await pushImages(c.items || []);
-          payload = { ...nest(c, false), deleted: false, u: d.u };
+        try {
+          const parts = id.split("/");
+          const ref = fb.doc(db, "users", space, parts[0], parts[1]);
+          let payload;
+          if (d.del) payload = { deleted: true, u: d.u };
+          else {
+            const c = JSON.parse(d.json);
+            if (parts[0] === "lists") await pushImages(c.items || []);
+            payload = { ...nest(c, false), deleted: false, u: d.u };
+          }
+          await timed(fb.setDoc(ref, payload));
+          if (m.dirty === d) { m.json = d.json; m.u = d.u; m.del = d.del; m.dirty = null; }
+          saveMeta();
+        } catch (e) {
+          if (!firstErr) { firstErr = e; try { const c = d.json && JSON.parse(d.json); if (c && c.name) firstErr.listName = c.name; } catch (x) {} }
+          if (e && e.code === "timeout") throw e; // the connection is stuck: stop and try again soon
         }
-        await timed(fb.setDoc(ref, payload));
-        if (m.dirty === d) { m.json = d.json; m.u = d.u; m.del = d.del; m.dirty = null; }
-        saveMeta();
       }
+      if (firstErr) throw firstErr;
     } while (again);
     pushing = false;
     setStatus("ok");
@@ -292,6 +337,7 @@ function applyRemote(id, data) {
     if (Array.isArray(data.tquick)) st.tquick = data.tquick;
     if (Array.isArray(data.lquick)) st.lquick = data.lquick;
     if (Array.isArray(data.tqcats)) st.tqcats = data.tqcats;
+    if (Array.isArray(data.tdone)) st.tdone = data.tdone;
     m.del = false;
   }
   m.u = data.u; m.dirty = null;
@@ -442,6 +488,7 @@ async function joinShared(ownerId) {
 async function start() {
   try {
     setStatus("syncing");
+    if (A().loaded) await A().loaded;
     await chooseSpace();
     meta = loadMeta(); seen = {}; waiting = false;
     await loadShare();

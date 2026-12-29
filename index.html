@@ -542,6 +542,9 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .fwarr svg{width:16px;height:16px}
 .fwarr:disabled{opacity:.3;cursor:default}
 main.swprev{position:fixed;z-index:4;overflow:hidden;pointer-events:none;background:var(--bg);box-sizing:border-box}
+.crash{background:var(--surface);border:1.5px solid #DC2626;border-radius:14px;padding:14px;margin:12px 0}
+.crash b{display:block;font-size:1.05rem;margin-bottom:6px}.crash p{margin:6px 0}
+.crashmsg{font-family:ui-monospace,monospace;font-size:.8rem;color:var(--muted);word-break:break-word}
 .fsel option{color:var(--ink);background:var(--surface)}
 .fadd{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;margin-left:8px}
 body.ffull{overflow:hidden}
@@ -578,24 +581,39 @@ body.ffull{overflow:hidden}
 <script>
 (function(){
 const KEY="food-logistics-v1";
+const LISTKEYS=["lists","llists","ilists","tlists","dlists","plists","blists","klists"];
+// What happened when the data was read at start: "" fine, "new" nothing stored yet, "corrupt" stored data could not be read
+let loadNote="";
 const STEP=32,MAX=3,MAXIMG=6;
 const ui={view:"list",mealId:null,sel:null,stockSel:new Set(),mealSel:new Set(),placeId:null,placeSel:new Set(),recipeId:null,recipeEdit:false};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const state=load();
 function load(){
-  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(!s||!s.lists||!s.lists.length){const id=uid();s={active:id,lists:[{id:id,name:"Ostokset",items:[]}]}}
+  let s=null,raw=null;
+  try{raw=localStorage.getItem(KEY)}catch(e){}
+  if(raw){try{s=JSON.parse(raw)}catch(e){s=null}
+    // unreadable data is kept aside as it was, never overwritten
+    if(!s||typeof s!=="object"||Array.isArray(s)){loadNote="corrupt";try{localStorage.setItem("fl-corrupt-v1",raw)}catch(x){}s=null}}
+  else loadNote="new";
+  if(!s){
+    s={};
+    // This device starts from nothing, so what sync remembers about it no longer matches it. Forgetting that
+    // makes sync join the cloud's data again (adding, never deleting) instead of sending "these lists are gone".
+    try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf("fl-sync-meta-v1-")===0)localStorage.removeItem(k)}}catch(e){}
+  }
+  sanitize(s);
+  if(!s.lists.length){const id=uid();s.lists=[{id:id,name:"Ostokset",items:[]}];s.active=id}
   if(!s.meals)s.meals=[];
   if(!s.stock)s.stock=[];if(!Array.isArray(s.stockLinks))s.stockLinks=[];
-  if(!s.llists||!s.llists.length){const id=uid();s.llists=[{id:id,name:"Mukaan",items:[]}];s.lactive=id}
+  if(!s.llists.length){const id=uid();s.llists=[{id:id,name:"Mukaan",items:[]}];s.lactive=id}
   if(!s.places)s.places=[{id:uid(),name:"Kaskimaa",items:[]}];
   if(!s.moves)s.moves=[];
   // transfers already ticked as moved are cleared when the app starts again (the things stay in their new lists)
   s.moves=s.moves.filter(m=>!m.done);
   if(!s.recipes)s.recipes=[];if(!Array.isArray(s.rsecs))s.rsecs=[];if(!Array.isArray(s.seeded))s.seeded=[];
-  if(!s.ilists||!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideat",items:[]}];s.iactive=id}
-  if(!s.tlists||!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"Tehtävät",items:[]}];s.tactive=id}
+  if(!s.ilists.length){const id=uid();s.ilists=[{id:id,name:"Ideat",items:[]}];s.iactive=id}
+  if(!s.tlists.length){const id=uid();s.tlists=[{id:id,name:"Tehtävät",items:[]}];s.tactive=id}
   if(!Array.isArray(s.dlists))s.dlists=[];
   if(!Array.isArray(s.plists))s.plists=[];
   if(!Array.isArray(s.blists))s.blists=[];
@@ -605,6 +623,18 @@ function load(){
   if(!Array.isArray(s.tqcats))s.tqcats=[];
   if(!Array.isArray(s.tdone))s.tdone=[];
   if(["todo","logistics","ideas","data","planner","budget","dog"].indexOf(s.mode)<0)s.mode="food";
+  return s;
+}
+// Make sure every list has the shape the app expects, so one damaged entry can't stop the whole app.
+// Only repairs: nothing that holds data is removed (only empty slots, null).
+function sanitize(s){
+  LISTKEYS.forEach(k=>{
+    if(!Array.isArray(s[k]))s[k]=[];
+    s[k]=s[k].filter(l=>l&&typeof l==="object");
+    s[k].forEach(l=>{if(!l.id)l.id=uid();if(typeof l.name!=="string")l.name=String(l.name==null?"Lista":l.name);
+      if(!Array.isArray(l.items))l.items=[];l.items=l.items.filter(i=>i!=null);
+      if(k==="lists"||k==="llists"||k==="ilists"||k==="tlists")l.items.forEach(i=>{if(typeof i!=="object")return;if(!i.id)i.id=uid();if(typeof i.text!=="string")i.text=String(i.text==null?"":i.text)})});
+  });
   return s;
 }
 // remember when something was last changed by hand, so sync knows how new this device's changes really are
@@ -725,9 +755,17 @@ function imgGc(){
   a.filter(id=>keep.indexOf(id)<0).forEach(id=>idbDel(id).catch(()=>{}));
   try{localStorage.setItem(IGC,JSON.stringify(keep))}catch(e){}
 }
+let saveErr=null; // the last save on this device that failed (storage full or blocked), or null
 function persist(){
-  state.lists.concat(state.llists,state.ilists,state.tlists).forEach(l=>l.items.forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
-  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  state.lists.concat(state.llists,state.ilists,state.tlists).forEach(l=>(l.items||[]).forEach((it,i)=>{const mx=i===0?0:Math.min(MAX,l.items[i-1].indent+1);it.indent=Math.max(0,Math.min(mx,it.indent|0))}));
+  const was=saveErr,json=JSON.stringify(state);
+  try{localStorage.setItem(KEY,json);saveErr=null}
+  catch(e){
+    // storage full: the change history is only a convenience, so it goes first, then try again
+    try{localStorage.removeItem("fl-changes-v1");localStorage.removeItem("fl-corrupt-v1");localStorage.setItem(KEY,json);saveErr=null}catch(e2){saveErr=e2||e}
+  }
+  if(!!was!==!!saveErr&&typeof saveBadge==="function")saveBadge();
+  try{bakSoon()}catch(e){}
 }
 const logi=()=>state.mode==="logistics";
 const ideas=()=>state.mode==="ideas";
@@ -845,7 +883,38 @@ function swatches(cur,onPick,def){
 const CHEV=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" class="chev"><path d="'+{l:"M14.5 6 8.5 12l6 6",r:"M9.5 6l6 6-6 6",u:"M6 14.5 12 8.5l6 6",d:"M6 9.5l6 6 6-6"}[d]+'" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const GRIP='<svg viewBox="0 0 18 22" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="13" cy="4" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="13" cy="11" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></svg>';
 
+// If drawing a view fails (a bug, or data in an unexpected shape), the app shows what happened and a way out
+// instead of a blank screen. Nothing is changed or removed.
+let crashN=0;
 function render(){
+  try{renderView();crashN=0}
+  catch(e){logErr(e,"render");showCrash(e)}
+}
+function showCrash(e){
+  crashN++;
+  try{document.querySelectorAll(".qfloat,.qtmp,.dpal,.ffbar").forEach(n=>n.remove())}catch(x){}
+  const main=$("main");main.textContent="";
+  const box=el("div",{"class":"crash"});
+  box.append(el("b",{},"Tätä näkymää ei voitu näyttää"),
+    el("p",{},"Tietosi ovat tallessa, mitään ei poistettu. Kokeile palata alkuun. Jos virhe toistuu, vie varmuuskopio ja kerro virheestä."),
+    el("p",{"class":"crashmsg"},String(e&&e.message||e).slice(0,200)));
+  const r=el("div",{"class":"srow"});
+  if(crashN<3)r.appendChild(btn("Palaa alkuun","btn",()=>{ui.qopen=null;if(ui.view==="list")state.mode="food";ui.view="list";nav();render()}));
+  r.appendChild(btn("Vie varmuuskopio","btn sec",()=>exportJson()));
+  r.appendChild(btn("Asetukset","btn sec",()=>{ui.qopen=null;ui.view="settings";render()}));
+  box.appendChild(r);main.appendChild(box);
+  try{$("back").hidden=true;$("seg").hidden=false;$("add").hidden=true}catch(x){}
+}
+// a short log of errors on this device (Settings shows it), to find out what went wrong
+const EKEY="fl-errors-v1";
+function getErrs(){try{const a=JSON.parse(localStorage.getItem(EKEY));if(Array.isArray(a))return a}catch(e){}return[]}
+function logErr(e,where){
+  try{const a=getErrs();a.push({at:Date.now(),w:where||"",m:String(e&&e.message||e).slice(0,200),s:String(e&&e.stack||"").split("\n").slice(0,4).join(" | ").slice(0,400),v:ui.view+"/"+state.mode});
+    localStorage.setItem(EKEY,JSON.stringify(a.slice(-20)))}catch(x){}
+}
+window.addEventListener("error",e=>logErr(e.error||e.message,"error"));
+window.addEventListener("unhandledrejection",e=>logErr(e.reason,"promise"));
+function renderView(){
   if(ui.view==="recipe"&&!recipe())ui.view="recipes";
   document.querySelectorAll(".qfloat,.qtmp,.dpal,.ffbar").forEach(n=>n.remove());sugHide();document.body.classList.remove("ffull");
   const v=ui.view,cur=current(),main=$("main");
@@ -1614,6 +1683,38 @@ function startDrag(e,li,ul,cur,item){
   document.addEventListener("pointerup",onEnd);
   document.addEventListener("pointercancel",onEnd);
 }
+// ---- Automatic backups: copies of all data in the browser's own database, apart from the app's normal storage.
+// Every 10 minutes of use (when something changed), one a day for 14 days, and a safety copy before a restore or import.
+const BAK_RECENT=12,BAK_DAYS=14,BAK_SAFE=5;
+let _bdb,bakAt=0,bakT=0,bakOk=false,bakLast="";
+function bdb(){return _bdb||(_bdb=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error("no idb"));const r=indexedDB.open("fl-bak",1);r.onupgradeneeded=()=>r.result.createObjectStore("snap");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+function bakReq(mode,fn){return bdb().then(db=>new Promise((res,rej)=>{const t=db.transaction("snap",mode),os=t.objectStore("snap");let out;const q=fn(os);if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}
+function bakList(){return bdb().then(db=>new Promise((res,rej)=>{const out=[],q=db.transaction("snap").objectStore("snap").openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({k:c.key,at:c.value.at,sum:c.value.sum});c.continue()}else res(out.sort((a,b)=>b.at-a.at))};q.onerror=()=>rej(q.error)}))}
+const bakGet=k=>bakReq("readonly",os=>os.get(k));
+function bakSum(st){let l=0,n=0;LISTKEYS.forEach(k=>(st[k]||[]).forEach(x=>{l++;n+=(x.items||[]).length}));return{l,n,r:(st.recipes||[]).length}}
+const bakSumText=u=>u?u.l+" listaa, "+u.n+" riviä"+(u.r?", "+u.r+" reseptiä":""):"";
+async function bakNow(kind){
+  if(!bakOk&&kind!=="safe")return;
+  const json=JSON.stringify(state),now=Date.now();
+  if(kind!=="safe"&&json===bakLast)return;
+  const v={at:now,json,sum:bakSum(state),kind:kind||"auto"},d=new Date(now),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  try{
+    await bakReq("readwrite",os=>{if(kind==="safe")os.put(v,"s-"+now);else{os.put(v,"t-"+now);os.put(v,"d-"+day)}});
+    bakLast=json;bakAt=now;
+    const all=await bakList(),drop=[];
+    [["t-",BAK_RECENT],["d-",BAK_DAYS],["s-",BAK_SAFE]].forEach(([p,n])=>all.filter(x=>String(x.k).indexOf(p)===0).slice(n).forEach(x=>drop.push(x.k)));
+    if(drop.length)await bakReq("readwrite",os=>{drop.forEach(k=>os.delete(k))});
+  }catch(e){}
+}
+function bakSoon(){if(!bakOk||bakT)return;const wait=Math.max(2000,bakAt+600000-Date.now());bakT=setTimeout(()=>{bakT=0;bakNow()},wait)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&bakOk){clearTimeout(bakT);bakT=0;bakNow()}});
+// put a backup (or an imported file) in place of this device's data; the data as it was is kept as a safety copy first
+async function replaceAll(d,msg){
+  await bakNow("safe");
+  try{localStorage.setItem(KEY,JSON.stringify(sanitize(d)))}catch(e){return ask("Tallennus ei onnistunut: laitteen tila on täynnä.",null,()=>{})}
+  try{sessionStorage.setItem("fl-msg",msg||"")}catch(e){}
+  location.reload();
+}
 let _db;
 function idb(){return _db||(_db=new Promise((res,rej)=>{const r=indexedDB.open("fl-img",1);r.onupgradeneeded=()=>r.result.createObjectStore("img");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 function idbPut(k,v){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction("img","readwrite");t.objectStore("img").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)}))}
@@ -2062,8 +2163,7 @@ function importJson(f){
     if(!d||d.app!=="food-logistics"||!d.state||!Array.isArray(d.state.lists))return askYes("Tiedosto ei ole Food & Logistics -varmuuskopio.",()=>{});
     askYes("Korvataanko kaikki tämän laitteen tiedot tällä varmuuskopiolla?",async()=>{
       try{for(const id in (d.images||{})){const b=await (await fetch(d.images[id])).blob();await idbPut(id,b)}}catch(e){}
-      try{localStorage.setItem(KEY,JSON.stringify(d.state))}catch(e){}
-      location.reload();
+      await replaceAll(d.state,"Varmuuskopio palautettu. Aiemmat tiedot ovat tallessa automaattisissa varmuuskopioissa.");
     });
   });
 }
@@ -5055,6 +5155,37 @@ function restoreRemoved(r){
   r.items.forEach(i=>{if(!have.has(i.id))l.items.push(Object.assign({},i,{indent:0}))});
   setRemoved(getRemoved().filter(x=>x.id!==r.id));save();render();
 }
+function renderBackups(main){
+  main.appendChild(el("div",{"class":"grp"},"Automaattiset varmuuskopiot"));
+  main.appendChild(el("div",{"class":"note"},"Sovellus tallentaa kaikista tiedoista kopion tämän laitteen selaimeen: käytön aikana 10 minuutin välein, kerran päivässä 14 päivän ajalta, ja aina ennen palautusta. Palautus korvaa tämän laitteen tiedot valitulla kopiolla; nykyiset tiedot jäävät talteen kopioksi."));
+  const box=el("div");main.appendChild(box);
+  bakList().then(all=>{
+    if(!all.length){box.appendChild(el("div",{"class":"note"},"Ei vielä kopioita."));return}
+    const seen=new Set(),ul=el("ul");ul.style.marginBottom="12px";
+    const rows=all.filter(x=>{const k=x.at;if(seen.has(k))return false;seen.add(k);return true}).slice(0,ui.bakMore?60:6);
+    rows.forEach(x=>{
+      const li=el("li"),d=new Date(x.at),k=String(x.k);
+      li.appendChild(el("span",{},d.toLocaleDateString("fi-FI",{day:"numeric",month:"numeric",year:"numeric"})+" "+d.toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit"})+(k.indexOf("s-")===0?" · ennen palautusta":"")+" · "+bakSumText(x.sum)));
+      li.appendChild(btn("Palauta","sm",()=>askYes("Korvataanko tämän laitteen tiedot "+d.toLocaleString("fi-FI")+" tehdyllä kopiolla ("+bakSumText(x.sum)+")? Nykyiset tiedot tallennetaan ensin kopioksi.",async()=>{
+        const v=await bakGet(x.k).catch(()=>null);let st=null;try{st=v&&JSON.parse(v.json)}catch(e){}
+        if(!st)return ask("Kopiota ei voitu lukea.",null,()=>{});
+        replaceAll(st,"Tiedot palautettu kopiosta "+d.toLocaleString("fi-FI")+".");
+      })));
+      li.appendChild(btn("Lataa","sm",async()=>{const v=await bakGet(x.k).catch(()=>null);if(v)download("food-logistics-kopio-"+d.toISOString().slice(0,16).replace(/[:T]/g,"-")+".json",JSON.stringify({app:"food-logistics",version:1,exported:d.toISOString(),state:JSON.parse(v.json),images:{}}),"application/json")}));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    if(!ui.bakMore&&seen.size>6)box.appendChild(btn("Näytä kaikki ("+seen.size+")","sm",()=>{ui.bakMore=true;render()}));
+  }).catch(()=>box.appendChild(el("div",{"class":"note"},"Tämä selain ei salli automaattisia kopioita (esim. yksityinen selaus). Vie varmuuskopio tiedostoon säännöllisesti.")));
+  const errs=getErrs();
+  if(errs.length){
+    const r=el("div",{"class":"srow"});
+    r.appendChild(el("span",{"class":"note"},"Virheitä tällä laitteella: "+errs.length+" (viimeisin "+new Date(errs[errs.length-1].at).toLocaleString("fi-FI")+")"));
+    r.appendChild(btn("Kopioi virheloki","sm",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(errs,null,1));toast("Kopioitu")}catch(e){toast("Kopiointi ei onnistunut")}}));
+    r.appendChild(btn("Tyhjennä","sm",()=>{try{localStorage.removeItem(EKEY)}catch(e){}render()}));
+    main.appendChild(r);
+  }
+}
 function renderRemoved(main){
   const a=getRemoved();if(!a.length)return;
   main.appendChild(el("div",{"class":"grp"},"Synkronoinnin poistamat"));
@@ -5104,6 +5235,7 @@ function renderSync(main){
     }
   }
   renderRemoved(main);
+  renderBackups(main);
   main.appendChild(el("div",{"class":"grp"},"Varmuuskopio"));
   main.appendChild(el("div",{"class":"note"},"Ota kaikesta kopio tiedostoon. JSON-tiedostosta voi palauttaa kaiken, myös kuvien esikatselukuvat. CSV-tiedosto on luettavaksi taulukko-ohjelmassa (puolipiste-eroteltu)."));
   main.appendChild(btn("Vie kaikki (zip)","btn",()=>exportAll()));
@@ -5274,13 +5406,16 @@ function openRecipe(r,edit){ui.recipeId=r.id;ui.recipeEdit=edit;ui.view="recipe"
 function saveBadge(){
   const b=$("sstat"),S=window.FLSync;if(!b)return;
   const st=S?S.status():{state:"off"},set=(t,c,title)=>{b.textContent=t;b.className=c;b.title=title||""};
+  if(saveErr){set("Ei tallennettu laitteelle · napauta","err","Laitteen tallennustila on täynnä tai estetty");return}
   if(st.state==="off"||st.state==="signedout"&&!st.pending){set("","");return}
   if(st.state==="error")set("Ei tallennettu · napauta","err",st.msg);
   else if(st.state==="signedout")set("Ei tallennettu: et ole kirjautunut","err");
   else if(st.pending||st.state==="syncing")set(navigator.onLine===false?"Ei tallennettu: ei verkkoyhteyttä":"Tallennetaan…",navigator.onLine===false?"err":"wait");
   else set("Tallennettu","ok");
 }
-$("sstat").onclick=()=>{const S=window.FLSync;if(!S)return;const st=S.status();askYes("Ei tallennettu pilveen"+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
+$("sstat").onclick=()=>{
+  if(saveErr){ask("Viimeisintä muutosta ei voitu tallentaa tälle laitteelle: tallennustila on täynnä tai selain estää sen. Vie varmuuskopio nyt, ettei mitään katoa. Kuvien poistaminen ideoista vapauttaa tilaa.",null,()=>exportJson());return}
+  const S=window.FLSync;if(!S)return;const st=S.status();askYes("Ei tallennettu pilveen"+(st.msg?": "+st.msg:".")+" Yritetäänkö uudelleen nyt?",()=>S.syncNow&&S.syncNow())};
 // closing the tab or window while changes have not reached the cloud: the browser asks "Leave?" and lets you stay
 window.addEventListener("beforeunload",e=>{
   const S=window.FLSync;if(!S)return;const st=S.status();
@@ -5867,7 +6002,7 @@ function afterRemote(){
   if(ae&&ae.closest&&ae.closest(".dt")){ui.dataLater=true;return}
   render();
 }
-window.FLApp={state:state,afterRemote:afterRemote,keepRemoved:keepRemoved,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
+window.FLApp={state:state,afterRemote:afterRemote,keepRemoved:keepRemoved,toast:toast,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
 $("idlg").onclose=()=>{iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
 $("ipop").onclose=()=>{if(!$("idlg").open)iurls.splice(0).forEach(u=>URL.revokeObjectURL(u))};
@@ -5887,6 +6022,31 @@ if(vv){
 }
 
 undo.base=snapData();undo.nav=snapNav();
+// Unreadable data at start: take the newest automatic backup, before sync starts (sync waits for this)
+const appLoaded=(async()=>{
+  try{
+    if(loadNote==="corrupt"||loadNote==="new"){
+      const all=await Promise.race([bakList(),new Promise(r=>setTimeout(()=>r([]),2500))]);
+      const best=all.find(x=>String(x.k).indexOf("s-")!==0)||all[0];
+      if(best){const v=await bakGet(best.k);const d=v&&JSON.parse(v.json);
+        if(d){for(const k in state)delete state[k];Object.assign(state,sanitize(d));persist();undo.base=snapData();undo.nav=snapNav();render();
+          toast((loadNote==="corrupt"?"Tallennettuja tietoja ei voitu lukea. ":"Tietoja ei löytynyt. ")+"Palautettu automaattinen kopio "+new Date(best.at).toLocaleString("fi-FI")+".",7000)}}
+      else if(loadNote==="corrupt")toast("Tallennettuja tietoja ei voitu lukea. Alkuperäinen sisältö on tallessa; pilvessä olevat tiedot haetaan, jos olet kirjautunut.",7000);
+    }
+  }catch(e){logErr(e,"recover")}
+  bakOk=true;bakSoon();
+  try{const m=sessionStorage.getItem("fl-msg");if(m){sessionStorage.removeItem("fl-msg");toast(m,6000)}}catch(e){}
+})();
+window.FLApp.loaded=appLoaded;
+// The app open in two tabs: when the other one saves, this one takes its data, so neither overwrites the other
+window.addEventListener("storage",e=>{
+  if(e.key!==KEY||!e.newValue)return;let d;try{d=JSON.parse(e.newValue)}catch(x){return}
+  if(!d||typeof d!=="object")return;
+  const nv=snapNav();for(const k in state)delete state[k];Object.assign(state,sanitize(d),nv);
+  undo.base=snapData();undo.stack=[];undo.redo=[];undoBtn();
+  const ae=document.activeElement;if(ae&&ae.matches&&ae.matches("input,textarea")&&$("main").contains(ae))return;
+  render();
+});
 // reopen the view the app was left on (a recipe, a meal, settings ...), if it still exists
 try{const v=JSON.parse(localStorage.getItem(VKEY));if(v&&v.view){
   Object.assign(ui,{recipeId:v.recipeId||null,mealId:v.mealId||null,placeId:v.placeId||null});ui.view=v.view;
