@@ -433,6 +433,14 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .kr{flex:none;font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted);font-size:.9rem;text-align:right}
 .dog .krow.late .kr,.dog .krow.late .ks{color:var(--danger)}.dog .krow.soon .kr{color:var(--accent)}.dog .krow.on .kr{color:var(--accent)}.dog .krow.past .kt{color:var(--muted)}
 .dog .ktop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dog .kname{font-size:1.5rem;font-weight:700}.dog .kbig{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dog .krem{display:flex;align-items:flex-start;gap:8px;border-top:1px solid var(--line)}
+.dog .krem>input{flex:none;width:22px;height:22px;margin:11px 0 0 2px;accent-color:var(--accent);cursor:pointer}
+.dog .krem .krow{border-top:0;flex:1;min-width:0}
+.dog .krem.kdone .kt{text-decoration:line-through;color:var(--muted)}
+.dog .krem.late .kr,.dog .krem.late .ks{color:var(--danger)}.dog .krem.soon .kr{color:var(--accent)}
+.dog .kradd{display:flex;gap:6px;margin-top:8px}
+.dog .kradd input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit}
+.dog .kradd button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
 .dog .kdue{margin-top:10px;display:flex;flex-direction:column;gap:4px}
 .dog .kd{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding:6px 10px;border-radius:10px;background:var(--bg)}
 .dog .kd span:last-child{font-weight:600;text-align:right}.dog .kd.late{color:var(--danger);font-weight:600}.dog .kd.soon span:last-child,.dog .kd.on span:last-child{color:var(--accent)}
@@ -5146,6 +5154,7 @@ function setRemoved(a){try{localStorage.setItem(RKEY,JSON.stringify(a.slice(-40)
 //   w weighing {d, kg, note} · v vaccination {d, text, next, note} · c vet visit {d, text, place, note}
 //   m medication {text, dose, how, s, e, note} · f feeding {text, g (grams a day), n (meals a day), note}
 //   t trick {text, cmd (word or hand sign), lvl (one of KLVL), d, note}
+//   r reminder {text, due, rep (one of KREP), done, last (day last done), note}
 // Dates are "YYYY-MM-DD". Nothing here is linked to the other sections.
 const kcur=()=>state.klists.find(d=>d.id===state.kactive)||state.klists[0]||null;
 const kToday=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
@@ -5198,20 +5207,34 @@ function kForm(title,fields,o,go,del,kind){
   const first=f.querySelector("input,textarea");if(first&&!o.id)setTimeout(()=>first.focus(),50);
 }
 const KLVL=["Harjoittelussa","Osaa","Osaa varmasti"];
+// Muistilista: how often a thing comes back. [label, days, months]
+const KREP=[["Ei toistu",0,0],["Viikoittain",7,0],["2 viikon välein",14,0],["Kuukausittain",0,1],["3 kuukauden välein",0,3],["6 kuukauden välein",0,6],["Vuosittain",0,12]];
+const kRep=r=>KREP.find(x=>x[0]===r)||KREP[0];
+// the next time after a date: days or whole months (the 31st becomes the last day of a shorter month)
+function kNext(from,rep){
+  const R=kRep(rep),[y,m,d]=from.split("-").map(Number);let t;
+  if(R[1])t=new Date(y,m-1,d+R[1]);
+  else{t=new Date(y,m-1+R[2],1);t.setDate(Math.min(d,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()))}
+  return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+}
 const KF={
   w:{t:"Punnitus",f:[{k:"d",label:"Päivä",type:"date"},{k:"kg",label:"Paino (kg)",type:"num",ph:"esim. 12,4"},{k:"note",label:"Muistiinpano",type:"text"}],need:"kg"},
   v:{t:"Rokotus",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Rokote",type:"text",ph:"esim. Nobivac DHPPi + L4"},{k:"next",label:"Seuraava rokotus",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   c:{t:"Lääkärikäynti",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Syy",type:"text",ph:"esim. vuositarkastus"},{k:"place",label:"Klinikka / eläinlääkäri",type:"text"},{k:"note",label:"Mitä todettiin, ohjeet",type:"area"}],need:"text"},
   m:{t:"Lääkitys",f:[{k:"text",label:"Lääke",type:"text"},{k:"dose",label:"Annos",type:"text",ph:"esim. 1 tabletti, 50 mg"},{k:"how",label:"Kuinka usein",type:"text",ph:"esim. 2 kertaa päivässä"},{k:"s",label:"Alkaen",type:"date"},{k:"e",label:"Päättyy",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   t:{t:"Temppu",f:[{k:"text",label:"Temppu",type:"text",ph:"esim. istu, anna tassu, kieri"},{k:"cmd",label:"Käsky tai merkki",type:"text",ph:"esim. \"Istu!\" ja käsimerkki"},{k:"lvl",label:"Taso",type:"sel",opts:KLVL},{k:"d",label:"Opittu / aloitettu",type:"date"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. palkka nameilla"}],need:"text"},
+  r:{t:"Muistettava asia",f:[{k:"text",label:"Muistettava asia",type:"text",ph:"esim. madotus, osta ruokaa, trimmaus"},{k:"due",label:"Päivä (ei pakollinen)",type:"date"},{k:"rep",label:"Toistuu",type:"sel",opts:KREP.map(x=>x[0])},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   f:{t:"Ruokinta",f:[{k:"text",label:"Ruoka",type:"text",ph:"esim. kuivaruoka"},{k:"g",label:"Grammaa päivässä",type:"num"},{k:"n",label:"Annosta päivässä",type:"num",ph:"esim. 2"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. aamulla ja illalla"}],need:"text"}
 };
 function kEdit(dog,k,it){
-  const D=()=>state.klists.find(x=>x.id===dog.id)||dog,F=KF[k],o=it||{d:k==="m"?undefined:kToday(),s:k==="m"?kToday():undefined};
+  const D=()=>state.klists.find(x=>x.id===dog.id)||dog,F=KF[k],o=it||(k==="r"?{}:{d:k==="m"?undefined:kToday(),s:k==="m"?kToday():undefined});
   kForm((it?"":"Uusi ")+F.t.toLowerCase().replace(/^./,c=>it?c.toUpperCase():c),F.f,o,v=>{
     if(v[F.need]==null||v[F.need]===""){toast(F.need==="kg"?"Anna paino":"Anna nimi tai kuvaus");return false}
     const dd=D();let t=it&&dd.items.find(x=>x.id===it.id);if(!t){t={id:uid(),k:k};dd.items.push(t)}
-    F.f.forEach(x=>{const val=v[x.k];if(val==null||val==="")delete t[x.k];else t[x.k]=val});save();render();
+    F.f.forEach(x=>{const val=v[x.k];if(val==null||val==="")delete t[x.k];else t[x.k]=val});
+    if(k==="r"&&t.rep===KREP[0][0])delete t.rep;
+    if(k==="r"&&t.rep&&!t.due)t.due=kToday(); // something that repeats needs a day to count from
+    save();render();
   },it?()=>{const dd=D();dd.items=dd.items.filter(x=>x.id!==it.id);save();render()}:null,k);
 }
 function dogInfo(dog){
@@ -5257,9 +5280,44 @@ function renderDog(main){
   // the latest of each vaccine decides when it is next due
   const lastV={};I("v").forEach(v=>{const key=(v.text||"").toLowerCase();if(!lastV[key]||(v.d||"")>(lastV[key].d||""))lastV[key]=v});
   Object.values(lastV).filter(v=>v.next).forEach(v=>{const n=kDays(today,v.next);if(n<=45)due.push({cls:n<0?"late":"soon",t:"Rokotus: "+v.text,w:n<0?"myöhässä "+(-n)+" pv":n===0?"tänään":kDate(v.next)+" ("+n+" pv)"})});
+  I("r").filter(r=>!r.done&&r.due&&kDays(today,r.due)<=7).sort((a,b)=>a.due<b.due?-1:1).forEach(r=>{const n=kDays(today,r.due);due.push({cls:n<0?"late":"soon",t:"Muista: "+r.text,w:n<0?"myöhässä "+(-n)+" pv":n===0?"tänään":n===1?"huomenna":kDate(r.due)+" ("+n+" pv)"})});
   I("m").filter(m=>(!m.s||m.s<=today)&&(!m.e||m.e>=today)).forEach(m=>due.push({cls:"on",t:"Lääkitys: "+m.text,w:[m.dose,m.how].filter(Boolean).join(", ")+(m.e?"  ·  "+kDate(m.e)+" asti":"")}));
   if(due.length){const dl=el("div",{"class":"kdue"});due.forEach(d=>{const r=el("div",{"class":"kd "+d.cls});r.append(el("span",{},d.t),el("span",{},d.w));dl.appendChild(r)});hc.appendChild(dl)}
   const eb=btn("Muokkaa tietoja","bsplitb kinfo",()=>dogInfo(dog));hc.appendChild(eb);root.appendChild(hc);
+  // reminders: tick when done; one that repeats moves on to its next day
+  {
+    const rs=I("r"),open=rs.filter(r=>!r.done).sort((a,b)=>(a.due?0:1)-(b.due?0:1)||(a.due||"").localeCompare(b.due||"")),done=rs.filter(r=>r.done).sort((a,b)=>(b.last||"").localeCompare(a.last||""));
+    const late=open.filter(r=>r.due&&r.due<today).length;
+    const cr=card("Muistilista",null,"r",open.length?open.length+" muistettavaa"+(late?", "+late+" myöhässä":""):"");
+    const row=r=>{
+      const n=r.due?kDays(today,r.due):null,w=el("div",{"class":"krem"+(r.done?" kdone":"")+(n!=null&&n<0&&!r.done?" late":n!=null&&n<=7&&!r.done?" soon":"")});
+      const cb=el("input",{type:"checkbox","aria-label":(r.done?"Merkitse tekemättömäksi: ":"Merkitse tehdyksi: ")+r.text});cb.checked=!!r.done;
+      cb.onchange=()=>{const dd=state.klists.find(x=>x.id===dog.id)||dog,t=dd.items.find(x=>x.id===r.id);if(!t)return;
+        if(cb.checked){t.last=today;
+          if(t.rep){t.due=kNext(t.due&&t.due>today?t.due:today,t.rep);toast("Tehty. Seuraavan kerran "+kDate(t.due))}
+          else t.done=true}
+        else{delete t.done}
+        save();render()};
+      const b=el("button",{type:"button","class":"krow"});const a=el("span",{"class":"kmain"});a.append(el("span",{"class":"kt"},r.text));
+      const sub=[r.rep?"↻ "+r.rep.toLowerCase():"",r.done&&r.last?"Tehty "+kDate(r.last):r.last?"Viimeksi "+kDate(r.last):"",r.note].filter(Boolean).join("  ·  ");if(sub)a.appendChild(el("span",{"class":"ks"},sub));
+      b.append(a,el("span",{"class":"kr"},r.done?"":n==null?"":n<0?"myöhässä "+(-n)+" pv":n===0?"tänään":n===1?"huomenna":kDate(r.due)));
+      b.onclick=()=>kEdit(dog,"r",r);w.append(cb,b);cr.appendChild(w);
+    };
+    open.forEach(row);
+    if(!rs.length)cr.appendChild(el("div",{"class":"ks"},"Kirjaa asiat, jotka pitää muistaa: madotus, punkkilääke, ruoan tilaus, trimmaus. Lähestyvät näkyvät ylhäällä."));
+    // quick add: a name is enough, the date and repeat can be added by tapping the row
+    const f=el("form",{"class":"kradd"}),inp=el("input",{type:"text",placeholder:"Lisää muistettava asia",autocomplete:"off",autocapitalize:"sentences",enterkeyhint:"done","aria-label":"Lisää muistettava asia"});
+    sugAttach(inp,()=>kPast("r","text"));
+    f.append(inp,el("button",{type:"submit"},"Lisää"));
+    f.onsubmit=e=>{e.preventDefault();sugHide();const t=inp.value.trim();if(!t)return;const dd=state.klists.find(x=>x.id===dog.id)||dog;dd.items.push({id:uid(),k:"r",text:cap(t)});ui.kfocus="r";save();render()};
+    cr.appendChild(f);
+    if(done.length){
+      const all=ui.kall==="r";cr.appendChild(btn((all?"Piilota tehdyt":"Tehdyt ("+done.length+")"),"kmore",()=>{ui.kall=all?null:"r";render()}));
+      if(all){done.forEach(row);cr.appendChild(btn("Poista tehdyt","kmore",()=>{const dd=state.klists.find(x=>x.id===dog.id)||dog;dd.items=dd.items.filter(x=>!(x.k==="r"&&x.done));ui.kall=null;save();render()}))}
+    }
+    root.appendChild(cr);
+    if(ui.kfocus==="r"){ui.kfocus=null;requestAnimationFrame(()=>inp.focus())}
+  }
   // weight and growth
   const cw=card("Paino ja kasvu","Lisää punnitus","w",lastW?kKg(lastW.kg):"");
   if(ws.length){
