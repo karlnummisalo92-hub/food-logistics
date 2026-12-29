@@ -46,6 +46,12 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
+.subtabs{gap:4px;padding-top:0;margin-top:-4px}
+.subtabs[hidden]{display:none}
+.subtabs .tab{padding:5px 14px;font-size:.88rem;border-radius:999px}
+.subtabs .tab .tnum{margin-left:6px;font-size:.78rem;opacity:.75}
+.subtabs .tab .tnum.late{color:var(--danger);opacity:1;font-weight:700}
+.subtabs .tab[aria-selected="true"] .tnum.late{color:inherit}
 .tab{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:0 12px;height:35px;box-sizing:border-box;cursor:pointer;font-size:.86rem;font-weight:600;line-height:normal;color:var(--ink)}
 .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .tab.new{border-style:dashed;color:var(--muted)}
@@ -92,7 +98,7 @@ body[data-v="settings"] main .btn.sec{background:var(--surface);color:var(--ink)
 body[data-v="settings"] main .note,body[data-v="settings"] main p.note{max-width:62ch}
 @media (min-width:760px){
   /* tablets and computers: the page keeps a readable width in the middle, except where it needs room (forms, plans) */
-  header,#tabs{width:100%;max-width:920px;margin-left:auto;margin-right:auto}
+  header,#tabs,#subtabs{width:100%;max-width:920px;margin-left:auto;margin-right:auto}
   body:not([data-wide]) main{padding-left:max(16px,calc((100% - 888px)/2));padding-right:max(16px,calc((100% - 888px)/2))}
   body:not([data-wide]) main>.btn{max-width:420px}
   body[data-v="settings"] main{padding-left:max(16px,calc((100% - 720px)/2));padding-right:max(16px,calc((100% - 720px)/2))}
@@ -441,6 +447,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .kradd{display:flex;gap:6px;margin-top:8px}
 .dog .kradd input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit}
 .dog .kradd button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
+.dog button.kd{border:0;font:inherit;width:100%;text-align:left;cursor:pointer;color:inherit}
 .dog .kdue{margin-top:10px;display:flex;flex-direction:column;gap:4px}
 .dog .kd{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding:6px 10px;border-radius:10px;background:var(--bg)}
 .dog .kd span:last-child{font-weight:600;text-align:right}.dog .kd.late{color:var(--danger);font-weight:600}.dog .kd.soon span:last-child,.dog .kd.on span:last-child{color:var(--accent)}
@@ -609,6 +616,7 @@ body.ffull{overflow:hidden}
 <div id="sstat" role="status" aria-live="polite"></div>
 <header><button class="hbtn" id="back" aria-label="Takaisin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="segw"><div class="seg" id="seg" role="group" aria-label="Osio"><button type="button" data-m="food">Kauppalista</button><button type="button" data-m="todo">Todo</button><button type="button" data-m="logistics">Logistiikka</button><button type="button" data-m="ideas">Ideat</button><button type="button" data-m="data">Data</button><button type="button" data-m="planner">Suunnittelu</button><button type="button" data-m="budget">Budjetti</button><button type="button" data-m="dog">Koira</button></div><button type="button" class="sega l" hidden tabindex="-1" aria-label="Edelliset osiot"></button><button type="button" class="sega r" hidden tabindex="-1" aria-label="Lisää osioita"></button></div><h1 id="title" hidden></h1><button class="hbtn" id="meals">Ateriat</button><button class="hbtn" id="stock">Ainesosat</button><button class="hbtn" id="recipes">Reseptit</button><button class="hbtn" id="moves" hidden>Siirrot</button><span class="hgrp"><button class="hbtn hund" id="undob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span id="undon"></span></button><button class="hbtn hund" id="redob" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span id="redon"></span></button><button class="hbtn" id="setb" aria-label="Asetukset" title="Asetukset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Listasi"></nav>
+<nav class="tabs subtabs" id="subtabs" role="tablist" aria-label="Näkymä" hidden></nav>
 <main id="main"></main>
 <form id="add" autocomplete="off">
   <button type="button" id="symb" aria-label="Lisää symboli" title="Symbolit" aria-expanded="false">&#x2192;&#x2605;</button>
@@ -689,7 +697,7 @@ function keepView(){try{localStorage.setItem(VKEY,JSON.stringify({view:ui.view,r
 function stored(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify();if(typeof gcAuto==="function"&&!gcBusy)gcAuto()}
 // ---- Undo: the Kumoa button at the top steps back through the last changes (up to UNDO_MAX).
 // Each change keeps a copy of the data as it was before it; moving between sections and lists isn't a change.
-const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive","bactive","kactive"];
+const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive","bactive","kactive","ksub"];
 const undo={stack:[],redo:[],base:null,nav:null,at:0};
 function snapData(){const o={};for(const k in state)if(NAV.indexOf(k)<0)o[k]=state[k];return JSON.stringify(o)}
 function snapNav(){const o={};NAV.forEach(k=>{if(k in state)o[k]=state[k]});return o}
@@ -964,6 +972,7 @@ function renderView(){
   const v=ui.view,cur=current(),main=$("main");
   const lv=v==="list";
   $("back").hidden=lv;$("seg").hidden=!lv;$("title").hidden=lv;$("setb").hidden=!lv;
+  $("subtabs").hidden=!(lv&&isDog()&&kcur());
   $("meals").hidden=!lv||state.mode!=="food";$("stock").hidden=!lv||state.mode!=="food";$("recipes").hidden=!lv||state.mode!=="food";$("moves").hidden=!lv||!logi();
   const np=state.moves.filter(m=>!m.done).length;$("moves").textContent="Siirrot"+(np?" ("+np+")":"")+" \u25BE";
   $("stock").textContent="Ainesosat \u25BE";$("meals").textContent="Ateriat \u25BE";
@@ -977,12 +986,12 @@ function renderView(){
   if($("add").hidden||(symTarget&&!symTarget.isConnected))symOpen(false,null);else symPlace();
   $("newItem").placeholder=(v==="meal"||v==="stock")?"Lisää ainesosa":v==="place"?"Lisää tavara tähän paikkaan":ideas()?"Lisää idea tai liitä linkki":"Lisää kohta";
   // redrawing the same view keeps where it was scrolled to (emptying main used to send it back to the top)
-  const sk=v+"|"+state.mode+"|"+(cur&&cur.id||"")+"|"+(ui.recipeId||"")+(ui.mealId||"")+(ui.placeId||""),keepTop=ui.sk===sk?main.scrollTop:0;ui.sk=sk;
+  const sk=v+"|"+state.mode+"|"+(isDog()?(state.kactive||"")+(state.ksub||""):"")+"|"+(cur&&cur.id||"")+"|"+(ui.recipeId||"")+(ui.mealId||"")+(ui.placeId||""),keepTop=ui.sk===sk?main.scrollTop:0;ui.sk=sk;
   main.textContent="";
   if(v==="list"&&isData()){renderFormTabs();renderData(main)}
   else if(v==="list"&&isPlan()){renderPlanTabs();renderPlan(main)}
   else if(v==="list"&&isBud()){renderBudTabs();renderBudget(main)}
-  else if(v==="list"&&isDog()){renderDogTabs();renderDog(main)}
+  else if(v==="list"&&isDog()){renderDogTabs();renderDogSub();renderDog(main)}
   else if(v==="list"){renderTabs(cur);renderList(main,cur)}
   else if(v==="meals"){$("title").textContent="Ateriat";renderMeals(main)}
   else if(v==="recipes"){$("title").textContent="Reseptit";renderRecipes(main)}
@@ -1330,21 +1339,29 @@ function tabArrows(tabs,arr,curId,sl){
 // (or flick) to change list, or drag back and let go to stay.
 (function(){
   let g=null; // the gesture in progress
-  const skip=el=>el&&el.closest&&el.closest("input:not([type=checkbox]),textarea,select,button,a,.grip,.qwrap,.qanchor,dialog,#sympop,.tsel,[contenteditable=true]");
+  // a swipe may start on a row or a button (moving the finger cancels the tap), but not in a field or on a drag handle
+  const skip=el=>el&&el.closest&&el.closest("input:not([type=checkbox]),textarea,select,.grip,.qgrip,.qwrap,.qanchor,dialog,#sympop,.tsel,[contenteditable=true]");
+  // what a swipe moves between: the lists of a section (in tab order), or the two views of a dog
+  function pager(){
+    if(ui.view!=="list"||isData()||isPlan()||isBud())return null;
+    if(isDog()){if(!kcur())return null;const subs=KSUBS.map(x=>x[0]);
+      return{i:subs.indexOf(ksub()),n:subs.length,go:j=>{state.ksub=subs[j];nav()},draw:(pv,j)=>renderDog(pv,subs[j]),tabs:$("subtabs")}}
+    const arr=L();return{i:arr.findIndex(l=>l.id===state[AK()]),n:arr.length,go:j=>{state[AK()]=arr[j].id;nav()},draw:(pv,j)=>renderList(pv,arr[j]),tabs:$("tabs")};
+  }
   const scrollsX=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+2){const o=getComputedStyle(n).overflowX;if(o==="auto"||o==="scroll")return true}}return false};
-  const ok=()=>ui.view==="list"&&!isData()&&!isPlan()&&!isBud()&&!isDog()&&!ui.qopen&&!document.body.classList.contains("is-dragging");
+  const ok=()=>!ui.qopen&&!document.body.classList.contains("is-dragging")&&!!pager();
   const main=()=>$("main");
   function preview(d){ // d=+1 next list, -1 previous
     if(g.pv&&g.pd===d)return;if(g.pv){g.pv.remove();g.pv=null}
-    g.pd=d;const arr=L(),j=g.i+d;if(j<0||j>=arr.length)return;
+    g.pd=d;const j=g.i+d;if(j<0||j>=g.p.n)return;
     const r=main().getBoundingClientRect(),pv=document.createElement("main");pv.className="swprev";pv.setAttribute("aria-hidden","true");
     Object.assign(pv.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
-    try{renderList(pv,arr[j])}catch(e){}
+    try{g.p.draw(pv,j)}catch(e){}
     pv.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
     document.body.appendChild(pv);g.pv=pv;
   }
   function place(dx){
-    const w=g.w,arr=L(),d=dx<0?1:-1,has=g.i+d>=0&&g.i+d<arr.length;
+    const w=g.w,d=dx<0?1:-1,has=g.i+d>=0&&g.i+d<g.p.n;
     if(dx!==0)preview(d);
     const x=has?dx:dx*.3; // no list that way: the page only gives a little
     main().style.transform="translateX("+x+"px)";
@@ -1356,7 +1373,7 @@ function tabArrows(tabs,arr,curId,sl){
     if(go){m.style.transform="translateX("+(d>0?-w:w)+"px)";pv.style.transform="translateX(0)"}
     else{m.style.transform="translateX(0)";if(pv)pv.style.transform="translateX("+(d>0?w:-w)+"px)"}
     setTimeout(()=>{
-      if(go){const arr=L();state[AK()]=arr[cur.i+d].id;nav();render();const tb=$("tabs").querySelector('[aria-selected="true"]');if(tb)tb.scrollIntoView({inline:"nearest",block:"nearest"})}
+      if(go){cur.p.go(cur.i+d);render();const tb=cur.p.tabs.querySelector('[aria-selected="true"]');if(tb)tb.scrollIntoView({inline:"nearest",block:"nearest"})}
       m.style.transition="";m.style.transform="";if(pv)pv.remove();
     },210);
   }
@@ -1364,8 +1381,8 @@ function tabArrows(tabs,arr,curId,sl){
     if(g&&g.lock==="x")return;g=null;
     if(e.touches.length!==1||!ok())return;
     const tg=e.target;if(!main().contains(tg)||skip(tg)||scrollsX(tg))return;
-    const i=L().findIndex(l=>l.id===state[AK()]);if(i<0)return;
-    const t=e.touches[0];g={x:t.clientX,y:t.clientY,i,w:main().clientWidth,lock:null,dx:0,hist:[[Date.now(),t.clientX]]};
+    const p=pager();if(!p||p.i<0)return;
+    const t=e.touches[0];g={p,x:t.clientX,y:t.clientY,i:p.i,w:main().clientWidth,lock:null,dx:0,hist:[[Date.now(),t.clientX]]};
   },{passive:true});
   document.addEventListener("touchmove",e=>{
     if(!g)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
@@ -1380,7 +1397,7 @@ function tabArrows(tabs,arr,curId,sl){
   const end=()=>{
     if(!g)return;if(g.lock!=="x"){g=null;return}
     const h=g.hist,a=h[0],b=h[h.length-1],v=(b[1]-a[1])/Math.max(1,b[0]-a[0]); // px per ms
-    const d=g.dx<0?1:-1,arr=L(),has=g.i+d>=0&&g.i+d<arr.length&&g.pv;
+    const d=g.dx<0?1:-1,has=g.i+d>=0&&g.i+d<g.p.n&&g.pv;
     const go=has&&(Math.abs(g.dx)>g.w*.33||(Math.abs(g.dx)>30&&Math.abs(v)>.35&&Math.sign(v)===Math.sign(g.dx)));
     finish(go);
   };
@@ -5168,6 +5185,18 @@ function kAge(born,at){
   const y=Math.floor(m/12),r=m%12;return (y?y+" v":"")+(y&&r?" ":"")+(r?r+" kk":"");
 }
 function newDog(name){const d={id:uid(),name:name,items:[],x:{kind:"dog"}};state.klists.push(d);state.kactive=d.id;save();render()}
+// Koira has two views of the chosen dog, as tabs under the dogs: everything else, and the reminders
+const KSUBS=[["gen","Yleiset"],["rem","Muistilista"]];
+const ksub=()=>KSUBS.some(x=>x[0]===state.ksub)?state.ksub:"gen";
+function renderDogSub(){
+  const t=$("subtabs"),dog=kcur();t.textContent="";if(!dog)return;
+  const today=kToday(),open=dog.items.filter(i=>i.k==="r"&&!i.done),late=open.filter(r=>r.due&&r.due<today).length;
+  KSUBS.forEach(([k,name])=>{
+    const b=el("button",{"class":"tab",role:"tab","aria-selected":String(ksub()===k)},name);
+    if(k==="rem"&&open.length)b.appendChild(el("span",{"class":"tnum"+(late?" late":""),"aria-label":open.length+" muistettavaa"+(late?", "+late+" myöhässä":"")},String(open.length)));
+    b.onclick=()=>{state.ksub=k;nav();render()};t.appendChild(b);
+  });
+}
 function renderDogTabs(){
   const tabs=$("tabs"),cur=kcur(),sl=tabs.scrollLeft;tabs.textContent="";
   state.klists.forEach(d=>{const t=el("button",{"class":"tab",role:"tab","aria-selected":String(!!cur&&d.id===cur.id)},d.name);t.onclick=()=>{state.kactive=d.id;nav();render()};tabs.appendChild(t)});
@@ -5254,7 +5283,8 @@ function kChart(ws,born){
   lab(ws[0].d,L,"start");if(ws.length>1)lab(ws[ws.length-1].d,W-R,"end");
   return svg;
 }
-function renderDog(main){
+function renderDog(main,sub){
+  sub=sub||ksub();
   const dog=kcur();
   if(!dog){const e=el("div",{"class":"empty"});e.append(el("div",{},"Koiran rokotukset, lääkärikäynnit, lääkitykset, ruokinta sekä painon ja kasvun seuranta yhdessä paikassa."));
     const w=el("div",{"class":"bud"}),r=el("div",{"class":"bstart"});r.appendChild(newBtn("Lisää koira","btn pri","list","Koiran nimi","",newDog));w.appendChild(r);e.appendChild(w);main.appendChild(e);return}
@@ -5280,12 +5310,14 @@ function renderDog(main){
   // the latest of each vaccine decides when it is next due
   const lastV={};I("v").forEach(v=>{const key=(v.text||"").toLowerCase();if(!lastV[key]||(v.d||"")>(lastV[key].d||""))lastV[key]=v});
   Object.values(lastV).filter(v=>v.next).forEach(v=>{const n=kDays(today,v.next);if(n<=45)due.push({cls:n<0?"late":"soon",t:"Rokotus: "+v.text,w:n<0?"myöhässä "+(-n)+" pv":n===0?"tänään":kDate(v.next)+" ("+n+" pv)"})});
-  I("r").filter(r=>!r.done&&r.due&&kDays(today,r.due)<=7).sort((a,b)=>a.due<b.due?-1:1).forEach(r=>{const n=kDays(today,r.due);due.push({cls:n<0?"late":"soon",t:"Muista: "+r.text,w:n<0?"myöhässä "+(-n)+" pv":n===0?"tänään":n===1?"huomenna":kDate(r.due)+" ("+n+" pv)"})});
+  I("r").filter(r=>!r.done&&r.due&&kDays(today,r.due)<=7).sort((a,b)=>a.due<b.due?-1:1).forEach(r=>{const n=kDays(today,r.due);due.push({go:"rem",cls:n<0?"late":"soon",t:"Muista: "+r.text,w:n<0?"myöhässä "+(-n)+" pv":n===0?"tänään":n===1?"huomenna":kDate(r.due)+" ("+n+" pv)"})});
   I("m").filter(m=>(!m.s||m.s<=today)&&(!m.e||m.e>=today)).forEach(m=>due.push({cls:"on",t:"Lääkitys: "+m.text,w:[m.dose,m.how].filter(Boolean).join(", ")+(m.e?"  ·  "+kDate(m.e)+" asti":"")}));
-  if(due.length){const dl=el("div",{"class":"kdue"});due.forEach(d=>{const r=el("div",{"class":"kd "+d.cls});r.append(el("span",{},d.t),el("span",{},d.w));dl.appendChild(r)});hc.appendChild(dl)}
-  const eb=btn("Muokkaa tietoja","bsplitb kinfo",()=>dogInfo(dog));hc.appendChild(eb);root.appendChild(hc);
+  if(due.length){const dl=el("div",{"class":"kdue"});due.forEach(d=>{const r=el(d.go?"button":"div",d.go?{type:"button","class":"kd kgo "+d.cls}:{"class":"kd "+d.cls});r.append(el("span",{},d.t),el("span",{},d.w));
+    if(d.go)r.onclick=()=>{state.ksub=d.go;nav();render()}; // a reminder opens the Muistilista
+    dl.appendChild(r)});hc.appendChild(dl)}
+  const eb=btn("Muokkaa tietoja","bsplitb kinfo",()=>dogInfo(dog));hc.appendChild(eb);
   // reminders: tick when done; one that repeats moves on to its next day
-  {
+  if(sub==="rem"){
     const rs=I("r"),open=rs.filter(r=>!r.done).sort((a,b)=>(a.due?0:1)-(b.due?0:1)||(a.due||"").localeCompare(b.due||"")),done=rs.filter(r=>r.done).sort((a,b)=>(b.last||"").localeCompare(a.last||""));
     const late=open.filter(r=>r.due&&r.due<today).length;
     const cr=card("Muistilista",null,"r",open.length?open.length+" muistettavaa"+(late?", "+late+" myöhässä":""):"");
@@ -5317,7 +5349,9 @@ function renderDog(main){
     }
     root.appendChild(cr);
     if(ui.kfocus==="r"){ui.kfocus=null;requestAnimationFrame(()=>inp.focus())}
+    return;
   }
+  root.appendChild(hc);
   // weight and growth
   const cw=card("Paino ja kasvu","Lisää punnitus","w",lastW?kKg(lastW.kg):"");
   if(ws.length){
