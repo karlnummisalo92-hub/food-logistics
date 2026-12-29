@@ -5459,9 +5459,11 @@ function renderDog(main,sub){
   top.appendChild(L);if(lastW)top.appendChild(el("div",{"class":"kbig"},kKg(lastW.kg)));hc.appendChild(top);
   {const olds=(x.images||[]).filter(i=>i!==dogPic(x));
     if((x.images||[]).length){const st=el("div",{"class":"kpics",role:"list","aria-label":"Aiemmat profiilikuvat"});
-      // + adds pictures from the phone to this row
-      const fi=el("input",{type:"file",accept:"image/*",multiple:"multiple"});fi.hidden=true;fi.onchange=()=>{const fs=fi.files;if(fs&&fs.length)dogPicsAdd(dog,fs);fi.value=""};
-      const ad=el("button",{type:"button","class":"kpic kadd","aria-label":"Lisää kuvia galleriasta"});ad.append(el("b",{},"+"),el("span",{},"Lisää"));ad.onclick=()=>fi.click();st.append(ad,fi);
+      // the first two add pictures to this row: one taken with the camera, or ones from the gallery
+      const add=(cam,sym,lab,aria)=>{const fi=el("input",cam?{type:"file",accept:"image/*",capture:"environment"}:{type:"file",accept:"image/*",multiple:"multiple"});fi.hidden=true;
+        fi.onchange=()=>{const fs=fi.files;if(fs&&fs.length)dogPicsAdd(dog,fs);fi.value=""};
+        const ad=el("button",{type:"button","class":"kpic kadd","aria-label":aria});ad.append(el("b",{},sym),el("span",{},lab));ad.onclick=()=>fi.click();st.append(ad,fi)};
+      add(true,"\u{1F4F7}\uFE0E","Kamera","Ota kuva kameralla");add(false,"+","Galleria","Lisää kuvia galleriasta");
       olds.forEach(i=>{const b=el("button",{type:"button","class":"kpic",role:"listitem","aria-label":"Aiempi profiilikuva"+(x.imgd&&x.imgd[i]?", lisätty "+kDate(x.imgd[i]):"")}),im=el("img",{alt:"",loading:"lazy",draggable:"false"});
         b.appendChild(im);if(x.imgd&&x.imgd[i])b.appendChild(el("span",{},kDate(x.imgd[i])));
         idbGet(i).then(bl=>{if(bl){const u=URL.createObjectURL(bl);iurls.push(u);im.src=u}}).catch(()=>{});
