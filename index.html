@@ -457,7 +457,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .ktx span{width:20px;height:20px;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.3);background:rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}
 .dog .ktx input:checked+span{border:0;box-shadow:none;background:none}
 .dog .ktx input:checked+span::before{content:"\2020";color:var(--ink);font-size:1.35rem;font-weight:700;font-family:Georgia,"Times New Roman",serif;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
-.dog .ktoy .kdays{white-space:pre-wrap}
+.dog .ktoy .kdays{white-space:nowrap}
 .dog .ktx input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .dog .ktoy.kgone .ktpic img{filter:grayscale(1);opacity:.55}
 .dog .ktoy.kgone .ktn{color:var(--muted)}
@@ -5324,7 +5324,7 @@ const KF={
   c:{t:"Lääkärikäynti",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Syy",type:"text",ph:"esim. vuositarkastus"},{k:"place",label:"Klinikka / eläinlääkäri",type:"text"},{k:"note",label:"Mitä todettiin, ohjeet",type:"area"}],need:"text"},
   m:{t:"Lääkitys",f:[{k:"text",label:"Lääke",type:"text"},{k:"dose",label:"Annos",type:"text",ph:"esim. 1 tabletti, 50 mg"},{k:"how",label:"Kuinka usein",type:"text",ph:"esim. 2 kertaa päivässä"},{k:"s",label:"Alkaen",type:"date"},{k:"e",label:"Päättyy",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   t:{t:"Temppu",f:[{k:"text",label:"Temppu",type:"text",ph:"esim. istu, anna tassu, kieri"},{k:"cmd",label:"Käsky tai merkki",type:"text",ph:"esim. \"Istu!\" ja käsimerkki"},{k:"lvl",label:"Taso",type:"sel",opts:KLVL},{k:"s",label:"Aloitettu",type:"date"},{k:"ld",label:"Opittu",type:"date"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. palkka nameilla"}],need:"text"},
-  y:{t:"Lelu",f:[{k:"img",label:"Kuva",type:"img"},{k:"text",label:"Lelun nimi",type:"text",ph:"esim. Pupu, Possu, Pallo"},{k:"what",label:"Mikä lelu",type:"text",ph:"esim. harmaa pehmopupu"},{k:"st",label:"Tila",type:"sel",opts:[["0","Opettelee nimeä"],["1","Tunnistaa nimen"],["2","Tunnistaa varmasti"],["new","Ei vielä annettu koiralle"],["gone","Tuhoutunut"]]},{k:"gv",label:"Annettu koiralle (*)",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
+  y:{t:"Lelu",f:[{k:"img",label:"Kuva",type:"img"},{k:"text",label:"Lelun nimi",type:"text",ph:"esim. Pupu, Possu, Pallo"},{k:"what",label:"Mikä lelu",type:"text",ph:"esim. harmaa pehmopupu"},{k:"st",label:"Tila",type:"sel",opts:[["0","Opettelee nimeä"],["1","Tunnistaa nimen"],["2","Tunnistaa varmasti"],["new","Ei vielä annettu koiralle"],["gone","Tuhoutunut"]]},{k:"gv",label:"Annettu koiralle (*)",type:"date"},{k:"gd",label:"Tuhoutunut (\u2020)",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   r:{t:"Muistettava asia",f:[{k:"text",label:"Muistettava asia",type:"text",ph:"esim. madotus, osta ruokaa, trimmaus"},{k:"due",label:"Päivä (ei pakollinen)",type:"date"},{k:"rep",label:"Toistuu",type:"sel",opts:KREP.map(x=>x[0])},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   f:{t:"Ruokinta",f:[{k:"text",label:"Ruoka",type:"text",ph:"esim. kuivaruoka"},{k:"g",label:"Grammaa päivässä",type:"num"},{k:"n",label:"Annosta päivässä",type:"num",ph:"esim. 2"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. aamulla ja illalla"}],need:"text"}
 };
@@ -5332,7 +5332,7 @@ function kEdit(dog,k,it){
   const D=()=>state.klists.find(x=>x.id===dog.id)||dog,F=k==="r"?remFields(dog,it):KF[k];
   let o=it||(k==="r"?{l:remCur(dog)}:k==="y"?{}:k==="t"?{s:kToday()}:{d:k==="m"?undefined:kToday(),s:k==="m"?kToday():undefined});
   if(it&&k==="t")o=Object.assign({},it,tDays(it));
-  if(it&&k==="y")o=Object.assign({},it,{img:(it.images||[])[0]||"",st:it.gone?"gone":it.ng?"new":String(Math.max(0,YLVL.indexOf(it.lvl||YLVL[0])))});
+  if(it&&k==="y")o=Object.assign({},it,{img:(it.images||[])[0]||"",st:it.gone?"gone":it.ng?"new":String(Math.max(0,YLVL.indexOf(it.lvl||YLVL[0]))),gd:it.gone||""});
   const oldLvl=it&&it.lvl,oldImgs=(it&&it.images||[]).slice();
   kForm((it?"":"Uusi ")+F.t.toLowerCase().replace(/^./,c=>it?c.toUpperCase():c),F.f,o,v=>{
     if(v[F.need]==null||v[F.need]===""){toast(F.need==="kg"?"Anna paino":"Anna nimi tai kuvaus");return false}
@@ -5347,9 +5347,10 @@ function kEdit(dog,k,it){
       if(it&&KLVL.indexOf(oldLvl||KLVL[0])===0&&KLVL.indexOf(t.lvl||KLVL[0])>0&&!t.ld)t.ld=kToday()} // learned just now
     if(k==="y"){if(t.img)t.images=[t.img];else delete t.images;delete t.img; // the picture is kept like an idea's, so it syncs too
       // Tila: whether the dog knows the name (the toy is in use), not given yet, or destroyed; the name level is kept meanwhile
-      const st=t.st;delete t.st;
+      // a day put in Tuhoutunut for a toy that wasn't destroyed marks it destroyed, as choosing it in Tila does
+      const gd=t.gd;delete t.gd;const st=t.st==="new"||t.st==="gone"||!gd||(it&&it.gone)?t.st:"gone";delete t.st;
       if(st==="new"){t.ng=1;delete t.gone}
-      else if(st==="gone"){if(!t.gone)t.gone=kToday();delete t.ng}
+      else if(st==="gone"){t.gone=gd||t.gone||kToday();delete t.ng}
       else{t.lvl=YLVL[+st]||YLVL[0];if(t.ng&&!t.gv&&!v.gv)t.gv=kToday();delete t.ng;delete t.gone}
       dropIds(oldImgs.filter(id=>!(t.images||[]).includes(id)))}
     save();render();
@@ -5592,8 +5593,9 @@ function toyTile(dog,y,g,D){
   cb.onchange=()=>{const t=D().items.find(i=>i.id===y.id);if(!t)return;if(cb.checked){t.gone=kToday();delete t.ng}else delete t.gone;save();render();
     toast(cb.checked?"\u201D"+y.text+"\u201D siirretty tuhoutuneisiin":"\u201D"+y.text+"\u201D palautettu leluihin")};
   if(!y.ng||y.gone)pic.appendChild(x); // one not given yet can't be lost yet
-  const sub=[y.what,y.gone||y.ng?"":y.lvl||YLVL[0]].filter(Boolean).join("  ·  "),days=[y.gv?"* "+kDate(y.gv):"",y.gone?"\u2020 "+kDate(y.gone):""].filter(Boolean).join("   ");
-  w.append(pic,el("span",{"class":"ktn"},y.text));if(sub)w.appendChild(el("span",{"class":"ks"},sub));if(days)w.appendChild(el("span",{"class":"ks kdays"},days));
+  const sub=[y.what,y.gone||y.ng?"":y.lvl||YLVL[0]].filter(Boolean).join("  ·  "),days=[y.gv?"*\u00A0"+kDate(y.gv):"",y.gone?"\u2020\u00A0"+kDate(y.gone):""].filter(Boolean);
+  w.append(pic,el("span",{"class":"ktn"},y.text));if(sub)w.appendChild(el("span",{"class":"ks"},sub));
+  days.forEach(d=>w.appendChild(el("span",{"class":"ks kdays"},d))); // each day on a line of its own
   if(y.note)w.appendChild(el("span",{"class":"ks"},y.note));
   if(y.ng&&!y.gone){ // given now: to the toys in use
     const gb=btn("Annettu","ktgive",()=>{const t=D().items.find(i=>i.id===y.id);if(!t)return;delete t.ng;if(!t.gv)t.gv=kToday();save();render();toast("\u201D"+y.text+"\u201D annettu koiralle")});
