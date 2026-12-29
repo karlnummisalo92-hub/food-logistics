@@ -49,9 +49,13 @@ h1{margin:0;font-size:1.35rem;letter-spacing:-.01em;flex:1;overflow-wrap:anywher
 .subtabs{gap:4px;padding-top:0;margin-top:-4px}
 .subtabs[hidden]{display:none}
 .subtabs .tab{padding:5px 14px;font-size:.88rem;border-radius:999px}
-.subtabs .tab .tnum{margin-left:6px;font-size:.78rem;opacity:.75}
-.subtabs .tab .tnum.late{color:var(--danger);opacity:1;font-weight:700}
-.subtabs .tab[aria-selected="true"] .tnum.late{color:inherit}
+.subtabs .tab .tnum,.krls .tab .tnum{margin-left:6px;font-size:.78rem;opacity:.75}
+.subtabs .tab .tnum.late,.krls .tab .tnum.late{color:var(--danger);opacity:1;font-weight:700}
+.subtabs .tab[aria-selected="true"] .tnum.late,.krls .tab[aria-pressed="true"] .tnum.late{color:inherit}
+.dog .krls{padding:2px 0 12px}
+.dog .krcard .bhead{justify-content:flex-start;align-items:center}
+.dog .krcard .bhead h3{margin-right:auto}
+.dog .krcard .bhead .more{background:none;border:0;color:var(--accent);cursor:pointer;padding:2px 4px;margin:-4px -4px -4px 4px;font-weight:600;font-size:1.3rem;line-height:1;min-width:36px}
 .tab{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:0 12px;height:35px;box-sizing:border-box;cursor:pointer;font-size:.86rem;font-weight:600;line-height:normal;color:var(--ink)}
 .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .tab.new{border-style:dashed;color:var(--muted)}
@@ -700,7 +704,7 @@ function keepView(){try{localStorage.setItem(VKEY,JSON.stringify({view:ui.view,r
 function stored(){try{localStorage.setItem("fl-edited-v1",String(Date.now()))}catch(e){}persist();if(window.FLSync)window.FLSync.notify();if(typeof gcAuto==="function"&&!gcBusy)gcAuto()}
 // ---- Undo: the Kumoa button at the top steps back through the last changes (up to UNDO_MAX).
 // Each change keeps a copy of the data as it was before it; moving between sections and lists isn't a change.
-const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive","bactive","kactive","ksub"];
+const UNDO_MAX=10,NAV=["mode","active","lactive","iactive","tactive","dactive","pactive","bactive","kactive","ksub","krl"];
 const undo={stack:[],redo:[],base:null,nav:null,at:0};
 function snapData(){const o={};for(const k in state)if(NAV.indexOf(k)<0)o[k]=state[k];return JSON.stringify(o)}
 function snapNav(){const o={};NAV.forEach(k=>{if(k in state)o[k]=state[k]});return o}
@@ -5265,24 +5269,28 @@ const KF={
   f:{t:"Ruokinta",f:[{k:"text",label:"Ruoka",type:"text",ph:"esim. kuivaruoka"},{k:"g",label:"Grammaa päivässä",type:"num"},{k:"n",label:"Annosta päivässä",type:"num",ph:"esim. 2"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. aamulla ja illalla"}],need:"text"}
 };
 function kEdit(dog,k,it){
-  const D=()=>state.klists.find(x=>x.id===dog.id)||dog,F=k==="r"?remFields(dog,it):KF[k],o=it||(k==="r"?{}:{d:k==="m"?undefined:kToday(),s:k==="m"?kToday():undefined});
+  const D=()=>state.klists.find(x=>x.id===dog.id)||dog,F=k==="r"?remFields(dog,it):KF[k],o=it||(k==="r"?{l:remCur(dog)}:{d:k==="m"?undefined:kToday(),s:k==="m"?kToday():undefined});
   kForm((it?"":"Uusi ")+F.t.toLowerCase().replace(/^./,c=>it?c.toUpperCase():c),F.f,o,v=>{
     if(v[F.need]==null||v[F.need]===""){toast(F.need==="kg"?"Anna paino":"Anna nimi tai kuvaus");return false}
     const dd=D();let t=it&&dd.items.find(x=>x.id===it.id);if(!t){t={id:uid(),k:k};dd.items.push(t)}
     F.f.forEach(x=>{const val=v[x.k];if(val==null||val==="")delete t[x.k];else t[x.k]=val});
     if(k==="r"&&t.rep===KREP[0][0])delete t.rep;
     if(k==="r"&&!t.p)delete t.dw;
+    if(k==="r"){const pp=t.p&&dd.items.find(x=>x.id===t.p);if(pp)t.l=remListOf(dd,pp); // a sub-item is on its parent's list
+      else dd.items.forEach(x=>{if(x.k==="r"&&x.p===t.id){if(t.l)x.l=t.l;else delete x.l}})} // and moves with it
     if(k==="r"&&t.rep&&!t.due)t.due=kToday(); // something that repeats needs a day to count from
     save();render();
-  },it?()=>{const dd=D();dd.items=dd.items.filter(x=>x.id!==it.id);if(k==="r")dd.items.forEach(x=>{if(x.p===it.id){delete x.p;delete x.dw}});save();render()}:null,k);
+  },it?()=>{const dd=D();dd.items=dd.items.filter(x=>x.id!==it.id);if(k==="r"){const l=remListOf(dd,it);dd.items.forEach(x=>{if(x.p===it.id){x.l=l;delete x.p;delete x.dw}})}save();render()}:null,k);
 }
 // the reminder form, with "Kohdan alla" (put it under another reminder) when that is possible
 function remFields(dog,it){
-  const F=KF.r,rs=dog.items.filter(x=>x.k==="r"),hasKids=it&&rs.some(x=>x.p===it.id);
-  if(hasKids)return F;
-  const parents=rs.filter(x=>!x.p&&!x.done&&(!it||x.id!==it.id));
-  if(!parents.length&&!(it&&it.p))return F;
-  return Object.assign({},F,{f:F.f.concat([{k:"p",label:"Kohdan alla",type:"sel",opts:[["","\u2013 ei, oma kohta"]].concat(parents.map(x=>[x.id,x.text]))}])});
+  const F=KF.r,rs=dog.items.filter(x=>x.k==="r"),ls=remLists(dog),lid=it?remListOf(dog,it,ls):remCur(dog),f=F.f.slice();
+  if(ls.length>1&&!(it&&it.p))f.push({k:"l",label:"Lista",type:"sel",opts:ls.map(l=>[l.id,l.name])});
+  if(!(it&&rs.some(x=>x.p===it.id))){ // one with sub-items of its own can't go under another
+    const parents=rs.filter(x=>!x.p&&!x.done&&(!it||x.id!==it.id)&&remListOf(dog,x,ls)===lid);
+    if(parents.length||(it&&it.p))f.push({k:"p",label:"Kohdan alla",type:"sel",opts:[["","\u2013 ei, oma kohta"]].concat(parents.map(x=>[x.id,x.text]))});
+  }
+  return f.length===F.f.length?F:Object.assign({},F,{f:f});
 }
 function dogInfo(dog){
   kForm("Koiran tiedot",[{k:"name",label:"Nimi",type:"text"},{k:"breed",label:"Rotu",type:"text"},{k:"born",label:"Syntymäpäivä",type:"date"},{k:"sex",label:"Sukupuoli",type:"text",ph:"esim. narttu, uros, kastroitu"},{k:"chip",label:"Sirunumero / rekisterinumero",type:"text"},{k:"note",label:"Muuta (allergiat, vakuutus…)",type:"area"}],
@@ -5356,10 +5364,33 @@ function renderDog(main,sub){
   // reminders: tick when done; one that repeats moves on to its next day. A reminder can have sub-items (p = its parent):
   // they go with it, can be ticked on their own, and start again unticked when a repeating parent comes round.
   if(sub==="rem"){
-    const kids=id=>rs.filter(r=>r.p===id),isTop=r=>!r.p||!rs.some(x=>x.id===r.p&&!x.p);
-    const tops=rs.filter(isTop),open=tops.filter(r=>!r.done).sort((a,b)=>(a.due?0:1)-(b.due?0:1)||(a.due||"").localeCompare(b.due||"")),done=tops.filter(r=>r.done).sort((a,b)=>(b.last||"").localeCompare(a.last||""));
-    const cr=card("Muistilista",null,"r",rOpen.length?rOpen.length+" muistettavaa"+(rLate?", "+rLate+" myöhässä":""):"");
+    // the dog's reminder lists, like the lists of Todo: pick one, make a new one, rename, copy or delete it from its menu
+    const ls=remLists(dog),lid=remCur(dog),cl=ls.find(l=>l.id===lid),inL=r=>remListOf(dog,r,ls)===lid;
     const D=()=>state.klists.find(x=>x.id===dog.id)||dog,find=id=>D().items.find(x=>x.id===id);
+    {const pick=el("div",{"class":"tabs pick krls",role:"group","aria-label":"Muistilistat"});
+      ls.forEach(l=>{const o=remOpen(rs).filter(r=>remListOf(dog,r,ls)===l.id),lt=o.filter(r=>r.due&&r.due<today).length;
+        const b=el("button",{"class":"tab",type:"button","aria-pressed":String(l.id===lid)},l.name);
+        if(o.length)b.appendChild(el("span",{"class":"tnum"+(lt?" late":""),"aria-label":o.length+" muistettavaa"+(lt?", "+lt+" myöhässä":"")},String(o.length)));
+        b.onclick=()=>{state.krl=l.id;nav();render()};pick.appendChild(b)});
+      pick.appendChild(newBtn("+ Uusi lista","tab new","krlnew-"+dog.id,"Uuden listan nimi","",n=>{const a=remListsEdit(D()),id=uid();a.push({id:id,name:cap(n)});state.krl=id;save();render()}));
+      root.appendChild(pick)}
+    const lrs=rs.filter(inL);
+    const kids=id=>rs.filter(r=>r.p===id),isTop=r=>!r.p||!rs.some(x=>x.id===r.p&&!x.p);
+    const tops=lrs.filter(isTop),open=tops.filter(r=>!r.done).sort((a,b)=>(a.due?0:1)-(b.due?0:1)||(a.due||"").localeCompare(b.due||"")),done=tops.filter(r=>r.done).sort((a,b)=>(b.last||"").localeCompare(a.last||""));
+    const lo=remOpen(rs).filter(inL),llate=lo.filter(r=>r.due&&r.due<today).length;
+    const cr=card(cl.name,null,"r",lo.length?lo.length+" muistettavaa"+(llate?", "+llate+" myöhässä":""):"");cr.classList.add("krcard");
+    // the list's own menu
+    cr.querySelector(".bhead").appendChild(dotsMenu("krl-"+dog.id+"-"+lid,[
+      {label:"Nimeä",rename:cl.name,go:n=>{const l=remListsEdit(D()).find(x=>x.id===lid);if(l)l.name=n}},
+      {label:"Kopioi lista",disabled:!lrs.length,go:()=>{const dd=D(),a=remListsEdit(dd),id=uid(),map={};a.splice(a.findIndex(x=>x.id===lid)+1,0,{id:id,name:cl.name+" (kopio)"});
+        const src=dd.items.filter(x=>x.k==="r"&&remListOf(dd,x,ls)===lid);src.forEach(x=>map[x.id]=uid());
+        src.forEach(x=>{const c=JSON.parse(JSON.stringify(x));c.id=map[x.id];c.l=id;if(c.p)c.p=map[c.p]||c.p;delete c.done;delete c.dw;delete c.last;dd.items.push(c)});
+        state.krl=id;save();render();toast("Lista kopioitu, kohdat merkitsemättöminä")}},
+      {label:"Poista tehdyt"+(done.length?" ("+done.length+")":""),disabled:!done.length,go:()=>{const gone=new Set(done.map(r=>r.id));D().items=D().items.filter(x=>!(x.k==="r"&&(gone.has(x.id)||gone.has(x.p))));save();render()}},
+      ls.length>1&&{label:"Poista lista",del:true,confirm:"Poistetaanko lista \""+cl.name+"\" ja kaikki sen muistettavat?",go:()=>{
+        const dd=D(),a=remListsEdit(dd),gone=new Set(dd.items.filter(x=>x.k==="r"&&remListOf(dd,x,a)===lid).map(x=>x.id));
+        const at=a.findIndex(l=>l.id===lid);dd.items=dd.items.filter(x=>!gone.has(x.id));dd.x.rl=a.filter(l=>l.id!==lid);state.krl=dd.x.rl[Math.max(0,at-1)].id;save();render()}}
+    ]));
     const shown=[]; // top-level rows in the order on screen, for indenting under the one above
     const row=(r,lvl,parentDone)=>{
       const n=r.due?kDays(today,r.due):null,off=r.done||parentDone,w=el("div",{"class":"krem"+(lvl?" ksub":"")+(off?" kdone":"")+(n!=null&&n<0&&!off?" late":n!=null&&n<=7&&!off?" soon":"")});
@@ -5379,15 +5410,15 @@ function renderDog(main,sub){
       if(!lvl){if(!parentDone&&!r.done)shown.push(r);kids(r.id).forEach(k=>row(k,1,off))}
     };
     open.forEach(r=>row(r,0,false));
-    if(!rs.length)cr.appendChild(el("div",{"class":"ks"},"Kirjaa asiat, jotka pitää muistaa: madotus, punkkilääke, ruoan tilaus, trimmaus. Lähestyvät näkyvät Yleiset-välilehdellä. Vedä rivin kahvasta oikealle, niin siitä tulee yläpuolisen alakohta."));
+    if(!rs.length||!lrs.length)cr.appendChild(el("div",{"class":"ks"},rs.length?"Lista on tyhjä. Lisää muistettava alta.":"Kirjaa asiat, jotka pitää muistaa: madotus, punkkilääke, ruoan tilaus, trimmaus. Lähestyvät näkyvät Yleiset-välilehdellä. Vedä rivin kahvasta oikealle, niin siitä tulee yläpuolisen alakohta."));
     // quick add: a name is enough, the date and repeat can be added by tapping the row
     const f=el("form",{"class":"kradd"}),inp=el("input",{type:"text",placeholder:"Lisää muistettava asia",autocomplete:"off",autocapitalize:"sentences",enterkeyhint:"done","aria-label":"Lisää muistettava asia"});
     sugAttach(inp,()=>kPast("r","text"));
     f.append(inp,el("button",{type:"submit"},"Lisää"));
-    f.onsubmit=e=>{e.preventDefault();sugHide();const t=inp.value.trim();if(!t)return;D().items.push({id:uid(),k:"r",text:cap(t)});ui.kfocus="r";save();render()};
+    f.onsubmit=e=>{e.preventDefault();sugHide();const t=inp.value.trim();if(!t)return;D().items.push({id:uid(),k:"r",text:cap(t),l:lid});ui.kfocus="r";save();render()};
     cr.appendChild(f);
     if(done.length){
-      const all=ui.kall==="r";cr.appendChild(btn((all?"Piilota tehdyt":"Tehdyt ("+done.length+")"),"kmore",()=>{ui.kall=all?null:"r";render()}));
+      const all=ui.kall==="r:"+lid;cr.appendChild(btn((all?"Piilota tehdyt":"Tehdyt ("+done.length+")"),"kmore",()=>{ui.kall=all?null:"r:"+lid;render()}));
       if(all){done.forEach(r=>row(r,0,false));cr.appendChild(btn("Poista tehdyt","kmore",()=>{const gone=new Set(done.map(r=>r.id));D().items=D().items.filter(x=>!(x.k==="r"&&(gone.has(x.id)||gone.has(x.p))));ui.kall=null;save();render()}))}
     }
     root.appendChild(cr);
@@ -5443,6 +5474,13 @@ function renderDog(main,sub){
   cf._add();
   }
 }
+// a dog's reminder lists are x.rl = [{id, name}]; a reminder's l says which list it is on (none, or a list that is gone:
+// the first one), and a sub-item is on its parent's list. With no x.rl the dog has one list, "Muistilista".
+const RL0={id:"r0",name:"Muistilista"};
+function remLists(dog){const a=dog.x&&Array.isArray(dog.x.rl)?dog.x.rl.filter(l=>l&&l.id):[];return a.length?a:[RL0]}
+function remListsEdit(dog){if(!dog.x)dog.x={kind:"dog"};if(!Array.isArray(dog.x.rl)||!dog.x.rl.some(l=>l&&l.id))dog.x.rl=[{id:RL0.id,name:RL0.name}];return dog.x.rl}
+function remListOf(dog,r,ls){ls=ls||remLists(dog);if(r.p){const p=dog.items.find(x=>x.id===r.p&&x.k==="r"&&!x.p);if(p)r=p}return ls.some(l=>l.id===r.l)?r.l:ls[0].id}
+const remCur=dog=>{const ls=remLists(dog);return ls.some(l=>l.id===state.krl)?state.krl:ls[0].id};
 // open reminders: those not ticked whose parent isn't ticked either
 function remOpen(rs){const top=new Map(rs.filter(r=>!r.p).map(r=>[r.id,r]));return rs.filter(r=>!r.done&&!(r.p&&top.get(r.p)&&top.get(r.p).done))}
 // dragging a reminder's handle sideways: right puts it under the reminder above it on screen, left makes it a reminder of its own
@@ -5453,8 +5491,8 @@ function remDrag(e,w,r,lvl,shown,D){
   const mv=ev=>{const dx=ev.clientX-x0;w.style.transform="translateX("+Math.max(lvl?-40:0,Math.min(lvl||hasKids||!above()?0:40,dx))+"px)"};
   const up=ev=>{h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",up);h.removeEventListener("pointercancel",up);w.style.transform="";
     const dx=ev.clientX-x0,t=D().items.find(x=>x.id===r.id);if(!t)return;
-    if(dx>30&&!lvl){const p=above();if(hasKids){toast("Kohdalla on omia alakohtia, joten sitä ei voi siirtää toisen alle");return}if(!p){toast("Yläpuolella ei ole kohtaa, jonka alle siirtää");return}t.p=p.id;save();render()}
-    else if(dx<-30&&lvl){delete t.p;delete t.dw;save();render()}};
+    if(dx>30&&!lvl){const p=above();if(hasKids){toast("Kohdalla on omia alakohtia, joten sitä ei voi siirtää toisen alle");return}if(!p){toast("Yläpuolella ei ole kohtaa, jonka alle siirtää");return}t.p=p.id;t.l=remListOf(D(),p);save();render()}
+    else if(dx<-30&&lvl){t.l=remListOf(D(),t);delete t.p;delete t.dw;save();render()}};
   h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up);
 }
 function keepRemoved(sec,list,items){
