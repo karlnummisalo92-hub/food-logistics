@@ -144,6 +144,8 @@ const toDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r
 // pictures this device has no copy of, or that the cloud won't take: the list itself is sent without waiting for them
 const imgSkip = new Set();
 const imgLeft = items => (items || []).flatMap(it => it.images || []).filter(id => !meta.imgs[id] && !imgSkip.has(id));
+// a list's pictures: its rows', and the list's own (a dog's profile picture is in x.images)
+const withX = l => (l.items || []).concat(l.x && Array.isArray(l.x.images) ? [l.x] : []);
 async function pushImages(items) {
   let err = null; const to = space, mt = meta;
   for (const id of imgLeft(items)) {
@@ -189,7 +191,7 @@ async function send(id) {
   const g = gen, m = meta.docs[id], parts = id.split("/"), ref = fb.doc(db, "users", space, parts[0], parts[1]);
   let imgErr = null;
   for (let n = 0; n < 8; n++) {
-    if (parts[0] === "lists" && m.dirty && !m.dirty.del) imgErr = await pushImages(JSON.parse(m.dirty.json).items) || imgErr;
+    if (parts[0] === "lists" && m.dirty && !m.dirty.del) imgErr = await pushImages(withX(JSON.parse(m.dirty.json))) || imgErr;
     let r = null;
     await timed(fb.runTransaction(db, async tx => {
       r = {};
@@ -423,7 +425,7 @@ function applyRemote(id, data) {
     if (!l) {
       if (m.dirty && m.dirty.del && prefer) { agreed(JSON.stringify(rem)); return false; } // deleted here, later than that change
       const nl = { id: lid, name: rem.name, items: rem.items }; if (rem.x) nl.x = rem.x; if (typeof rem.o === "number") nl.o = rem.o;
-      arr.push(nl); agreed(JSON.stringify(rem)); unsorted.add(SECTIONS[data.sec]); pullImages(nl.items); return true;
+      arr.push(nl); agreed(JSON.stringify(rem)); unsorted.add(SECTIONS[data.sec]); pullImages(withX(nl)); return true;
     }
     const was = canon([l.name, l.items, l.x, l.o]), b = base || {}, dropped = [], moved = base && l.o !== b.o;
     const items = mergeVal(b.items || [], l.items || [], rem.items, prefer, dropped), x = mergeVal(b.x, l.x, rem.x, prefer);
@@ -434,7 +436,7 @@ function applyRemote(id, data) {
     if (x) l.x = l.x ? into(l.x, x) : x; else delete l.x;
     if (!moved && typeof rem.o === "number" && l.o !== rem.o) { l.o = rem.o; unsorted.add(SECTIONS[data.sec]); }
     agreed(JSON.stringify(rem));
-    pullImages(l.items);
+    pullImages(withX(l));
     return was !== canon([l.name, l.items, l.x, l.o]);
   }
   let changed = false;
@@ -517,7 +519,7 @@ function listen() {
       if (snap.metadata.fromCache) { if (!(seen.lists && seen.misc)) setStatus("error", nice({ code: "unavailable" })); return; }
       seen[col] = true;
       if (!(seen.lists && seen.misc)) return;
-      if (!imgsPulled) { imgsPulled = true; Object.values(SECTIONS).forEach(k => A().state[k].forEach(l => pullImages(l.items || []))); }
+      if (!imgsPulled) { imgsPulled = true; Object.values(SECTIONS).forEach(k => A().state[k].forEach(l => pullImages(withX(l)))); }
       scan();
       if (waiting || Object.values(meta.docs).some(m => m.dirty)) { waiting = false; push(); }
       else if (!pushing && status.state !== "ok") { fails = 0; setStatus("ok"); }

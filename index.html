@@ -442,7 +442,10 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .ks{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}.dog .kpre{white-space:pre-wrap;margin-top:4px}
 .dog .kr{flex:none;font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted);font-size:.9rem;text-align:right}
 .dog .krow.late .kr,.dog .krow.late .ks{color:var(--danger)}.dog .krow.soon .kr{color:var(--accent)}.dog .krow.on .kr{color:var(--accent)}.dog .krow.past .kt{color:var(--muted)}
-.dog .ktop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.dog .kname{font-size:1.5rem;font-weight:700}.dog .kbig{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dog .ktop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.dog .kwho{flex:1;min-width:0}
+.dog .kavatar{flex:none;width:100px;height:100px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:var(--bg);padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font:inherit;font-size:1.8rem;font-weight:700;color:var(--muted)}
+.dog .kavatar img{width:100%;height:100%;object-fit:cover;display:block}
+.dog .kavatar.none{border-style:dashed;font-size:1.6rem;font-weight:400}.dog .kname{font-size:1.5rem;font-weight:700}.dog .kbig{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dog .krem{display:flex;align-items:flex-start;gap:8px;border-top:1px solid var(--line)}
 .dog .krem.ksub{padding-left:30px;border-top-style:dashed}
 .dog .ktoys{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:6px 0 4px}
@@ -452,17 +455,12 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .dog .ktoy.kins-l{box-shadow:-5px 0 0 var(--accent)}
 .dog .ktoy.kins-r{box-shadow:5px 0 0 var(--accent)}
 .dog .ktpic{position:relative}
-.dog .ktx{position:absolute;right:3px;bottom:3px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.dog .ktx input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.dog .ktx span{width:20px;height:20px;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.3);background:rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}
-.dog .ktx input:checked+span{border:0;box-shadow:none;background:none}
-.dog .ktx input:checked+span::before{content:"\2020";color:var(--ink);font-size:1.35rem;font-weight:700;font-family:Georgia,"Times New Roman",serif;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
+.dog .kcross{position:absolute;right:7px;bottom:2px;color:var(--ink);font-size:1.35rem;font-weight:700;line-height:1.2;font-family:Georgia,"Times New Roman",serif;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface);pointer-events:none}
 .dog .ktoy .kdays{white-space:nowrap}
-.dog .ktx input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .dog .ktoy.kgone .ktpic img{filter:grayscale(1);opacity:.55}
 .dog .ktoy.kgone .ktn{color:var(--muted)}
 .dog .ktoy.kgone .ktini{opacity:.45}
-.dog .ktoy.kgone .ktn::after,.dog .ktoy.kng .ktn::after{content:none}
+.dog .ktoys .ktoy.kgone .ktn::after,.dog .ktoys .ktoy.kng .ktn::after{content:none}
 .dog .ktoy .ktgive{margin-top:5px;align-self:flex-start;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:.82rem;font-weight:600;padding:4px 12px;cursor:pointer}
 .dog .khint{margin-top:6px}
 .dog .ktoy .ks{font-size:.78rem;line-height:1.25}
@@ -5324,7 +5322,7 @@ const KF={
   c:{t:"Lääkärikäynti",f:[{k:"d",label:"Päivä",type:"date"},{k:"text",label:"Syy",type:"text",ph:"esim. vuositarkastus"},{k:"place",label:"Klinikka / eläinlääkäri",type:"text"},{k:"note",label:"Mitä todettiin, ohjeet",type:"area"}],need:"text"},
   m:{t:"Lääkitys",f:[{k:"text",label:"Lääke",type:"text"},{k:"dose",label:"Annos",type:"text",ph:"esim. 1 tabletti, 50 mg"},{k:"how",label:"Kuinka usein",type:"text",ph:"esim. 2 kertaa päivässä"},{k:"s",label:"Alkaen",type:"date"},{k:"e",label:"Päättyy",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   t:{t:"Temppu",f:[{k:"text",label:"Temppu",type:"text",ph:"esim. istu, anna tassu, kieri"},{k:"cmd",label:"Käsky tai merkki",type:"text",ph:"esim. \"Istu!\" ja käsimerkki"},{k:"lvl",label:"Taso",type:"sel",opts:KLVL},{k:"s",label:"Aloitettu",type:"date"},{k:"ld",label:"Opittu",type:"date"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. palkka nameilla"}],need:"text"},
-  y:{t:"Lelu",f:[{k:"img",label:"Kuva",type:"img"},{k:"text",label:"Lelun nimi",type:"text",ph:"esim. Pupu, Possu, Pallo"},{k:"what",label:"Mikä lelu",type:"text",ph:"esim. harmaa pehmopupu"},{k:"st",label:"Tila",type:"sel",opts:[["0","Opettelee nimeä"],["1","Tunnistaa nimen"],["2","Tunnistaa varmasti"],["new","Ei vielä annettu koiralle"],["gone","Tuhoutunut"]]},{k:"gv",label:"Annettu koiralle (*)",type:"date"},{k:"gd",label:"Tuhoutunut (\u2020)",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
+  y:{t:"Lelu",f:[{k:"img",label:"Kuva",type:"img"},{k:"text",label:"Lelun nimi",type:"text",ph:"esim. Pupu, Possu, Pallo"},{k:"what",label:"Mikä lelu",type:"text",ph:"esim. harmaa pehmopupu"},{k:"st",label:"Tila",type:"sel",opts:[["0","Opettelee nimeä"],["1","Tunnistaa nimen"],["2","Tunnistaa varmasti"],["new","Ei vielä annettu koiralle"],["gone","Poistettu käytöstä"]]},{k:"gv",label:"Annettu koiralle (*)",type:"date"},{k:"gd",label:"Poistettu käytöstä (\u2020)",type:"date"},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   r:{t:"Muistettava asia",f:[{k:"text",label:"Muistettava asia",type:"text",ph:"esim. madotus, osta ruokaa, trimmaus"},{k:"due",label:"Päivä (ei pakollinen)",type:"date"},{k:"rep",label:"Toistuu",type:"sel",opts:KREP.map(x=>x[0])},{k:"note",label:"Muistiinpano",type:"text"}],need:"text"},
   f:{t:"Ruokinta",f:[{k:"text",label:"Ruoka",type:"text",ph:"esim. kuivaruoka"},{k:"g",label:"Grammaa päivässä",type:"num"},{k:"n",label:"Annosta päivässä",type:"num",ph:"esim. 2"},{k:"note",label:"Muistiinpano",type:"text",ph:"esim. aamulla ja illalla"}],need:"text"}
 };
@@ -5347,7 +5345,7 @@ function kEdit(dog,k,it){
       if(it&&KLVL.indexOf(oldLvl||KLVL[0])===0&&KLVL.indexOf(t.lvl||KLVL[0])>0&&!t.ld)t.ld=kToday()} // learned just now
     if(k==="y"){if(t.img)t.images=[t.img];else delete t.images;delete t.img; // the picture is kept like an idea's, so it syncs too
       // Tila: whether the dog knows the name (the toy is in use), not given yet, or destroyed; the name level is kept meanwhile
-      // a day put in Tuhoutunut for a toy that wasn't destroyed marks it destroyed, as choosing it in Tila does
+      // a day put in "Poistettu käytöstä" for a toy in use takes it out of use, as choosing it in Tila does
       const gd=t.gd;delete t.gd;const st=t.st==="new"||t.st==="gone"||!gd||(it&&it.gone)?t.st:"gone";delete t.st;
       if(st==="new"){t.ng=1;delete t.gone}
       else if(st==="gone"){t.gone=gd||t.gone||kToday();delete t.ng}
@@ -5367,8 +5365,10 @@ function remFields(dog,it){
   return f.length===F.f.length?F:Object.assign({},F,{f:f});
 }
 function dogInfo(dog){
-  kForm("Koiran tiedot",[{k:"name",label:"Nimi",type:"text"},{k:"breed",label:"Rotu",type:"text"},{k:"born",label:"Syntymäpäivä",type:"date"},{k:"sex",label:"Sukupuoli",type:"text",ph:"esim. narttu, uros, kastroitu"},{k:"chip",label:"Sirunumero / rekisterinumero",type:"text"},{k:"note",label:"Muuta (allergiat, vakuutus…)",type:"area"}],
-    Object.assign({name:dog.name},dog.x||{}),v=>{const d=state.klists.find(x=>x.id===dog.id)||dog;if(v.name)d.name=cap(v.name);d.x=d.x||{kind:"dog"};["breed","born","sex","chip","note"].forEach(k=>{if(v[k])d.x[k]=v[k];else delete d.x[k]});save();render()},null,"info");
+  kForm("Koiran tiedot",[{k:"img",label:"Profiilikuva",type:"img"},{k:"name",label:"Nimi",type:"text"},{k:"breed",label:"Rotu",type:"text"},{k:"color",label:"Väri",type:"text",ph:"esim. musta, keltainen, tricolor"},{k:"born",label:"Syntymäpäivä",type:"date"},{k:"sex",label:"Sukupuoli",type:"text",ph:"esim. narttu, uros, kastroitu"},{k:"chip",label:"Sirunumero / rekisterinumero",type:"text"},{k:"note",label:"Muuta (allergiat, vakuutus…)",type:"area"}],
+    Object.assign({name:dog.name},dog.x||{},{img:(dog.x&&dog.x.images||[])[0]||""}),v=>{const d=state.klists.find(x=>x.id===dog.id)||dog;if(v.name)d.name=cap(v.name);d.x=d.x||{kind:"dog"};["breed","color","born","sex","chip","note"].forEach(k=>{if(v[k])d.x[k]=v[k];else delete d.x[k]});
+      // the profile picture is kept as a toy's is (small, synced); one replaced goes once no undo needs it
+      const old=(d.x.images||[]).slice();if(v.img)d.x.images=[v.img];else delete d.x.images;dropIds(old.filter(id=>id!==v.img));save();render()},null,"info");
 }
 // weight over time: a line through the weighings, kg on the left, the first and last date below
 function kChart(ws,born){
@@ -5393,7 +5393,7 @@ function renderDog(main,sub){
   const bar=el("div",{"class":"bar"}),nm=el("span",{},"Koira");nm.style.marginRight="auto";nm.style.marginLeft="4px";bar.appendChild(nm);
   bar.appendChild(dotsMenu("dots-"+dog.id,[
     {label:"Muokkaa tietoja",go:()=>dogInfo(dog)},
-    {label:"Poista koira",del:true,confirm:"Poistetaanko \""+dog.name+"\" ja kaikki sen tiedot?",go:()=>{state.klists=state.klists.filter(d=>d!==dog);state.kactive=state.klists.length?state.klists[0].id:null;save();render()}}
+    {label:"Poista koira",del:true,confirm:"Poistetaanko \""+dog.name+"\" ja kaikki sen tiedot?",go:()=>{dropImgs(dog.items);dropIds(dog.x&&dog.x.images||[]);state.klists=state.klists.filter(d=>d!==dog);state.kactive=state.klists.length?state.klists[0].id:null;save();render()}}
   ]));
   root.appendChild(bar);
   const card=(title,addTxt,k,sum)=>{const c=el("div",{"class":"bcard"}),h=el("div",{"class":"bhead"});h.append(el("h3",{},title));if(sum)h.appendChild(el("span",{},sum));c.appendChild(h);
@@ -5402,7 +5402,12 @@ function renderDog(main,sub){
   // the dog itself, and what is coming up
   const ws=I("w").filter(w=>w.d&&w.kg!=null).sort((a,b)=>a.d<b.d?-1:1),lastW=ws[ws.length-1];
   const hc=el("div",{"class":"bcard khero"}),top=el("div",{"class":"ktop"}),L=el("div");
-  L.append(el("div",{"class":"kname"},dog.name),el("div",{"class":"ks"},[x.breed,x.sex,x.born?kAge(x.born)+" (s. "+kDate(x.born)+")":""].filter(Boolean).join("  ·  ")||"Lisää rotu ja syntymäpäivä: Muokkaa tietoja"));
+  {const pid=(x.images||[])[0],av=el("button",{type:"button","class":"kavatar"+(pid?"":" none"),"aria-label":pid?"Koiran kuva: muokkaa tietoja":"Lisää koiralle profiilikuva"});av.onclick=()=>dogInfo(dog);
+    if(pid){const im=el("img",{alt:""});av.appendChild(im);idbGet(pid).then(b=>{if(b){const u=URL.createObjectURL(b);iurls.push(u);im.src=u}else{im.remove();av.textContent=String(dog.name||"?").charAt(0).toUpperCase()}}).catch(()=>{})}
+    else av.appendChild(el("span",{},"\uD83D\uDCF7\uFE0E"));
+    top.appendChild(av)}
+  L.className="kwho";
+  L.append(el("div",{"class":"kname"},dog.name),el("div",{"class":"ks"},[x.breed,x.color,x.sex,x.born?kAge(x.born)+" (s. "+kDate(x.born)+")":""].filter(Boolean).join("  ·  ")||"Lisää rotu ja syntymäpäivä: Muokkaa tietoja"));
   top.appendChild(L);if(lastW)top.appendChild(el("div",{"class":"kbig"},kKg(lastW.kg)));hc.appendChild(top);
   if(x.chip)hc.appendChild(el("div",{"class":"ks"},"Siru / rekisteri: "+x.chip));
   if(x.note)hc.appendChild(el("div",{"class":"ks kpre"},x.note));
@@ -5557,11 +5562,11 @@ function renderDog(main,sub){
   const grid=(arr,g)=>{const gr=el("div",{"class":"ktoys"});arr.forEach(y=>gr.appendChild(toyTile(dog,y,g,D)));return gr};
   const cy=card("Lelut","Lisää lelu","y",act.length?kn+" / "+act.length+" tunnistaa nimeltä":"");
   if(man){cy.classList.add("krcard");cy.querySelector(".bhead").appendChild(dotsMenu("ky-"+dog.id,[{label:"Järjestä nimen mukaan",go:()=>{const d=D();if(d.x)delete d.x.yman;save();render()}}]))}
-  if(act.length){cy.appendChild(grid(act,"a"));cy.appendChild(el("div",{"class":"ks khint"},"Pidä lelua painettuna ja raahaa, niin järjestys vaihtuu. Kuvan kulman ruutu: lelu on tuhoutunut (\u2020)."))}
+  if(act.length){cy.appendChild(grid(act,"a"));cy.appendChild(el("div",{"class":"ks khint"},"Pidä lelua painettuna ja raahaa, niin järjestys vaihtuu. Napauta lelua, niin voit muuttaa sen tietoja ja tilaa."))}
   else cy.appendChild(el("div",{"class":"ks"},all.length?"Ei käytössä olevia leluja.":"Kirjaa koiran lelut ja niiden nimet, kuvan kanssa. Koira oppii lelunsa nimeltä: merkitse, tunnistaako se jo nimen."));
   cy._add();
   if(nyet.length){const cn=card("Ei vielä annettu",null,"",String(nyet.length));cn.classList.add("knyet");cn.appendChild(grid(nyet,"n"));cn._add()}
-  if(lost.length){const cg=card("Tuhoutuneet",null,"",String(lost.length));cg.classList.add("klost");cg.appendChild(grid(lost,"x"));cg._add()}
+  if(lost.length){const cg=card("Käytöstä poistetut",null,"",String(lost.length));cg.classList.add("klost");cg.appendChild(grid(lost,"x"));cg._add()}
   }
   if(sub==="f"){
   // feeding
@@ -5578,21 +5583,16 @@ function remLists(dog){const a=dog.x&&Array.isArray(dog.x.rl)?dog.x.rl.filter(l=
 function remListsEdit(dog){if(!dog.x)dog.x={kind:"dog"};if(!Array.isArray(dog.x.rl)||!dog.x.rl.some(l=>l&&l.id))dog.x.rl=[{id:RL0.id,name:RL0.name}];return dog.x.rl}
 function remListOf(dog,r,ls){ls=ls||remLists(dog);if(r.p){const p=dog.items.find(x=>x.id===r.p&&x.k==="r"&&!x.p);if(p)r=p}return ls.some(l=>l.id===r.l)?r.l:ls[0].id}
 const remCur=dog=>{const ls=remLists(dog);return ls.some(l=>l.id===state.krl)?state.krl:ls[0].id};
-// a toy's card: picture, name, what it is and whether the dog knows the name; the box in the picture's corner
-// marks it destroyed (a small grave cross) and moves it to Tuhoutuneet below
+// a toy's card: picture, name, what it is and whether the dog knows the name; one taken out of use (in its Tila)
+// has a small grave cross in the picture's corner and is in Käytöstä poistetut below
 function toyTile(dog,y,g,D){
   const lv=YLVL.indexOf(y.lvl||YLVL[0]),w=el("div",{"class":"ktoy lv"+lv+(y.gone?" kgone":y.ng?" kng":""),role:"button",tabindex:"0",
-    "aria-label":[y.text,y.what,y.gone?"tuhoutunut":y.ng?"ei vielä annettu":y.lvl||YLVL[0]].filter(Boolean).join(", ")});
+    "aria-label":[y.text,y.what,y.gone?"poistettu käytöstä":y.ng?"ei vielä annettu":y.lvl||YLVL[0]].filter(Boolean).join(", ")});
   w.dataset.id=y.id;w.dataset.g=g;
   const pic=el("div",{"class":"ktpic"}),id=(y.images||[])[0],ini=()=>{pic.insertBefore(el("span",{"class":"ktini"},String(y.text||"?").charAt(0).toUpperCase()),pic.firstChild)};
   if(id){const im=el("img",{alt:"",loading:"lazy",draggable:"false"});pic.appendChild(im);idbGet(id).then(bl=>{if(bl){const u=URL.createObjectURL(bl);iurls.push(u);im.src=u}else{im.remove();ini()}}).catch(()=>{})}
   else ini();
-  const x=el("label",{"class":"ktx",title:"Tuhoutunut"}),cb=el("input",{type:"checkbox","aria-label":"Tuhoutunut: "+y.text});cb.checked=!!y.gone;
-  x.append(cb,el("span",{"aria-hidden":"true"}));
-  [x,cb].forEach(n=>{n.addEventListener("click",e=>e.stopPropagation());n.addEventListener("pointerdown",e=>e.stopPropagation())});
-  cb.onchange=()=>{const t=D().items.find(i=>i.id===y.id);if(!t)return;if(cb.checked){t.gone=kToday();delete t.ng}else delete t.gone;save();render();
-    toast(cb.checked?"\u201D"+y.text+"\u201D siirretty tuhoutuneisiin":"\u201D"+y.text+"\u201D palautettu leluihin")};
-  if(!y.ng||y.gone)pic.appendChild(x); // one not given yet can't be lost yet
+  if(y.gone)pic.appendChild(el("span",{"class":"kcross","aria-hidden":"true"},"\u2020")); // out of use: a grave cross (set in Tila)
   const sub=[y.what,y.gone||y.ng?"":y.lvl||YLVL[0]].filter(Boolean).join("  ·  "),days=[y.gv?"*\u00A0"+kDate(y.gv):"",y.gone?"\u2020\u00A0"+kDate(y.gone):""].filter(Boolean);
   w.append(pic,el("span",{"class":"ktn"},y.text));if(sub)w.appendChild(el("span",{"class":"ks"},sub));
   days.forEach(d=>w.appendChild(el("span",{"class":"ks kdays"},d))); // each day on a line of its own
