@@ -612,6 +612,7 @@ body.is-dragging{user-select:none;-webkit-user-select:none}
 .ftools.fhelp .fi .fl b{font-size:.85rem}
 .ftools.fhelp .fi .fl small{font-size:.72rem;font-weight:400;color:var(--muted);max-width:30ch;white-space:normal}
 .ftools.fhelp .fi[aria-pressed="true"] .fl small{color:inherit;opacity:.85}
+.ftools.fhelp .fi .dv{display:none}
 .dpal.fhelp{grid-template-columns:repeat(2,minmax(0,250px));max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);overflow-y:auto}
 .dpal.fhelp .fi{grid-column:auto}
 @media (max-width:600px){.dpal.fhelp{grid-template-columns:minmax(0,260px)}}
@@ -3982,7 +3983,15 @@ function dBox(items){
   return x1<x0?null:[x0,y0,x1,y1];
 }
 // whether a shape shows its sizes: as chosen (dm), else solid lines yes, dashed and centre lines no
-const dShowDim=it=>it.dm!=null?!!it.dm:!it.s;
+const dShowDim0=it=>it.dm!=null?!!it.dm:!it.s;
+// "Mitat" hides every dimension of a drawing (sizes along the shapes and the Mitta tool's dimensions) in the view and in
+// SVG, PDF and DXF, without touching each shape's own choice: kept on this device, per drawing
+let dNoDim=false;
+const dShowDim=it=>!dNoDim&&dShowDim0(it);
+function dDimOff(p,set){let o={};try{o=JSON.parse(localStorage.getItem("fl-ddim-v1")||"{}")||{}}catch(e){}
+  if(set!==undefined){if(set)o[p.id]=1;else delete o[p.id];try{localStorage.setItem("fl-ddim-v1",JSON.stringify(o))}catch(e){}}return !!o[p.id]}
+// the shapes to draw or export: without the Mitta tool's dimensions while all are hidden
+function dVis(p){dNoDim=dDimOff(p);return dNoDim?p.items.filter(i=>i.t!=="d"):p.items}
 // a line's, rectangle's or polygon's sizes, drawn like the Mitta tool's dimensions: {t:"d"} pieces, off the outside
 function dAutoDims(it,fs){
   if(!dShowDim(it))return [];const off=fs*1.6,out=[];
@@ -4091,7 +4100,7 @@ function drawingSvg(p){
   const svg=sv("svg",{xmlns:SVGNS,width:w+"mm",height:h+"mm",viewBox:x+" "+y+" "+w+" "+h,"font-family":DFONT});
   svg.appendChild(sv("rect",{x:x,y:y,width:w,height:h,fill:"#fff"}));
   const o={fs:3.5,sw:0.35,ink:"#000",muted:"#333",accent:"#000",labels:[]};
-  p.items.forEach(it=>svg.appendChild(dShape(it,o)));o.labels.forEach(t=>svg.appendChild(t));
+  dVis(p).forEach(it=>svg.appendChild(dShape(it,o)));o.labels.forEach(t=>svg.appendChild(t));
   return '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(svg);
 }
 // AutoCAD R12 DXF in millimetres, layers VISIBLE, HIDDEN, CENTER, DIM and TEXT (y flipped: DXF's y runs up)
@@ -4099,7 +4108,7 @@ function drawingDxf(p){
   const o=["0","SECTION","2","ENTITIES"],m=v=>String(Math.round(v*1000)/1000),lay=it=>it.t==="d"?"DIM":it.t==="x"?"TEXT":it.s==="h"?"HIDDEN":it.s==="c"?"CENTER":"VISIBLE";
   const line=(L,a,b)=>o.push("0","LINE","8",L,"10",m(a[0]),"20",m(-a[1]),"30","0","11",m(b[0]),"21",m(-b[1]),"31","0");
   const text=(L,a,h,t)=>o.push("0","TEXT","8",L,"10",m(a[0]),"20",m(-a[1]),"30","0","40",m(h),"1",String(t).replace(/[\r\n]+/g," "));
-  p.items.forEach(it=>{
+  dVis(p).forEach(it=>{
     const L=lay(it),[ax,ay]=it.a,[bx,by]=it.b||it.a;
     if(it.t==="l")line(L,it.a,it.b);
     else if(it.t==="r"&&!it.rr){const c=[[ax,ay],[bx,ay],[bx,by],[ax,by]];c.forEach((q,i)=>line(L,q,c[(i+1)%4]))}
@@ -4167,7 +4176,7 @@ function drawingPdf(p,paper,k,ret){
   s.push("0.07 0.07 0.07 rg");txt(p.name,M*MM,(H-M-5)*MM,3.3);
   s.push("0.45 0.47 0.5 rg");txt("Mittakaava "+dScaleName(k)+", "+paper+", mitat millimetreinä  ·  "+new Date().toLocaleDateString("fi-FI"),M*MM,(H-M-11)*MM,2.1);
   s.push("0 0 0 RG 0 0 0 rg");
-  p.items.flatMap(it=>it.t==="l"||it.t==="r"||it.t==="p"?[it].concat(dAutoDims(it,FS)):[it]).forEach(it=>{
+  dVis(p).flatMap(it=>it.t==="l"||it.t==="r"||it.t==="p"?[it].concat(dAutoDims(it,FS)):[it]).forEach(it=>{
     const [ax,ay]=it.a,[bx,by]=it.b||it.a;
     if(it.t==="l"){pen(it);seg(it.a,it.b)}
     else if(it.t==="r"){
@@ -4345,8 +4354,13 @@ function renderDrawing(main,p,edit){
   if(!ui.dview||ui.dview.id!==p.id){const b=dBox(p.items);ui.dview=b?{id:p.id,x:b[0]-20,y:b[1]-20,w:Math.max(60,b[2]-b[0]+40)}:{id:p.id,x:-20,y:-20,w:240}}
   const v=ui.dview,H=1.15,style=ui.dstyle||"";
   // the tools as icons, in the toolbar or on a palette that can be dragged anywhere on the screen
-  const pal=edit&&dPal().on,tb=el("div",{"class":"ftools"}),tt=pal?el("div",{"class":"ftools dpal",role:"toolbar","aria-label":"Piirustustyökalut"}):tb;
-  const ib=(icon,name,go,cls)=>{const b=btn("","ico"+(cls?" "+cls:""),go);b.innerHTML=dIcon(icon);b.setAttribute("aria-label",name);b.title=name;return b};
+  // "Selitykset" shows each button's name and use, as in floor plans
+  const help=!!ui.dhelp,pal=edit&&dPal().on,tb=el("div",{"class":"ftools"+(help?" fhelp":"")}),tt=pal?el("div",{"class":"ftools dpal"+(help?" fhelp":""),role:"toolbar","aria-label":"Piirustustyökalut"}):tb;
+  const named=(b,name,desc)=>{b.insertAdjacentHTML("beforeend",'<span class="fl"><b></b><small></small></span>');b.querySelector(".fl b").textContent=name;b.querySelector(".fl small").textContent=desc||"";b.setAttribute("aria-label",name);b.title=name+(desc?": "+desc:"");return b};
+  const ib=(icon,name,go,cls,desc)=>{const b=btn("","ico fi"+(cls?" "+cls:""),go);b.innerHTML=typeof icon==="string"&&icon[0]==="<"?icon:dIcon(icon);return named(b,name,desc)};
+  const TDESC={l:"Piirrä raahaamalla. Napauta viivaa: asetukset ja mitat.",r:"Raahaa kulmasta vastakkaiseen kulmaan.",p:"Napauta kulmat; ensimmäisen kulman napautus sulkee.",
+    c:"Raahaa keskipisteestä reunaan.",a:"Raahaa keskipisteestä alkuun, sitten loppukohtaan.",d:"Raahaa mitattavan välin päästä päähän.",x:"Napauta kohtaa, johon teksti tulee.",
+    v:"Napauta muotoa: tarkat mitat. Raahaa: siirrä.",e:"Poista muoto napauttamalla.",t:"Napauta osaa, joka katkaistaan pois.",m:"Liiku raahaamalla, zoomaa nipistämällä."};
   if(edit){
     if(pal){
       const g=el("div",{"class":"dgrip",title:"Siirrä palettia raahaamalla"});tt.appendChild(g);
@@ -4358,25 +4372,33 @@ function renderDrawing(main,p,edit){
       };
     }
     [["l","Viiva"],["r","Suorakulmio"],["p","Monikulmio"],["c","Ympyrä"],["a","Kaari"],["d","Mitta"],["x","Teksti"],["v","Valitse"],["e","Pyyhi"],["t","Trimmaa"],["m","Siirrä näkymää"]].forEach(([k,t])=>{
-      const b=ib(k,t,()=>{ui.dtool=k;closeMenu();render()});b.setAttribute("aria-pressed",String(tool===k));tt.appendChild(b);
+      const b=ib(k,t,()=>{ui.dtool=k;closeMenu();render()},"",TDESC[k]);b.setAttribute("aria-pressed",String(tool===k));tt.appendChild(b);
     });
     if(pal)tt.appendChild(el("div",{"class":"dsep"}));
     // line type for new lines, rectangles, polygons, circles and arcs
     const names={"":"Jatkuva","h":"Katkoviiva","c":"Keskiviiva"},sk={"":"ls","h":"lh","c":"lc"};
-    const sb=menuBtn("","ico wide","dstyle",m=>{
+    const sb=menuBtn("","ico wide fi","dstyle",m=>{
       Object.keys(names).forEach(k=>{const it=btn((k===style?"\u2713 ":"")+names[k],"qitem",()=>{ui.dstyle=k;closeMenu();render()});m.appendChild(it)});
     });
-    sb.innerHTML=dIcon(sk[style])+"\u25BE";sb.setAttribute("aria-label","Viivatyyppi: "+names[style]);sb.title="Viivatyyppi: "+names[style];tt.appendChild(sb);
+    sb.innerHTML=dIcon(sk[style])+'<span class="dv">\u25BE</span>';named(sb,"Viivatyyppi: "+names[style]+" \u25BE","Uusien muotojen viiva: jatkuva, katkoviiva tai keskiviiva.");tt.appendChild(sb);
   }
   const step=()=>DSTEPS.find(s=>s>=v.w/24)||5000;
+  // zooming is by pinching (or the mouse wheel); no − and + buttons
   const zoom=f=>{const cx=v.x+v.w/2,cy=v.y+v.w*H/2;v.w=Math.max(4,Math.min(20000,v.w*f));v.x=cx-v.w/2;v.y=cy-v.w*H/2;draw()};
-  const zo=btn("\u2212","z ico",()=>zoom(1/0.75)),zi=btn("+","z ico",()=>zoom(0.75));zo.setAttribute("aria-label","Loitonna");zi.setAttribute("aria-label","Lähennä");
-  const fitb=ib("fit","Sovita näkyviin",()=>{const b=dBox(p.items);if(!b)return;const w=Math.max(20,(b[2]-b[0])*1.25,(b[3]-b[1])*1.25/H);v.w=w;v.x=(b[0]+b[2])/2-w/2;v.y=(b[1]+b[3])/2-w*H/2;draw()});
-  tt.append(zo,zi,fitb);
-  if(edit){const pb=ib(pal?"dock":"float",pal?"Palauta työkalut riville":"Irrota työkalut siirrettäväksi paletiksi",()=>{const P=dPal();P.on=!P.on;dPalSave();render()});if(pal)tt.appendChild(pb);else tb.appendChild(pb)}
+  // all dimensions out of sight or back; each shape's own "Näytä mitat" is kept for when they come back
+  const off=dDimOff(p),mb=ib('<svg viewBox="0 0 24 24" aria-hidden="true">'+DICONS.d+'<path class="sl" d="M3 3l18 18"/></svg>',off?"Mitat piilossa":"Mitat näkyvissä",()=>{dDimOff(p,!off);render();toast(off?"Mitat näkyvissä":"Kaikki mitat piilotettu")},off?"off":"",
+    off?"Näytä mitat taas. Muotojen omat mitta-asetukset ovat tallessa.":"Piilota kaikki mitat. Muotojen omat mitta-asetukset säilyvät.");
+  const fitb=ib("fit","Sovita näkyviin",()=>{const b=dBox(p.items);if(!b)return;const w=Math.max(20,(b[2]-b[0])*1.25,(b[3]-b[1])*1.25/H);v.w=w;v.x=(b[0]+b[2])/2-w/2;v.y=(b[1]+b[3])/2-w*H/2;draw()},"","Koko piirustus näkyviin.");
+  tt.append(mb,fitb);
+  if(edit){const pb=ib(pal?"dock":"float",pal?"Palauta riville":"Irrota paneeliksi",()=>{const P=dPal();P.on=!P.on;dPalSave();render()},"",pal?"Työkalut takaisin piirustuksen yläpuolelle.":"Työkalut siirrettävään paneeliin.");tt.appendChild(pb)}
+  if(edit){
+    const qb=btn("Selitykset","fhelpb",()=>{ui.dhelp=!ui.dhelp;render()});
+    qb.setAttribute("aria-pressed",String(help));qb.title=help?"Piilota työkalujen selitykset":"Näytä työkalujen nimet ja käyttö";qb.setAttribute("aria-label",help?"Piilota selitykset":"Näytä selitykset");
+    tt.appendChild(qb);if(!pal)tt.classList.add("fhrow");
+  }
   if(pal){
     // the palette lives on the page itself, at its saved spot (first time: the right edge, under the toolbar)
-    document.body.appendChild(tt);const P=dPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,P);
+    document.body.appendChild(tt);const P=dPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,help?Object.assign({},P):P);
   }
   if(tb.childNodes.length)main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan dcan",role:"img","aria-label":"Piirustus: "+p.name});main.appendChild(svg);
@@ -4392,7 +4414,7 @@ function renderDrawing(main,p,edit){
     for(let gy=Math.ceil(Y0/st)*st;gy<Y1;gy+=st)g.appendChild(sv("line",{x1:X0,y1:gy,x2:X1,y2:gy}))}
     svg.appendChild(g);
     const o={fs:v.w/36,sw:v.w/260,ink:"var(--ink)",muted:"var(--muted)",accent:"var(--accent)",labels:[]};
-    p.items.forEach(it=>{const s=dShape(it,o);if(ui.dsel===it.id)s.setAttribute("opacity",".55");svg.appendChild(s)});o.labels.forEach(t=>svg.appendChild(t));
+    dVis(p).forEach(it=>{const s=dShape(it,o);if(ui.dsel===it.id)s.setAttribute("opacity",".55");svg.appendChild(s)});o.labels.forEach(t=>svg.appendChild(t));
     note.textContent=(edit?{l:"Viiva",r:"Suorakulmio",p:"Monikulmio",c:"Ympyrä",a:"Kaari",d:"Mitta",x:"Teksti",v:"Valitse",e:"Pyyhi",t:"Trimmaa",m:"Siirrä näkymää"}[tool]+": ":"")+(arcP?"Napauta tai raahaa kaaren loppukohtaan. Kulma "+dmm(Math.abs(arcP.g))+"°.":polyP&&polyP.v.length>1?"Napauta seuraava kulma tai ensimmäinen kulma sulkeaksesi.":tips[tool])+" Yksi ruutu on "+dmm(st)+" mm.";
     if(arcP)arcShow();
     if(polyP){
@@ -4461,7 +4483,7 @@ function renderDrawing(main,p,edit){
   // which shape is under the finger
   function hitAt(q){
     let hit=null,hd=tol();
-    p.items.forEach(it=>{
+    dVis(p).forEach(it=>{
       let d;
       if(it.t==="c")d=Math.abs(Math.hypot(q[0]-it.a[0],q[1]-it.a[1])-dLen(it));
       else if(it.t==="a"){
@@ -4498,7 +4520,7 @@ function renderDrawing(main,p,edit){
       f.appendChild(sg);if(it.ld)f.appendChild(el("div",{"class":"note"},"Raahaa osoittimen päätä siihen kohtaan, johon se osoittaa."));
     }
     if(it.t==="l"||it.t==="r"||it.t==="c"||it.t==="a"||it.t==="p"){
-      const lab=el("label",{"class":"qfld qchk"}),cb=el("input",{type:"checkbox"});cb.checked=dShowDim(it);lab.append(cb,el("span",{},"Näytä mitat"));
+      const lab=el("label",{"class":"qfld qchk"}),cb=el("input",{type:"checkbox"});cb.checked=dShowDim0(it);lab.append(cb,el("span",{},"Näytä mitat"));
       cb.onchange=()=>{const def=!it.s;if(cb.checked===def)delete it.dm;else it.dm=cb.checked?1:0;save();render()};f.appendChild(lab);
       const sg=el("div",{"class":"qseg"});[["","Jatkuva"],["h","Katko"],["c","Keski"]].forEach(([k,t])=>{const b=btn(t,"",()=>{if(k)it.s=k;else delete it.s;save();render()});b.setAttribute("aria-pressed",String((it.s||"")===k));sg.appendChild(b)});f.appendChild(sg);
     }
@@ -5655,7 +5677,7 @@ function toyTile(dog,y,g,D){
   if(id){const im=el("img",{alt:"",loading:"lazy",draggable:"false"});pic.appendChild(im);idbGet(id).then(bl=>{if(bl){const u=URL.createObjectURL(bl);iurls.push(u);im.src=u}else{im.remove();ini()}}).catch(()=>{})}
   else ini();
   if(y.gone)pic.appendChild(el("span",{"class":"kcross","aria-hidden":"true"},"\u2020")); // out of use: a grave cross (set in Tila)
-  const sub=[y.what,y.gone||y.ng?"":y.lvl||YLVL[0]].filter(Boolean).join("  ·  "),days=[y.gv?"*\u00A0"+kDate(y.gv):"",y.gone?"\u2020\u00A0"+kDate(y.gone):""].filter(Boolean);
+  const sub=[y.what,y.gone||y.ng?"":y.lvl||YLVL[0]].filter(Boolean).join("  ·  "),days=[y.gv?"\u2606\u00A0"+kDate(y.gv):"",y.gone?"\u2020\u00A0"+kDate(y.gone):""].filter(Boolean);
   w.append(pic,el("span",{"class":"ktn"},y.text));if(sub)w.appendChild(el("span",{"class":"ks"},sub));
   days.forEach(d=>w.appendChild(el("span",{"class":"ks kdays"},d))); // each day on a line of its own
   if(y.note)w.appendChild(el("span",{"class":"ks"},y.note));
