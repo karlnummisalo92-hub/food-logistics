@@ -3200,8 +3200,7 @@ function renderFloor(main,p,edit){
   });
   if(pal&&edit)tt.appendChild(el("div",{"class":"dsep"}));
   const zoom=f=>{const cx=v.x+v.w/2,cy=v.y+v.w*H/2;v.w=Math.max(30,Math.min(800,v.w*f));v.x=cx-v.w/2;v.y=cy-v.w*H/2;draw()};
-  const zo=btn("\u2212","z ico fi",()=>zoom(1/0.75)),zi=btn("+","z ico fi",()=>zoom(0.75));zo.setAttribute("aria-label","Loitonna");zi.setAttribute("aria-label","Lähennä");zo.title="Loitonna";zi.title="Lähennä";
-  tt.append(zo,zi);
+  // zooming is by pinching (or the mouse wheel); no − and + buttons
   if(edit){const un=ib("undo","Kumoa","Peru viimeisin muutos piirroksessa.",()=>{if(undo.length){p.items=JSON.parse(undo.pop());save();render()}});un.disabled=!undo.length;tt.appendChild(un)}
   // the furniture of this floor as a list: add, change and remove
   const furn=()=>FI().filter(i=>i.t==="f"&&!i.o),outd=()=>FI().filter(i=>i.t==="f"&&i.o),FK="furn-"+p.id;
@@ -3240,11 +3239,10 @@ function renderFloor(main,p,edit){
   if(pal){document.body.appendChild(tt);const P=fPal();if(P.x==null){const r=main.getBoundingClientRect();P.x=r.right-tt.offsetWidth-4;P.y=Math.max(60,r.top+120)}dPalPlace(tt,help?Object.assign({},P):P)}
   if(tb.childNodes.length)main.appendChild(tb);
   const svg=sv("svg",{"class":"fcan"+(full?" ffcan":"")+(fSet().col==="bw"?" bw":""),role:"img","aria-label":"Pohjapiirros: "+p.name});
-  if(full){ // the corner buttons: leave, edit or done, and while editing undo; zoom by pinching or with − and +
+  if(full){ // the corner buttons: leave, and edit or done; zoom by pinching
     const bar=el("div",{"class":"ffbar"}),fb=(t,lab,go,cls)=>{const b=btn(t,"ffb"+(cls?" "+cls:""),go);b.setAttribute("aria-label",lab);b.title=lab;bar.appendChild(b);return b};
     if(ui.fcatEl)bar.appendChild(ui.fcatEl);
     fb(edit?"Valmis":"Muokkaa",edit?"Lopeta muokkaus":"Muokkaa piirrosta",()=>{ui.planEdit=edit?null:p.id;render()},edit?"on":"");
-    if(!edit){fb("\u2212","Loitonna",()=>zoom(1/0.75));fb("+","Lähennä",()=>zoom(0.75))} // while editing these are on the palette
     fb("\u2715","Poistu koko näytöstä",()=>fullOn(false));
     document.body.appendChild(bar);
   }
