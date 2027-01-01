@@ -694,7 +694,7 @@ async function boot(manual) {
 // ---- in the Android app (APK) Google's sign-in page can't open inside the app: Android's own account picker gives a
 // Google ID token (FLAuth, android-app/) and Firebase signs in with it. WEB_CLIENT_ID is the Firebase project's
 // "Web client ID" (Authentication > Sign-in method > Google > Web SDK configuration); it is public, like the config above.
-const WEB_CLIENT_ID = "";
+const WEB_CLIENT_ID = "964940342105-t3dk1tqimgclqk45kpgcdmg8prac6ik3.apps.googleusercontent.com";
 const NATIVE = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.FLAuth; };
 async function signInNative() {
   if (!WEB_CLIENT_ID) throw new Error("Kirjautuminen Android-sovelluksessa ei ole vielä käytössä (Web client ID puuttuu).");
