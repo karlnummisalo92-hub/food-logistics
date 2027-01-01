@@ -1757,6 +1757,14 @@ function renderList(main,cur){
         let all=true;for(let j=k+1;j<end(k);j++)if(!items[j].done)all=false;
         items[k].done=all;
       }
+      // shopping list: what is ticked goes to the end (with its sub-items; a sub-item to the end of its group), and a
+      // group that became all ticked goes to the end too
+      if(state.mode==="food"&&cb.checked){
+        const par=n=>{const k=items.indexOf(n);for(let j=k-1;j>=0;j--)if(items[j].indent<n.indent)return items[j];return null};
+        let n=it;
+        while(n){const k=items.indexOf(n),P=par(n),stop=P?end(items.indexOf(P)):items.length,blk=items.splice(k,end(k)-k);items.splice(stop-blk.length,0,...blk);
+          n=P&&P.done?P:null}
+      }
       save();render();
       if(todo()&&cb.checked)scheduleArchive();
     };
