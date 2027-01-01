@@ -1757,12 +1757,17 @@ function renderList(main,cur){
         let all=true;for(let j=k+1;j<end(k);j++)if(!items[j].done)all=false;
         items[k].done=all;
       }
-      // shopping list: what is ticked goes to the end (with its sub-items; a sub-item to the end of its group), and a
-      // group that became all ticked goes to the end too
+      // shopping list: what is ticked goes down among the ticked ones at the end, first of them (so the latest ticked is at
+      // the top of the ticked part), with its sub-items; a sub-item within its group, and a group that became all ticked goes too
       if(state.mode==="food"&&cb.checked){
         const par=n=>{const k=items.indexOf(n);for(let j=k-1;j>=0;j--)if(items[j].indent<n.indent)return items[j];return null};
         let n=it;
-        while(n){const k=items.indexOf(n),P=par(n),stop=P?end(items.indexOf(P)):items.length,blk=items.splice(k,end(k)-k);items.splice(stop-blk.length,0,...blk);
+        while(n){
+          const k=items.indexOf(n),P=par(n),blk=items.splice(k,end(k)-k);
+          const rs=P?items.indexOf(P)+1:0,stop=P?end(items.indexOf(P)):items.length,sib=[];
+          for(let j=rs;j<stop;j=end(j))sib.push(j); // the starts of the rows beside it
+          let at=stop;for(let x=sib.length-1;x>=0&&items[sib[x]].done;x--)at=sib[x];
+          items.splice(at,0,...blk);
           n=P&&P.done?P:null}
       }
       save();render();
