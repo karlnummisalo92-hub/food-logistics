@@ -729,7 +729,8 @@ window.FLSync = {
   calendarToken: () => calendarReady() ? gtok.t : null,
   calendarForget: () => { gtok = null; try { localStorage.removeItem(GKEY); } catch (e) {} },
   configured,
-  status: () => ({ ...status, pending: unsaved(), unsent: unsent(), role, members, ownerEmail, invites: invites.slice() }),
+  // fetching: signed in, but the cloud's current data hasn't arrived yet (at start, or after the connection came back)
+  status: () => ({ ...status, pending: unsaved(), unsent: unsent(), fetching: !!uid && !(seen.lists && seen.misc), role, members, ownerEmail, invites: invites.slice() }),
   signIn: async () => { if (!fb) return; try { if (NATIVE()) await signInNative(); else await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (e) { setStatus("error", nice(e)); } },
   signOut: async () => { if (!fb) return; try { await fb.signOut(auth); if (NATIVE()) NATIVE().signOut().catch(() => {}); } catch (e) {} },
   syncNow: () => kick(true),

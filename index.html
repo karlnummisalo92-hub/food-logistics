@@ -6050,6 +6050,7 @@ function saveBadge(){
   if(navigator.onLine===false){set(st.unsent?"Ei verkkoa: tallessa laitteella":"Ei verkkoa","err","Muutokset lähtevät pilveen, kun yhteys palaa.");return}
   if(st.state==="error")set(st.unsent?"Ei tallennettu · napauta":"Ei yhteyttä pilveen · napauta","err",st.msg);
   else if(st.state==="signedout")set("Ei tallennettu: et ole kirjautunut","err");
+  else if(st.fetching&&st.state!=="error")set("Synkronoidaan…","wait","Haetaan pilvestä muilla laitteilla tehdyt muutokset.");
   else if(st.pending||st.state==="syncing")set("Tallennetaan…","wait");
   else set("Tallennettu","ok");
 }
