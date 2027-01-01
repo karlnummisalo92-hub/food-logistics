@@ -6656,6 +6656,24 @@ function afterRemote(){
   // don't pull the keyboard away or drop what is being typed, dragged or drawn: the screen is redrawn when that is finished
   softRender();
 }
+// ---- the Android app (APK, android-app/): the shopping lists to the home screen widget, and opening a list from it
+(function(){
+  const W=()=>{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.FLWidget};
+  if(!W())return;
+  let last="";
+  // what the widget shows: each shopping list's items still to buy (sub-items with their level), and the list open here
+  const send=()=>{try{
+    const d=JSON.stringify({active:state.active,lists:state.lists.map(l=>({id:l.id,name:l.name,items:l.items.filter(i=>!i.done).map(i=>({t:i.text,i:i.indent||0}))}))});
+    if(d!==last){last=d;W().update({data:d}).catch(()=>{last=""})}
+  }catch(e){}};
+  setInterval(()=>{if(!document.hidden)send()},1500); // any change, from here or from the cloud
+  document.addEventListener("visibilitychange",send);
+  W().addListener("openList",e=>{
+    const l=state.lists.find(x=>x.id===(e&&e.id));
+    ui.qopen=null;state.mode="food";ui.view="list";if(l)state.active=l.id;nav();render();
+  });
+  setTimeout(send,500);
+})();
 window.FLApp={state:state,persist:persist,flush:flushEdits,afterRemote:afterRemote,keepRemoved:keepRemoved,toast:toast,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
 $("idlg").onclose=()=>{$("idlg")._stay=null;iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};

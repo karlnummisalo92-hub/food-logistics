@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the app's own colours (index.html :root), light -->
+<resources>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_ink">#14211B</color>
+    <color name="widget_muted">#5D6E65</color>
+    <color name="widget_line">#D3DDD7</color>
+    <color name="widget_accent">#0E7C66</color>
+    <color name="widget_accent_ink">#FFFFFF</color>
+</resources>

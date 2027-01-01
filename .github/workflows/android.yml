@@ -1,0 +1,81 @@
+# Builds the Android app (APK) with the shopping list widget from android-app/ and puts it on the release "android":
+# https://github.com/karlnummisalo92-hub/food-logistics/releases/tag/android
+# The app opens the web app from GitHub Pages, so changes to index.html need no new APK.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["android-app/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # the signing key: always the same, so updates install over the app and Google sign-in recognises it
+      - name: Signing key
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::warning::Repository secret ANDROID_KEYSTORE_BASE64 is missing (Settings > Secrets and variables > Actions): nothing built. Add it, then run this workflow again."
+            echo "ok=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "ok=1" >> "$GITHUB_OUTPUT"
+          printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/fl.jks"
+          echo "FL_KEYSTORE=$RUNNER_TEMP/fl.jks" >> "$GITHUB_ENV"
+          echo "SHA1=$(keytool -list -v -keystore "$RUNNER_TEMP/fl.jks" -storepass foodlogistics-android -alias fl | sed -n 's/.*SHA1: *//p')" >> "$GITHUB_ENV"
+
+      - name: Capacitor
+        if: steps.key.outputs.ok
+        working-directory: android-app
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync android
+
+      - name: Build
+        if: steps.key.outputs.ok
+        working-directory: android-app/android
+        env:
+          FL_KEYSTORE_PASSWORD: foodlogistics-android
+          FL_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Release
+        if: steps.key.outputs.ok
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android-app/android/app/build/outputs/apk/release/app-release.apk food-logistics.apk
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android food-logistics.apk --target "$GITHUB_SHA" --latest=false \
+            --title "Food & Logistics Android (1.${{ github.run_number }})" \
+            --notes "Asenna puhelimeen lataamalla food-logistics.apk. Allekirjoitusavaimen SHA-1 (Firebaseen): $SHA1"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.key.outputs.ok
+        with:
+          name: food-logistics-apk
+          path: food-logistics.apk

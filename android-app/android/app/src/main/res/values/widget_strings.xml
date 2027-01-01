@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Kauppalista</string>
+    <string name="widget_desc">Kauppalistan ostettavat tuotteet ja napit listojen vaihtoon</string>
+    <string name="widget_empty">Kaikki ostettu \u2713</string>
+    <string name="widget_no_data">Avaa Food &amp; Logistics, niin kauppalistat tulevat tähän.</string>
+</resources>

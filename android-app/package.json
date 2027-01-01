@@ -1,0 +1,10 @@
+{
+  "name": "food-logistics-android",
+  "private": true,
+  "description": "Android app (APK) for Food & Logistics: opens the web app and adds a home screen widget for the shopping list",
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1"
+  }
+}

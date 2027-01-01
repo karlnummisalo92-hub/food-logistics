@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.karlnummisalo92.foodlogistics",
+  "appName": "Food & Logistics",
+  "webDir": "www",
+  "server": {
+    "url": "https://karlnummisalo92-hub.github.io/food-logistics/",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#F1F5F2"
+  }
+}

@@ -691,12 +691,26 @@ async function boot(manual) {
 }
 
 // ---- Google Calendar: a short-lived permission (about an hour) to write events, asked for only when you sync a schedule
+// ---- in the Android app (APK) Google's sign-in page can't open inside the app: Android's own account picker gives a
+// Google ID token (FLAuth, android-app/) and Firebase signs in with it. WEB_CLIENT_ID is the Firebase project's
+// "Web client ID" (Authentication > Sign-in method > Google > Web SDK configuration); it is public, like the config above.
+const WEB_CLIENT_ID = "";
+const NATIVE = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.FLAuth; };
+async function signInNative() {
+  if (!WEB_CLIENT_ID) throw new Error("Kirjautuminen Android-sovelluksessa ei ole vielä käytössä (Web client ID puuttuu).");
+  let r;
+  try { r = await NATIVE().signIn({ clientId: WEB_CLIENT_ID }); }
+  catch (e) { if (/Cancel/i.test(e && (e.code || e.message) || "")) return; throw new Error("Google-kirjautuminen ei onnistunut: " + ((e && e.message) || e)); }
+  await fb.signInWithCredential(auth, fb.GoogleAuthProvider.credential(r.idToken));
+}
+
 const GCAL_SCOPE = "https://www.googleapis.com/auth/calendar.events", GKEY = "fl-gcal-tok-v1";
 let gtok = null;
 try { const g = JSON.parse(localStorage.getItem(GKEY)); if (g && g.exp > Date.now()) gtok = g; } catch (e) {}
 const calendarReady = () => !!(gtok && gtok.exp > Date.now() + 60000);
 async function calendarAuth() {
   if (!fb) throw new Error("Kirjautumispalvelua ei voitu ladata.");
+  if (NATIVE()) throw new Error("Google-kalenterin synkronointi toimii selaimessa avatussa sovelluksessa, ei Android-sovelluksessa.");
   const p = new fb.GoogleAuthProvider(); p.addScope(GCAL_SCOPE);
   if (user && user.email) p.setCustomParameters({ login_hint: user.email });
   let r;
@@ -716,8 +730,8 @@ window.FLSync = {
   calendarForget: () => { gtok = null; try { localStorage.removeItem(GKEY); } catch (e) {} },
   configured,
   status: () => ({ ...status, pending: unsaved(), unsent: unsent(), role, members, ownerEmail, invites: invites.slice() }),
-  signIn: async () => { if (!fb) return; try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (e) { setStatus("error", nice(e)); } },
-  signOut: async () => { if (!fb) return; try { await fb.signOut(auth); } catch (e) {} },
+  signIn: async () => { if (!fb) return; try { if (NATIVE()) await signInNative(); else await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (e) { setStatus("error", nice(e)); } },
+  signOut: async () => { if (!fb) return; try { await fb.signOut(auth); if (NATIVE()) NATIVE().signOut().catch(() => {}); } catch (e) {} },
   syncNow: () => kick(true),
   addMember: e => addMember(e).catch(x => setStatus("error", nice(x))),
   removeMember: e => removeMember(e).catch(x => setStatus("error", nice(x))),

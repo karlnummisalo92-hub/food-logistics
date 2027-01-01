@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Food &amp; Logistics</string>
+    <string name="title_activity_main">Food &amp; Logistics</string>
+    <string name="package_name">io.github.karlnummisalo92.foodlogistics</string>
+    <string name="custom_url_scheme">io.github.karlnummisalo92.foodlogistics</string>
+</resources>
