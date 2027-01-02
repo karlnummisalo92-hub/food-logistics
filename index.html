@@ -6697,6 +6697,22 @@ function afterRemote(){
   });
   setTimeout(send,500);
 })();
+// Text boxes grow to fit their text (the rows they are made with stay as the least height), in every form of the app.
+// The table cells, budget names and the list-as-text box size themselves already.
+const growSkip=".dt textarea,textarea.bname,textarea.ttext";
+function growTA(t){
+  if(!t.isConnected||t.matches(growSkip)||!t.offsetParent)return;
+  const sc=[];for(let n=t.parentElement;n;n=n.parentElement)if(n.scrollTop)sc.push([n,n.scrollTop]);
+  const wy=window.scrollY,cs=getComputedStyle(t),bd=parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+  t.style.height="auto";const min=t.offsetHeight;
+  t.style.boxSizing="border-box";t.style.resize="none";t.style.overflowY="hidden";
+  t.style.height=Math.max(min,t.scrollHeight+bd)+"px";
+  sc.forEach(([n,y])=>{n.scrollTop=y});if(window.scrollY!==wy)window.scrollTo(0,wy);
+  if(t.closest("#ipop"))placeIpop();
+}
+document.addEventListener("input",e=>{if(e.target.tagName==="TEXTAREA")growTA(e.target)},true);
+document.addEventListener("focusin",e=>{if(e.target.tagName==="TEXTAREA")growTA(e.target)},true);
+{let q=false;new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;document.querySelectorAll("textarea").forEach(t=>{if(t.value&&!t.dataset.grown){growTA(t);if(t.offsetParent)t.dataset.grown="1"}})})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open","hidden","style","class"]});}
 if(rotMode())applyRot(rotMode());
 window.FLApp={state:state,persist:persist,flush:flushEdits,afterRemote:afterRemote,keepRemoved:keepRemoved,toast:toast,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
