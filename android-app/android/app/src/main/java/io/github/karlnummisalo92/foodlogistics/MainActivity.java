@@ -11,7 +11,9 @@ public class MainActivity extends BridgeActivity {
         // the app's own plugins: Google sign-in on the phone, and the shopping list widget
         registerPlugin(FLAuthPlugin.class);
         registerPlugin(FLWidgetPlugin.class);
+        registerPlugin(FLScreenPlugin.class); // turning of the view, from the settings
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        FLScreenPlugin.apply(this);
     }
 }

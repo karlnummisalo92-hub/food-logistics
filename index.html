@@ -970,6 +970,21 @@ function applyTheme(){
 applyTheme();
 // follow the device when it switches between light and dark (e.g. at sunset)
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch(e){}
+// Turning of the view (this device only): "" the phone's own setting, "auto" always turns, "portrait" upright, "landscape" sideways.
+// In the Android app the FLScreen plugin sets it (and keeps it for the next start); in the browser the screen can be locked only in the installed app.
+const RotKEY="fl-rot-v1";
+const rotMode=()=>{try{return localStorage.getItem(RotKEY)||""}catch(e){return""}};
+const rotNative=()=>{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?(C.Plugins&&C.Plugins.FLScreen)||false:null};
+let rotNote="";
+function applyRot(m){
+  const n=rotNative();rotNote="";
+  if(n)return n.setRotation({mode:m}).catch(()=>{});
+  if(n===false){rotNote="Päivitä Android-sovellus uusimpaan versioon, jotta valinta toimii.";return}
+  const o=screen.orientation;if(!o||!o.lock)return;
+  if(!m){try{o.unlock()}catch(e){}return}
+  o.lock(m==="auto"?"any":m).catch(()=>{rotNote="Selain ei salli näkymän lukitsemista. Valinta toimii, kun sovellus on asennettu kotinäytölle tai Android-sovelluksena.";if(ui.view==="settings")render()});
+}
+function setRot(m){try{if(m)localStorage.setItem(RotKEY,m);else localStorage.removeItem(RotKEY)}catch(e){}applyRot(m);render()}
 function setTheme(k,v){if(v)theme[k]=v;else delete theme[k];try{localStorage.setItem(TKEY,JSON.stringify(theme))}catch(e){}applyTheme();render()}
 // A row of color dots; cur is the chosen color, def adds a "Default" choice.
 function swatches(cur,onPick,def){
@@ -5240,6 +5255,13 @@ function renderSettings(main){
     const worst=Math.min(bg?cr(theme.ink,bg):21,sf?cr(theme.ink,sf):21);
     main.appendChild(el("div",{"class":"note"+(worst<4.5?" warn":"")},worst<4.5?"Tämä tekstiväri erottuu taustasta heikosti. Valitse tummempi tai vaaleampi väri, tai Oletus.":"Oletus vaihtuu itsestään vaalean ja tumman teeman mukaan; oma väri pysyy samana molemmissa."));
   }
+  main.appendChild(el("div",{"class":"grp"},"Näyttö"));
+  main.appendChild(el("div",{"class":"slab"},"Näkymän kääntö"));
+  const rg=el("div",{"class":"useg"});rg.style.cssText="display:inline-flex;flex-wrap:wrap;margin-bottom:10px";
+  const rm=rotMode();
+  [["","Puhelimen asetus"],["auto","Automaattinen"],["portrait","Pysty"],["landscape","Vaaka"]].forEach(([k,t])=>{const b=btn(t,"",()=>setRot(k));b.setAttribute("aria-pressed",String(rm===k));rg.appendChild(b)});
+  main.appendChild(rg);
+  main.appendChild(el("div",{"class":"note"+(rotNote?" warn":"")},rotNote||({"":"Kääntyy, kun puhelimen oma automaattinen kääntö on päällä.",auto:"Kääntyy puhelimen asennon mukaan aina, myös kun puhelimen oma kääntö on pois päältä.",portrait:"Pysyy pystyssä, vaikka puhelinta käännetään.",landscape:"Pysyy vaakatasossa, vaikka puhelinta käännetään."})[rm]+" Tallennetaan vain tälle laitteelle."));
   renderSync(main);
   renderChanges(main);
 }
@@ -6675,6 +6697,7 @@ function afterRemote(){
   });
   setTimeout(send,500);
 })();
+if(rotMode())applyRot(rotMode());
 window.FLApp={state:state,persist:persist,flush:flushEdits,afterRemote:afterRemote,keepRemoved:keepRemoved,toast:toast,ready:()=>{},onStatus:()=>{saveBadge();if(ui.view==="settings")render()},images:{get:idbGet,put:idbPut},
   confirmP:m=>new Promise(res=>{ask(m,null,()=>res(true));$("dlg").addEventListener("close",()=>setTimeout(()=>res(false),0),{once:true})})};
 $("idlg").onclose=()=>{$("idlg")._stay=null;iurls.splice(0).forEach(u=>URL.revokeObjectURL(u));offStopCam()};
